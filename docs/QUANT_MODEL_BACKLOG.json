@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-29T01:30:00+09:00",
+ "updated_at": "2026-11-29T02:07:19+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -29784,10 +29784,50 @@
     "per_exp": null,
     "rc": 0
    },
-   "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)",
+   "my_verdict": "국면 유지 실패 — 사전등록 ②(n≥10 두 달 중 2달 이상 통과해야 '붕괴 아님')에서 202609 Δ+0.229 ✓ / 202610 Δ−0.588 ✗ = 1/2 → '최근 3개월 국면 붕괴'로 기록하고 h1 라벨 축을 데이터 신선도 재측정까지 동결. 202611 n=6 은 ③에 따라 표본부족 제외. 구동기 자동 rubric 은 '노이즈'로 적었다(문턱 t≥2 미달) — 두 판정 모두 원장에 남긴다.",
    "depends_on": [],
+   "last_verdict": "노이즈"
+  },
+  {
+   "id": "CG553",
+   "title": "[배포정합] 챔피언 입력 스큐가 '선택'을 바꾸는가 — 라이브에서 0.0 대체되는 rank_* 6피처를 패널에서도 0 으로 마스킹한 재채점의 날짜별 순위상관·top-4 일치",
+   "status": "done",
+   "priority": 1,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": false,
+   "metric": "live_feature_parity",
+   "created_at": "2026-11-29T02:05+09:00",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && timeout 600 python -u scripts/_cg553_rank_zero_impact.py'",
+   "counterfactual": "마스킹 없음(full score) — 같은 패널·같은 모델·같은 날짜. 라이브 경로는 rank_* 6개를 산출하지 못해 전 종목 0.0(predictor.py `features.get(f,0.0)` · _cg524_live_feature_parity 2026-11-29 실측 12/12 종목 unproduced)",
+   "success": "① 날짜별 Spearman 평균 ≥0.95 → '순위 불변(캘리브레이션 문제)' ② <0.95 → 선택이 바뀐다는 뜻이므로 top-4 Jaccard 를 함께 기록 ③ rc!=0 = 실행실패",
+   "hypothesis": "rank_* 6개는 학습 패널에서 비영 100%(gain 합 2.57%)인데 라이브 추론은 0.0 을 넣는다. 트리 경로는 다른 피처와 상호작용하므로 날짜 내 상수라도 행별 효과가 달라 순위가 바뀔 수 있다. 바뀌면 배포 챔피언은 AUC 0.5548 로 측정된 그 모델이 아니다.",
+   "evidence": "실측(2026-11-29 02:1x, panel_200liq_short 279날짜·54,497행·챔피언 199피처): 날짜별 Spearman(full vs rank0) 평균 0.9636 · 최소 0.829 · 0.95 미만 61/279날짜(21.9%) · top-4 Jaccard 평균 0.6715 · top-4 완전일치 93/279(33.3%) · 점수 sd 0.0955→0.0908. 보조: 챔피언 gain 상위 오염피처 = krx_total_trading_value 1.55%·short_selling_ratio 0.72%·similarity_std 0.69%·price_vs_sector 0.48%(횡단면 ρ −0.154).",
+   "result": {"verdict": "선택이 바뀐다", "detail": "279날짜 중 186(66.7%)에서 top-4 집합이 달라짐 · Spearman 평균 0.9636(최소 0.829) · 0.95 미만 61날짜", "delta": null, "per_exp": null, "rc": 0},
+   "my_verdict": "순위 영향 확인 — 라이브 0-fill 은 캘리브레이션이 아니라 선택을 바꾼다(3날짜 중 2날짜 top-4 상이). 돈 영향은 CG554 에서 노이즈로 판정.",
+   "depends_on": ["CG164", "CG524"],
+   "last_verdict": "선택이 바뀐다"
+  },
+  {
+   "id": "CG554",
+   "title": "[돈·스큐 비용] rank_* 0-대체의 돈 영향 — 같은 패널·같은 모델 full vs rank0, h5 close_h, 0.3%p 왕복",
+   "status": "done",
+   "priority": 1,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": false,
+   "metric": "fillable_topk_expectancy",
+   "created_at": "2026-11-29T02:10+09:00",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && timeout 600 python -u scripts/_cg553_rank_zero_impact.py --dump-jsonl /app/reports/overnight/cg553_rank0_pairs.jsonl && timeout 1200 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg553_rank0_pairs.jsonl --arm-tag CG553_rank0 --control-jsonl /app/reports/overnight/cg553_rank0_pairs.jsonl --control-tag CG553_full --stride 1 --entry close --exit close_h --horizon 5 --k 4 --min-value 5e9 --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg554_rank0_money.json'",
+   "counterfactual": "full 점수 arm — 같은 279세션·같은 풀. 두 팔의 차이는 rank_* 6개를 0 으로 두었는지 하나뿐",
+   "success": "사전등록(변경 금지): arm(rank0)−control(full) Δ ≥ +0.1%p & t≥2 & 분할 both_positive → '스큐가 돈을 깎는다' · |Δ|<0.1%p 또는 t<2 → '돈 영향 검출 불가(측정 불일치로만 기록)' · rc!=0 = 실행실패",
+   "hypothesis": "CG553 에서 선택이 2/3 날짜에서 바뀌었으므로 그 선택 차이가 순기대로 나타나는지 본다. 나타나지 않으면 스큐는 배포정합·측정 문제이지 수익 문제가 아니다.",
+   "evidence": "실측(2026-11-29 02:2x, reports/overnight/cg554_rank0_money.json): 체결필터 ON 279세션 · arm(rank0) +1.074%p vs full +0.961%p → Δ+0.113 (t 0.57 · 95/99/85) · 풀평균 +0.546%p(t 1.48) · arm Δ(풀) +0.527(t 1.38) · full Δ(풀) +0.415 · 필터 OFF Δ+0.300(t 1.40).",
+   "result": {"verdict": "노이즈", "detail": "Δ(rank0−full) +0.113%p t 0.57 · 279세션 · 풀평균 +0.546%p → 사전문턱 미달", "delta": 0.113, "per_exp": null, "rc": 0},
+   "my_verdict": "노이즈 — 0-대체가 돈을 깎는다는 증거 없음(279세션·Δ 0.11%p). 서빙정합 게이트는 수익 근거가 아니라 측정정합 근거로만 정당화된다(승격 근거 아님).",
+   "depends_on": ["CG553"],
    "last_verdict": "노이즈"
   }
  ],
- "updated": "2026-11-28"
+ "updated": "2026-11-29"
 }
