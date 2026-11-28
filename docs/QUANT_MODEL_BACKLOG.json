@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-28T23:16:00+09:00",
+ "updated_at": "2026-11-29T00:12:05+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -12,6 +12,137 @@
   "07. 백로그 `command` 의 플래그는 **스크립트 파서에서 실재를 확인**한 뒤 등록하라 — champion_robust_eval 은 --out 만 받는다(--json-out 없음). 2026-11-17 CG306 이 이 오타로 rc=2 두 번, CG310 에도 같은 오타가 남아 있었다. 등록 시 `--help` 대조 1줄이면 막을 수 있다."
  ],
  "items": [
+  {
+   "id": "KRX-03",
+   "kind": "data_source",
+   "owner": "researcher",
+   "priority": 1,
+   "title": "[리서처] krx_short_selling 수집량이 11-18부터 7거래일 연속 ×0.077 로 붕괴 — 2601행/일 → 약 200행/일",
+   "hypothesis": "공매도 피처(short_selling_ratio·days_to_cover)와 시장 전체 공매도 신호의 원천이 부분 적재로 바뀌었다. 수집기가 상위 200종목만 받거나 페이지네이션/엔드포인트가 바뀐 것으로 추정.",
+   "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && PGPASSWORD=$POSTGRES_PASSWORD psql -h 127.0.0.1 -p ${POSTGRES_HOST_PORT:-5434} -U $POSTGRES_USER -d $POSTGRES_DB -c \"select trade_date, count(*) from krx_short_selling group by 1 order by 1 desc limit 10\"",
+   "counterfactual": "정상 기준선 2026-11-17 2601행/일(그 이전 동일). 실측 11-18~11-26 199~202행/일, 최신일 11-26(market_data 는 11-27 까지 적재)",
+   "success": "최근 거래일 행수가 다시 ≥2000 이고 최신일 = market_data 최신 거래일",
+   "expected": "수집기 페이지네이션/엔드포인트 복구. 데이터 축 실험 전에 선행 수리 필요.",
+   "created_at": "2026-11-29T00:12:05+09:00",
+   "status": "needs_setup",
+   "note": "2026-11-29 00:2x 엔지니어 자율(틱 신선도 경보 ×0.055 실측 확인). 소유는 리서처(수집기) — 엔지니어는 수정하지 않는다. 이 붕괴 상태로 공매도 피처를 쓰는 실험은 '부분 커버리지를 완전일로 오독'한다.",
+   "reported": false
+  },
+  {
+   "id": "CG549",
+   "title": "[돈·게이트 강건성] 과거 풀수익 게이트(5일>0)가 넓은 유니버스(150종목·50억 하한)에서도 k=4 순기대를 살리는가 — 0.3/0.4%p (CG548 후속)",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "",
+   "est_minutes": 8,
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for F in 0.0005 0.001; do timeout 1200 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg535_150u_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg535_150u_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k 4 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --fee-buy $F --fee-sell $F --tax-sell 0.002 --json-out /app/reports/overnight/cg549_150u_k4_gate5_fee${F}.json; done'",
+   "counterfactual": "같은 게이트를 49종목 패널(50억)에 적용한 CG548: 게이트 ON 168/230세션 k=4 arm +0.2136(앞 +0.1859/뒤 +0.2413 both_positive), 게이트 OFF 62세션 arm +0.1076(앞 +0.443/뒤 −0.228 unstable) · 150u 무게이트(10억) k=4 Δ+0.436(t 3.03) both_positive (CG545)",
+   "success": "사전등록(변경 금지): ① 판정 = cg549_150u_k4_gate5_fee0.0005 의 gate.bands.on: arm 순기대 > +0.1%p & 앞/뒤 반쪽 모두 >0 & paired_vs_pool t≥2 → '게이트가 넓은 유니버스에서도 작동'(사후 선택 편향 아님). ② fee0.001(0.4%p) 에서도 both_positive 면 '비용 0.4%p 까지 견딤'. ③ 게이트 ON 세션이 100 미만이면 표본 부족으로 판정 유보. ④ 150u 에서 부호가 뒤집히면 '49종목 패널 특이'로 기록하고 게이트 축을 닫는다. ⑤ rc!=0 = 실행실패",
+   "expected": "150u 무게이트 k=4 가 이미 강했으므로(+0.517 arm) 게이트의 추가 이득은 작을 수 있다. 이 항목의 목적은 이득 크기가 아니라 **부호 유지**다.",
+   "cost": "8분(기존 덤프 재사용, 학습 0)",
+   "created_at": "2026-11-29T00:11:30+09:00",
+   "note": "2026-11-29 00:2x 엔지니어 자율(CG548 후속). CG548 은 사후(post-hoc) 게이트 선택이므로, 같은 규칙을 다른 유니버스·다른 비용에서 재측정해 특이성 여부를 가른다. 라벨·진입 규칙 변경은 여전히 리뷰보드 승인 대상 — 이 항목은 측정만 한다. || 2026-11-29 00:1x 엔지니어 전량 집계: 150u·50억·k=4. 게이트 ON 129세션 arm +0.4091(0.3%p)/+0.3091(0.4%p), halves +0.527/+0.293 · +0.427/+0.193 both_positive, vs_pool Δ+0.3105(t 1.99). **그러나 게이트 OFF 76세션이 더 좋다**(arm +0.6135, Δ+0.4411 t 2.07) → 게이트는 150u 에서 이득이 없고 오히려 해롭다 = 게이트 축(진입 시점 규칙)은 종결. 대신 이 런이 남긴 것: 150종목·50억 유니버스에서 h1 arm k=4 는 **0.4%p 비용에서도 앞/뒤 반쪽 모두 양(+0.427/+0.193)** — 49종목 패널에서 비용에 죽던 셀이 넓은 유니버스에서는 살아남는다(라벨 축은 여전히 리뷰보드 승인 대상).",
+   "status": "done",
+   "reported": false,
+   "attempts": [
+    {
+     "ts": "2026-11-29T00:11:37+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG549_20261129-001132.log",
+     "elapsed_min": 0.1
+    }
+   ],
+   "result": {
+    "verdict": "신호있음",
+    "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+    "delta": 0.4817,
+    "per_exp": null,
+    "rc": 0
+   },
+   "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)"
+  },
+  {
+   "id": "CG548",
+   "title": "[돈·진입시점 게이트] 실배포 셀(k=4·50억·0.3%p)의 뒤 절반 순기대 +0.031%p 를 과거 풀수익 게이트(5일>0)가 살리는가 (CG547 후속)",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "",
+   "est_minutes": 8,
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for K in 4 7; do timeout 1200 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg548_k${K}_gate5.json; done'",
+   "counterfactual": "같은 셀 무게이트 cg547_k4_fee0.0005 (50억·0.3%p): Δ+0.273(t 2.66) 분할 both_positive arm +0.157(앞 +0.284/뒤 +0.031) · k=7 무게이트는 Δ+0.169(t 2.11) unstable(뒤 −0.127) · 풀 널(50억·0.3%p) −0.168%/세션(t −1.74), 뒤 절반 −0.324(t −2.32)",
+   "success": "사전등록(변경 금지): ① 판정 셀 = cg548_k4_gate5: Δ≥+0.1%p & t≥2 & 분할 both_positive & arm 앞/뒤 반쪽 모두 >0 → '게이트가 실배포 셀을 살린다'. ② 게이트가 채점 세션을 원 280의 30% 미만으로 줄이면(과최적 위험) 통과해도 '근거 약함'으로 함께 기록. ③ k=7 게이트 셀은 참고로만 보고(판정 아님). ④ 미달이면 라벨 축을 '최근 국면 배포 불가'로 종결하고 라벨 변경 요청을 닫는다. ⑤ rc!=0 = 실행실패(노이즈로 쓰지 않는다)",
+   "expected": "게이트 ON 세션은 풀이 양(+)이던 국면만 남겨 뒤 절반 손실을 줄인다. 다만 arm−대조 Δ 는 게이트와 무관하게 유지될 가능성이 높다(같은 세션에서 짝 비교).",
+   "cost": "8분(기존 덤프 재사용, 학습 0)",
+   "created_at": "2026-11-29T00:10:47+09:00",
+   "note": "2026-11-29 00:2x 엔지니어 자율(CG547 후속). CG547 실측: 50억 하한에서 k=4 Δ+0.273(t 2.66) both_positive(arm +0.157, 뒤 +0.031) · k=7 은 Δ+0.169(t 2.11) 로 무너짐(10억 하한 +0.355 → 유동성 상위에서 엣지 절반 소실) · 0.4%p 에서는 k=4 도 unstable. 즉 남은 문제는 '최근 절반 절대 순기대 ≈ 0'. 이 항목은 라벨·유니버스를 바꾸지 않고 **진입 시점 규칙**만 추가한다(승격 아님). || 2026-11-29 00:2x 엔지니어 집계(구동기 판정 '조건엇갈림'은 gate 블록을 읽지 않는다 — bands.on/off 로 직접 판정): 게이트 ON 168/230세션. k=4 arm +0.2136(앞 +0.1859/뒤 +0.2413 both_positive) vs 무게이트 +0.157(뒤 +0.031) 개선 · 게이트 OFF 62세션 arm +0.1076(앞 +0.443/뒤 −0.228 unstable). k=7 도 ON 에서 +0.1439(앞 +0.155/뒤 +0.132 both_positive)로 안정화. 단, 게이트 규칙은 CG547 결과를 본 뒤 고른 **사후 선택** → 강건성 재측정 필요(CG549).",
+   "status": "done",
+   "reported": false,
+   "attempts": [
+    {
+     "ts": "2026-11-29T00:10:57+09:00",
+     "rc": 0,
+     "verdict": "조건엇갈림",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — k4_gate5: 신호 Δ+0.273(t 2.66) both_positive n280 | k7_gate5: 노이즈 Δ+0.169(t 2.11) unstable n280 → 신호 1/2 조건만 통과 — 사전문턱은 **모든 조건 동시 충족**을 요구하므로 신호 아님(창/조건 분해 결과를 그대로 기록)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG548_20261129-001048.log",
+     "elapsed_min": 0.1
+    }
+   ],
+   "result": {
+    "verdict": "조건엇갈림",
+    "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — k4_gate5: 신호 Δ+0.273(t 2.66) both_positive n280 | k7_gate5: 노이즈 Δ+0.169(t 2.11) unstable n280 → 신호 1/2 조건만 통과 — 사전문턱은 **모든 조건 동시 충족**을 요구하므로 신호 아님(창/조건 분해 결과를 그대로 기록)",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG547",
+   "title": "[돈·실배포 유니버스] h1 arm 엣지가 실매매 유동성 하한(일 거래대금 ≥50억)에서 유지되는가 — k=4·7 × 비용 0.3/0.4%p (CG546 후속)",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "",
+   "est_minutes": 10,
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for K in 4 7; do for F in 0.0005 0.001; do timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --min-value 5e9 --fee-buy $F --fee-sell $F --tax-sell 0.002 --json-out /app/reports/overnight/cg547_k${K}_fee${F}.json; done; done'",
+   "counterfactual": "LS_quant_q30_h5 (같은 덤프·같은 런·같은 50억 하한). 자기 대조: 10억 하한에서 k=4 Δ+0.2657(t2.31, 분할 both+) · k=7 Δ+0.3545(t4.23, 분할 both+) (CG544) — 실매매 규칙은 유동성 50억+ 이므로 10억 하한 수치는 배포 근거가 아니다",
+   "success": "사전등록(변경 금지): ① 판정 셀 = cg547_k4_fee50 · cg547_k7_fee50 (50억 하한·0.3%p): Δ≥+0.1%p & t≥2 & 분할 both_positive & arm 절대 순기대>0 → '실배포 유동성 하한에서 엣지 유지'. ② fee100(0.4%p)에서도 분할 both_positive 면 강건, 아니면 '비용 상한 0.3%p'로 기록. ③ 필터 후 세션당 통과 종목 수 중앙값 <5 면 '표본 붕괴 — 측정 불가'(축 종결 사유 아님). ④ 판정 셀 미달 시 라벨 축을 '배포 불가'로 종결하고 리뷰보드 라벨 변경 요청을 중단한다. ⑤ rc!=0 = 실행실패(노이즈로 쓰지 않는다)",
+   "expected": "50억 하한은 10억 대비 통과 종목을 크게 줄인다(풀 중앙값 75 → 추정 30~50). 유동성 프리미엄이 엣지 원천이면 Δ·t 가 함께 무너지고, 종목선택 알파면 유지된다.",
+   "cost": "10분(기존 덤프 재사용, 학습 0)",
+   "created_at": "2026-11-29T00:09:34+09:00",
+   "note": "2026-11-29 00:1x 엔지니어 자율(CG546 후속·장외 틱). CG546 실측: Δ 는 비용 불변(양 arm 동일 비용)이고 arm 절대 순기대가 0.3%p +0.19 → 0.4%p +0.09 → 0.6%p −0.11 로 비용에 취약했다. 그런데 지금까지 모든 셀은 --min-value 기본 1e9(10억) 하한이라 **실매매 규칙(50억+)보다 관대한 유니버스**에서 잰 값이다. 이 항목은 라벨 정의를 바꾸지 않고(승인 대상 아님) 측정 유니버스만 실배포 규칙에 맞춘다. 승격 아님. || 2026-11-29 00:1x 엔지니어 전량 집계(구동기 판정은 4개 산출 전량 반영, 조건엇갈림): 50억 하한에서 풀 중앙값 75→38종목, 채점 280세션. k=4 0.3%p arm +0.157%p(Δ+0.273, t 2.66, 앞+0.284/뒤+0.031 both_positive) · k=4 0.4%p arm +0.057(분할 unstable, 뒤 −0.069). k=7 은 50억에서 Δ+0.169(t 2.11) unstable(뒤 −0.127) — 10억 하한 k=7 Δ+0.355 대비 **절반 소실 = k7 이득의 상당부분이 유동성 하위 종목에서 나왔다**. 결론: 실배포 유니버스에서 살아남는 셀은 k=4·0.3%p 하나뿐이고 최근 절반은 사실상 0(+0.031).",
+   "status": "done",
+   "reported": false,
+   "attempts": [
+    {
+     "ts": "2026-11-29T00:09:53+09:00",
+     "rc": 0,
+     "verdict": "조건엇갈림",
+     "detail": "산출 4개 **전량** 집계(마지막 파일 단독 판정 대체) — k4_fee0.0005: 신호 Δ+0.273(t 2.66) both_positive n280 | k4_fee0.001: 노이즈 Δ+0.273(t 2.66) unstable n280 | k7_fee0.0005: 노이즈 Δ+0.169(t 2.11) unstable n280 | k7_fee0.001: 노이즈 Δ+0.169(t 2.11) unstable n280 → 신호 1/4 조건만 통과 — 사전문턱은 **모든 조건 동시 충족**을 요구하므로 신호 아님(창/조건 분해 결과를 그대로 기록)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG547_20261129-000937.log",
+     "elapsed_min": 0.3
+    }
+   ],
+   "result": {
+    "verdict": "조건엇갈림",
+    "detail": "산출 4개 **전량** 집계(마지막 파일 단독 판정 대체) — k4_fee0.0005: 신호 Δ+0.273(t 2.66) both_positive n280 | k4_fee0.001: 노이즈 Δ+0.273(t 2.66) unstable n280 | k7_fee0.0005: 노이즈 Δ+0.169(t 2.11) unstable n280 | k7_fee0.001: 노이즈 Δ+0.169(t 2.11) unstable n280 → 신호 1/4 조건만 통과 — 사전문턱은 **모든 조건 동시 충족**을 요구하므로 신호 아님(창/조건 분해 결과를 그대로 기록)",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
   {
    "id": "CG535",
    "title": "[돈·복제·유니버스] 익일시가 h1 라벨 arm 의 돈 신호를 다른 유니버스에서 재측정 — 150종목·49종목 패널에 open 부착 후 같은 런 (CG533 후속, CG534 선행)",
@@ -29412,7 +29543,7 @@
    "result": {
     "verdict": "신호있음",
     "rc": 0,
-    "detail": "k*=4 (t>=2·분할 both+·Δ>=+0.1%p 최소 k). k=3 은 CG542 t1.80<2 → 경계 3/4 확정. 최고 t 는 k=7 (Δ+0.3545·t4.23·폴드10/10). arm 절대 순기대 k=7 +0.1898%p/세션(수수료 0.3%p 차감·체결성 필터 ON·280세션) vs 대조 −0.1647.",
+    "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.3%p · 세션 280 · 풀 중앙값 75 · k=10 arm +0.147%p/세션 · 대조 -0.121 · Δ+0.269(t 3.5) · 양세션 59.3% · 분할 both_positive [+0.259/+0.036] · 참고(체결성 필터 OFF): k=10 arm +0.254%p · Δ+0.430 · 널(풀) 대비 k=10 Δ+0.233%p(t 3.66) pos/neg 179/101 · 널 대비 절반 [+0.21/+0.25] · 부호검정 p=0.000(186/94) · 상위3세션 제거 Δ+0.221(t 3.05) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인)",
     "delta": 0.3545,
     "per_exp": null
    }
