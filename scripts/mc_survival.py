@@ -44,11 +44,30 @@ def pg_connect():
                             password=os.environ.get("POSTGRES_PASSWORD", ""))
 
 
-def empirical_payoffs(stop_pct: float, target_pct: float) -> np.ndarray:
+def empirical_payoffs(stop_pct: float, target_pct: float, min_tv: float = 0.0,
+                     min_atr: float = 0.0, max_atr: float = 0.0) -> np.ndarray:
     conn = pg_connect()
     cur = conn.cursor()
-    cur.execute("select stock_code, trade_date::text, open_price from market_data where open_price > 0")
-    opens = {(str(c), d): float(o) for c, d, o in cur.fetchall()}
+    cur.execute("""
+        select stock_code, trade_date::text, open_price::float8, high_price::float8,
+               low_price::float8, close_price::float8, trading_value::float8
+        from market_data where open_price > 0 order by stock_code, trade_date
+    """)
+    daily = cur.fetchall()
+    opens, atr_band, trs, prev = {}, {}, defaultdict(list), {}
+    for c, d, o, h, l, cl, tv in daily:
+        c = str(c)
+        pc = prev.get(c, cl)
+        trs[c].append(max(h - l, abs(h - pc), abs(l - pc)))
+        prev[c] = cl
+        if len(trs[c]) >= 7 and cl > 0:
+            atr_band[(c, d)] = float(np.mean(trs[c][-14:])) / cl * 100.0
+        if o > 0:
+            opens[(c, d)] = float(o)
+        if tv:
+            atr_band[(c, d)] = atr_band.get((c, d), 0.0)
+            opens[(c, d)] = float(o)
+    tv_map = {(str(c), d): float(tv or 0) for c, d, o, h, l, cl, tv in daily}
     cur.execute("""
         SELECT stock_code, trade_date::text, time, close_price
         FROM minute_bars_unified WHERE close_price > 0 ORDER BY stock_code, trade_date, time
@@ -62,6 +81,15 @@ def empirical_payoffs(stop_pct: float, target_pct: float) -> np.ndarray:
     for key, series in bars.items():
         o = opens.get(key)
         if not o:
+            continue
+        if min_tv and tv_map.get(key, 0.0) < min_tv:
+            continue
+        atr = atr_band.get(key)
+        if atr is None:
+            continue
+        if min_atr and atr < min_atr:
+            continue
+        if max_atr and atr > max_atr:
             continue
         up, dn = o * (1 + target_pct), o * (1 - stop_pct)
         payoff = None
@@ -130,9 +158,13 @@ def main() -> int:
     ap.add_argument("--exposure", type=float, default=0.30)
     ap.add_argument("--stop", type=float, default=0.0075)
     ap.add_argument("--target", type=float, default=0.05)
+    ap.add_argument("--min-tv", type=float, default=5_000_000_000)
+    ap.add_argument("--min-atr", type=float, default=4.75)
+    ap.add_argument("--max-atr", type=float, default=10.3)
     args = ap.parse_args()
 
-    payoffs = empirical_payoffs(args.stop, args.target)
+    payoffs = empirical_payoffs(args.stop, args.target, min_tv=args.min_tv,
+                                min_atr=args.min_atr, max_atr=args.max_atr)
     print(f"실측 페이오프 {len(payoffs):,}건 · 평균 {payoffs.mean():+.3f}% · "
           f"목표 {np.mean(payoffs >= args.target*100*0.99):.1%} · 손절 {np.mean(payoffs <= -args.stop*100*0.99):.1%}")
 
