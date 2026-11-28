@@ -1,0 +1,87 @@
+{
+  "arm_jsonl": "/app/reports/overnight/cg534_po.jsonl",
+  "arm_tag": "LBL_overnight_h1",
+  "k": 8,
+  "entry": "close",
+  "exit": "next_open",
+  "horizon": 1,
+  "fee_roundtrip_pct": 0.3,
+  "min_value": 5000000000.0,
+  "rows": {
+    "loaded": 54936,
+    "enriched": 11150,
+    "dropped_price": 239,
+    "filtered_out": 43547,
+    "bad_lines": 0
+  },
+  "n_sessions": 279,
+  "date_range": [
+    "2025-09-12",
+    "2026-11-06"
+  ],
+  "pick_price_median": 63600.0,
+  "fractional": {
+    "n_sessions": 279,
+    "avg_pct": 0.0942,
+    "median_pct": 0.238,
+    "pos_sessions_pct": 57.7,
+    "t_stat": 0.67,
+    "sd_pct": 2.361,
+    "worst_session_pct": -11.6099,
+    "best_session_pct": 10.626,
+    "worst_session_date": "2026-11-05",
+    "halves": {
+      "front": 0.304,
+      "back": -0.1141,
+      "front_t": 1.64,
+      "back_t": -0.54
+    },
+    "note": "현행 지표 재현: 세션 top-k 동일비중 gross% 평균 − 왕복비용(분수주 가정)"
+  },
+  "by_capital": {
+    "250000": {
+      "n_sessions": 279,
+      "avg_pct": 0.1405,
+      "median_pct": 0.166,
+      "pos_sessions_pct": 55.6,
+      "t_stat": 1.36,
+      "sd_pct": 1.724,
+      "worst_session_pct": -6.4701,
+      "best_session_pct": 7.7303,
+      "worst_session_date": "2026-06-05",
+      "halves": {
+        "front": 0.3828,
+        "back": -0.1,
+        "front_t": 2.58,
+        "back_t": -0.71
+      },
+      "slot_budget": 31250.0,
+      "deployed_frac_mean": 0.8545,
+      "slots_filled_frac_mean": 0.9906,
+      "sessions_with_unaffordable_pct": 100.0,
+      "delta_vs_fractional_pct": 0.0463
+    },
+    "1000000": {
+      "n_sessions": 279,
+      "avg_pct": 0.1012,
+      "median_pct": 0.267,
+      "pos_sessions_pct": 55.6,
+      "t_stat": 0.83,
+      "sd_pct": 2.044,
+      "worst_session_pct": -9.4796,
+      "best_session_pct": 8.8467,
+      "worst_session_date": "2026-06-05",
+      "halves": {
+        "front": 0.3506,
+        "back": -0.1464,
+        "front_t": 2.09,
+        "back_t": -0.83
+      },
+      "slot_budget": 125000.0,
+      "deployed_frac_mean": 0.8458,
+      "slots_filled_frac_mean": 1.0,
+      "sessions_with_unaffordable_pct": 89.2,
+      "delta_vs_fractional_pct": 0.007
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-29T05:11:22+09:00",
+ "updated_at": "2026-11-29T07:12:13+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -30070,8 +30070,14 @@
    "command": "python3 scripts/_cg564_capital_block_test.py",
    "counterfactual": "현행 champion_promote --require-expectancy 는 분수주 순기대만 본다(CG561: 25만원에서 Δ −0.10%p 과대평가)",
    "success": "champion_promote 후보 리포트와 전방 성적표에 capital 블록(자본 25만/100만, k, 계좌 %/세션, 슬롯 충전율, 재배정 여부)이 출력되고, 기존 판정 로직·기준선은 비트 동일(dry-run 회귀 PASS). 게이트 통과/탈락 기준은 바꾸지 않는다(리포트만).",
-   "status": "backlog",
-   "note": "설계: scripts/capital_topk_sim.py 를 라이브러리로 import 해 요약 JSON 의 capital 블록을 만든다. 판정 기준 변경은 리뷰보드 승인 대상이므로 '병기(리포트)'만 자율 범위."
+   "status": "done",
+   "note": "설계: scripts/capital_topk_sim.py 를 라이브러리로 import 해 요약 JSON 의 capital 블록을 만든다. 판정 기준 변경은 리뷰보드 승인 대상이므로 '병기(리포트)'만 자율 범위. | 2026-11-29 07:1x 엔지니어 자율: 전방 성적표 쪽 구현·회귀 PASS(scripts/forward_scorecard.py capital_stats · model_engineer_cycle._forward_summary_line). 남은 절반(승격 후보 리포트)은 CG567 로 분리.",
+   "result": {
+    "verdict": "수리 완료(전방 성적표 절반) — 13/13 PASS",
+    "detail": "전방 성적표 h1/h5 에 capital 블록(자본 24.7만·100만, k, 정수주 계좌 %/세션, 슬롯 충전율·미매수 수, 분수주 대비 격차) 병기 + 요약 한 줄에 \"계좌24.7만\" 표기. 게이트 문턱·money 블록은 불변(money_stats 비트 동일 T5). 실측(2026-11-29 07:1x, 22날짜): h1 분수주 +0.522%/세션 vs 계좌24.7만 +0.193%(t 0.29) — 하루 10슬롯 중 3.41개는 슬롯 예산(2.47만)보다 비싸 매수 불가, 자본 충전 0.56 → 보고되던 엣지의 63%는 계좌에서 실현되지 않는다. h5 는 분수주 −4.411% vs 계좌 −2.617%(t −2.34) — 고가주를 못 사서 손실이 줄어드는 방향.",
+    "rc": 0
+   },
+   "updated_at": "2026-11-29T07:12:13+09:00"
   },
   {
    "id": "CG565",
@@ -30087,8 +30093,68 @@
    "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for F in 0.0005 0.001; do timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k 2 --min-value 5e9 --fee-buy $F --fee-sell $F --tax-sell 0.002 --date-from 2026-08-26 --date-to 2026-11-09 --json-out /app/reports/overnight/cg565_recent_k2_fee$F.json; done'",
    "counterfactual": "CG555 같은 구간 k=4 게이트 OFF: arm −0.474%p/세션(t −1.59) · CG544 전구간 k=2 미측정",
    "success": "사전등록: 최근 3개월 k=2 arm>0 & 앞/뒤 both>0 & t≥2 & 0.4%p 에서도 동일 → '작은 바스켓이 국면 방어'(승격 아님, 후속 실험 근거). 미달이면 '최근 붕괴는 k 무관'으로 축 종결.",
-   "status": "pending",
-   "note": "2026-11-29 05:5x 엔지니어 자율 신설 — CG561~563 이 남긴 유일한 미측정 셀(최근 국면 × k=2)."
+   "status": "done",
+   "note": "2026-11-29 05:5x 엔지니어 자율 신설 — CG561~563 이 남긴 유일한 미측정 셀(최근 국면 × k=2). | 2026-11-29 07:1x 확인: 루프 산출 2개(fee 0.05%/0.10% 편도)를 **둘 다** 열어 보니 결론 동일 — arm k=2 −0.721/−0.821%p(절대 음수), 대조군 −0.441/−0.541, Δ −0.280(t −0.74) 불변(비용은 양 arm 에 동일 적용), 분할 +0.339/−1.782 unstable. → \"최근 붕괴는 k 무관\"으로 k축 종결.",
+   "attempts": [
+    {
+     "ts": "2026-11-29T06:08:13+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.3%p · 세션 50 · 풀 중앙값 33 · k=2 arm -0.721%p/세션 · 대조 -0.441 · Δ-0.280(t -0.74) · 양세션 48.0% · 분할 unstable [+0.339/-1.782] ✗ · 참고(체결성 필터 OFF): k=2 arm -0.264%p · Δ-0.139 · 널(풀) 대비 k=2 Δ-0.080%p(t -0.23) pos/neg 28/22 · 널 대비 절반 [+0.64/-0.80] · 부호검정 p=0.119(31/19) · 상위3세션 제거 Δ-0.482(t -1.25) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 사전등록 미충족 · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg565_recent_k2_fee$F.json;)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG565_20261129-060804.log",
+     "elapsed_min": 0.2
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.3%p · 세션 50 · 풀 중앙값 33 · k=2 arm -0.721%p/세션 · 대조 -0.441 · Δ-0.280(t -0.74) · 양세션 48.0% · 분할 unstable [+0.339/-1.782] ✗ · 참고(체결성 필터 OFF): k=2 arm -0.264%p · Δ-0.139 · 널(풀) 대비 k=2 Δ-0.080%p(t -0.23) pos/neg 28/22 · 널 대비 절반 [+0.64/-0.80] · 부호검정 p=0.119(31/19) · 상위3세션 제거 Δ-0.482(t -1.25) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 사전등록 미충족 · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg565_recent_k2_fee$F.json;)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+    "delta": -0.2801,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG566",
+   "title": "[자본 제약·k격자] 25만원 계좌에서 자본 인지 재배정(차순위로 슬롯 채움)을 켜면 최적 k 가 어디인가 — CG563(k=2 단일셀)의 k 격자 확장",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": false,
+   "arm": "LBL_overnight_h1",
+   "metric": "capital_topk_account_return",
+   "summary_out": "reports/overnight/cg566_bf_k2.json",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for K in 1 2 3 4 6 8 10; do timeout 420 python -u scripts/capital_topk_sim.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --k $K --min-value 5e9 --exit next_open --entry close --horizon 1 --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --capitals 250000,1000000 --backfill --json-out /app/reports/overnight/cg566_bf_k$K.json >/dev/null; done'",
+   "counterfactual": "재배정 없음(CG562 k 격자·CG561 k=4): 250k·k=2 +0.065%p, k=4 +0.047%p",
+   "success": "사전등록: 250k 계좌 %/세션 >0 & 분할 앞/뒤 both>0 & t≥2 를 만족하는 k 가 있을 때만 신호. 없으면 \"계좌 기준 h1 축 종결\".",
+   "status": "done",
+   "est_minutes": 6,
+   "created_at": "2026-11-29T07:12:13+09:00",
+   "updated_at": "2026-11-29T07:12:13+09:00",
+   "result": {
+    "verdict": "노이즈 — 계좌 기준 h1 축 종결(재배정으로도 t<2)",
+    "rc": 0,
+    "detail": "250k·재배정 ON·0.3%p 왕복·50억 유동성·279세션(2025-09-12~2026-11-06) 계좌 %/세션: k=1 +0.134(t 0.63) · k=2 +0.195(t 1.22, 앞+0.308/뒤+0.083) · k=3 +0.175(1.18) · k=4 +0.069(0.50) · k=6 +0.154(1.26) · k=8 +0.141(1.36) · k=10 +0.071(0.80) — 최고 k=2 이나 t 1.22 < 2, 분할 both>0 은 k=2·k=3 만. 재배정 효과는 k=2 에서 분수주 +0.182 대비 +0.013%p 뿐(슬롯 충전 0.84, 미매수 세션 48.4%). 1M 자본에서도 상위 k 는 t<1.4. 즉 \"자본 인지 재배정\"은 계좌 수익률을 소폭 올리지만 t≥2 를 만들지 못한다 → h1 축은 계좌 기준으로도 배포 근거 없음(최근 3개월 붕괴 CG555/CG565 와 일관)."
+   },
+   "note": "2026-11-29 07:1x 엔지니어 자율 신설·실행(CG564 자본 지표 배선 직후). 명령은 k 루프라 산출 7개 — 구동기 다중 산출 집계는 fillable 스키마 전용이라 이 metric 에는 파서가 없다(수동 집계·기록). 파서 추가는 후속 과제."
+  },
+  {
+   "id": "CG567",
+   "title": "[측정정합성·코드] 승격 후보 리포트(champion_promote)에도 자본 제약 계좌 지표를 병기 — CG564 의 남은 절반",
+   "kind": "code",
+   "owner": "engineer",
+   "priority": 2,
+   "affects_model": false,
+   "arm": "champion",
+   "metric": "capital_topk_account_return",
+   "summary_out": "",
+   "est_minutes": 40,
+   "command": "python3 scripts/_cg567_promote_capital_test.py",
+   "counterfactual": "현행 champion_promote --require-expectancy 는 분수주 순기대만 본다(전방 22d 실측: 분수주 +0.522 vs 계좌24.7만 +0.193)",
+   "success": "후보 리포트 JSON 에 capital 블록(자본별 계좌 %/세션·충전율·미매수)이 출력되고 판정·문턱은 비트 동일(dry-run 회귀 PASS). 게이트 통과 기준은 바꾸지 않는다(리포트만).",
+   "status": "backlog",
+   "created_at": "2026-11-29T07:12:13+09:00",
+   "updated_at": "2026-11-29T07:12:13+09:00",
+   "note": "설계: services/xgboost-ml/app/training/champion_promote.py 의 후보 지표 산출부에서 예측 덤프(날짜·종목·점수·진입가)를 재사용해 scripts/forward_scorecard.py:capital_stats 를 호출. 판정 기준 변경은 리뷰보드 승인 대상이므로 병기만 한다."
   }
  ],
  "updated": "2026-11-29"

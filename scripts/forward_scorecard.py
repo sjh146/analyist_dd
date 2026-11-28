@@ -243,6 +243,83 @@ def quintile_stats(by_date_top, fee_rt, nq=5):
     }
 
 
+def capital_stats(by_date_px, k, capital, fee_buy, fee_sell, tax_sell):
+    """자본 제약(정수주) 계좌 수익률 — 분수주 top-k 순기대와 **다른** 숫자다(CG561·CG564).
+
+    WHY: `money` 블록의 top-k 순기대는 '세션 top-k 동일비중 %p 평균' = **분수주 가정**이다.
+    실계좌는 자본 C 를 k 로 나눈 슬롯 예산으로 **정수주**만 살 수 있고, 슬롯 예산보다 비싼
+    종목은 0주 = 매수 불가다(자본 24.7만·k=10 → 슬롯 2.47만원). 실측(CG561): 두 지표의
+    격차가 판정을 뒤집을 수 있었다. 게이트 문턱은 건드리지 않고 **병기만** 한다(승인 대상 아님).
+
+    by_date_px = {date: [(conf, r, fillable_bool, entry_px), ...]}  (r = c1/c0 - 1)
+    반환: 계좌 기준 %/세션(날짜 평균)·충전율·살 수 없어 버린 종목 수, 분수주 top-k 와의 격차.
+    """
+    per_date = []
+    frac = []
+    fills = []
+    unaff = []
+    deploy = []
+    for d in sorted(by_date_px):
+        lst = [x for x in by_date_px[d] if x[2] is True]
+        if not lst:
+            continue
+        lst.sort(key=lambda x: -x[0])
+        top = lst[:k]
+        budget = capital / float(k)
+        frac.append(sum(r for _, r, _, _ in top) / len(top) - (fee_buy + fee_sell + tax_sell))
+        pnl = 0.0
+        cost_sum = 0.0
+        nfill = 0
+        nuna = 0
+        for _, r, _, px in top:
+            if not px or px <= 0:
+                nuna += 1
+                continue
+            shares = int(budget // px)
+            if shares <= 0:
+                nuna += 1
+                continue
+            cost = shares * px
+            gross = cost * (1.0 + r)
+            pnl += gross - cost - cost * fee_buy - gross * (fee_sell + tax_sell)
+            cost_sum += cost
+            nfill += 1
+        per_date.append(pnl / capital * 100.0)
+        fills.append(nfill)
+        unaff.append(nuna)
+        deploy.append(cost_sum / capital)
+    n = len(per_date)
+    if not n:
+        return None
+    mean = sum(per_date) / n
+    sd = statistics.stdev(per_date) if n > 1 else None
+    t = mean / (sd / math.sqrt(n)) if (n > 1 and sd and sd > 1e-9) else None
+    half = n // 2
+    split = None
+    if half >= 1:
+        a = per_date[:half]
+        b = per_date[half:]
+        split = [sum(a) / len(a), (sum(b) / len(b)) if b else None]
+    return {
+        "capital_krw": capital,
+        "k": k,
+        "slot_budget_krw": round(capital / float(k), 1),
+        "n_dates": n,
+        "acct_net_mean_pct": round(mean, 4),
+        "acct_sd_pct": round(sd, 4) if sd is not None else None,
+        "acct_t": round(t, 4) if t is not None else None,
+        "split_half_pct": [round(x, 4) if x is not None else None for x in split] if split else None,
+        "frac_topk_net_mean_pct": round(sum(frac) / len(frac) * 100.0, 4),
+        "frac_minus_acct_pct": round((sum(frac) / len(frac) * 100.0) - mean, 4),
+        "mean_filled": round(sum(fills) / n, 2),
+        "mean_unaffordable": round(sum(unaff) / n, 2),
+        "deployed_frac": round(sum(deploy) / n, 4),
+        "zero_fill_dates": sum(1 for f in fills if f == 0),
+        "note": "정수주만 매수(슬롯 예산 ÷ 진입가 내림). 1주도 못 사는 종목은 버린다(차순위 재배정 없음). "
+                "frac_minus_acct_pct = 분수주 top-k 순기대 − 계좌 수익률(%p/세션).",
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="/app/reports/overnight/forward_scorecard.json")
@@ -257,9 +334,12 @@ def main() -> int:
     ap.add_argument("--tax-sell", type=float, default=TAX_SELL)
     ap.add_argument("--model-version", default=None,
                     help="ml_predictions.model_version 필터 — 버전이 섞인 pooled 판정을 막는다(CG378)")
+    ap.add_argument("--capitals", default="247000,1000000",
+                    help="자본 제약 계좌 시뮬 자본(원, 쉼표) — CG561 실계좌 24.7만 + 비교용 100만")
     args = ap.parse_args()
 
     fee_rt = args.fee_buy + args.fee_sell + args.tax_sell
+    caps = [float(x) for x in str(args.capitals).replace(" ", "").split(",") if x.strip()]
 
     conn = _pg_connect()
     cur = conn.cursor()
@@ -295,6 +375,7 @@ def main() -> int:
         per_date = defaultdict(list)
         # top-k
         by_date_top = defaultdict(list)
+        by_date_px = defaultdict(list)
         skipped = 0
         for code, pdate, ver, conf in preds:
             days = seq.get(code)
@@ -322,6 +403,7 @@ def main() -> int:
                              max_day_chg=args.max_day_chg, limit_up_pct=args.limit_up_pct,
                              min_value=args.min_value)
             by_date_top[pdate].append((conf, r, ok))
+            by_date_px[pdate].append((conf, r, ok, c0))
             date_ver[pdate].add(ver)
         daily = [a for a in (_auc(v) for v in per_date.values()) if a is not None]
         top_ret = []
@@ -343,6 +425,13 @@ def main() -> int:
             "all_ret_mean": (sum(all_ret) / len(all_ret)) if all_ret else None,
             # ↓ CG137: 체결성 필터 + 수수료 + 널 기준선(최우선 규칙 정합)
             "money": money_stats(by_date_top, args.topk, fee_rt),
+            "capital": {
+                "by_capital": {str(int(c)): capital_stats(by_date_px, args.topk, float(c),
+                                                          args.fee_buy, args.fee_sell, args.tax_sell)
+                               for c in caps},
+                "note": "정수주 최소단위 매수 가정. frac_topk_net_mean_pct 와 같은 날짜·같은 top-k 이지만 "
+                        "슬롯 예산보다 비싼 종목은 0주다 → 두 값의 차이가 '계좌에서 실현 못 하는 기대'다.",
+            },
             # ↓ CG378(2026-11-21): 창 귀속 — 모델 버전이 섞이면 pooled 지표의 해석이 불가능하다
             "dates": sorted(by_date_top),
             "date_versions": {d: ("MIXED:" + ",".join(sorted(date_ver[d])))

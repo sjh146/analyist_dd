@@ -7469,7 +7469,8 @@ def _multi_out_aggregate(item, mtime_floor):
     """
     if str((item or {}).get("metric") or "") not in _MULTI_OUT_METRICS:
         return None
-    if (item or {}).get("summary_out"):
+    _so = str((item or {}).get("summary_out") or "")
+    if _so and "$" not in _so:
         return None
     files = _multi_out_files(item, mtime_floor)
     if len(files) < 2:
@@ -8224,13 +8225,21 @@ def _forward_summary_line(path) -> str:
                     f", {mny.get('n_dates')}d·kept {mny.get('kept_ratio')})")
         else:
             head = "체결 머니 n/a"
+        cap_note = ""
+        _cap = ((w.get("capital") or {}).get("by_capital") or {}).get("247000") or {}
+        if _cap.get("acct_net_mean_pct") is not None:
+            cap_note = (f" · 계좌24.7만 k{_cap.get('k')}"
+                        f" {format(float(_cap['acct_net_mean_pct']), '+.3f')}%/세션"
+                        f"(충전 {format(float(_cap.get('deployed_frac') or 0), '.2f')}"
+                        f"·미매수 {_cap.get('mean_unaffordable')}/일"
+                        f"·격차 {format(float(_cap.get('frac_minus_acct_pct') or 0), '+.3f')}%p)")
         parts.append(
             f"{h} n_dates {w.get('n_dates')} · pooled {auc if auc is None else round(float(auc), 4)}"
 
 
             f"(daily {w.get('daily_auc_mean') if w.get('daily_auc_mean') is None else round(float(w['daily_auc_mean']), 4)}) · "
             f"{head} · 미필터(참고) top10 {'n/a' if top is None else format(float(top), '+.4%')}"
-            f" vs 전체 {'n/a' if allr is None else format(float(allr), '+.4%')}{vnote}{cur_note}")
+            f" vs 전체 {'n/a' if allr is None else format(float(allr), '+.4%')}{vnote}{cur_note}{cap_note}")
     return "전방 성적표: " + " | ".join(parts)
 
 
