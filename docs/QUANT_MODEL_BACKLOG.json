@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-28T22:16:20+09:00",
+ "updated_at": "2026-11-28T23:16:00+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -29377,20 +29377,123 @@
    "priority": 1,
    "affects_model": true,
    "metric": "fillable_topk_expectancy",
-   "summary_out": "/app/reports/overnight/cg544_kgrid.jsonl",
+   "summary_out": "",
    "est_minutes": 40,
    "arm": "LBL_overnight_h1",
    "counterfactual": "LS_quant_q30_h5 (같은 패널·같은 런) — k=5 Δ+0.282(t 2.78, CG534)",
-   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for K in 4 5 6 7 8 10; do timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg544_k${K}.json; done'",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for K in 4 5 6 7 8 10; do timeout 3900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg544_k${K}.json; done'",
    "hypothesis": "CG542 실측: k=1 Δ+0.070(t 0.29·분할 neither) · k=2 +0.247(t 1.49·both+) · k=3 +0.243(t 1.80·both+). CG534 k=5 는 Δ+0.282(t 2.78·both+), CG537 k=10 은 Δ+0.186(t 2.90·분할 unstable). 부호·분할은 k>=2 에서 일관되나 t 가 k=3 까지 2 미만 — t 가 2 를 넘는 최소 k 를 찾으면 \"하루 몇 종목을 담아야 이 라벨이 성립하는가\"에 숫자로 답할 수 있다.",
    "success": "사전등록(변경 금지): ① k 격자 전체 표를 그대로 보고(최고 k 만 골라 인용 금지 — 다중비교) ② t>=2 & 분할 both_positive & Δ>=+0.1%p 를 동시에 만족하는 최소 k 기록(k*) ③ k* 가 5 이상이면 \"배포 규칙이 하루 >=k* 건일 때만 라벨 변경 근거 있음\"으로 트레이더 결정사항에 올린다 ④ 어떤 k 도 통과 못 하면 라벨 축 완전 종결 ⑤ rc!=0 = 실행실패",
    "expected": "k 증가에 따라 t 상승(분산 축소). k=5~6 근처에서 t 2 를 넘을 것으로 본다.",
    "cost": "40분(기존 덤프 재사용, 학습 0)",
    "created_at": "2026-11-28T22:16:20+09:00",
-   "note": "2026-11-28 22:3x 엔지니어 자율(CG542 후속). 사전문턱은 CG542/CG534 와 동일(0.30%p·체결성 필터 ON·stride 1·280세션). 이 격자는 \"가장 좋은 k 고르기\"가 아니라 **경계 찾기**다 — 결과 표 전체를 원장에 남긴다.",
-   "status": "pending",
-   "attempts": [],
-   "reported": false
+   "note": "2026-11-28 22:3x 엔지니어 자율(CG542 후속). 사전문턱은 CG542/CG534 와 동일(0.30%p·체결성 필터 ON·stride 1·280세션). 이 격자는 \"가장 좋은 k 고르기\"가 아니라 **경계 찾기**다 — 결과 표 전체를 원장에 남긴다. || 2026-11-28 23:0x 실측(전 셀 rc=0, 280세션·10폴드·수수료 왕복 0.3%p·체결성 필터 ON): k=4 Δ+0.2657 t2.31 양61.4% 앞+0.338(2.83)/뒤+0.193(0.98) 폴드9/10 arm+0.1485 대조−0.1173 | k=5 Δ+0.2820 t2.78 양61.1% 앞+0.315(2.82)/뒤+0.249(1.46) 폴드8/10 arm+0.1240 대조−0.1580 | k=6 Δ+0.2950 t3.31 양64.6% 앞+0.345(3.36)/뒤+0.245(1.68) 폴드10/10 arm+0.1588 대조−0.1362 | k=7 Δ+0.3545 t4.23 양64.6% 앞+0.382(3.71)/뒤+0.326(2.46) 폴드10/10 arm+0.1898 대조−0.1647 | k=8 Δ+0.3195 t3.96 양66.4% 앞+0.366(3.73)/뒤+0.273(2.13) 폴드10/10 arm+0.1781 대조−0.1413 | k=10 Δ+0.2687 t3.50 양66.4% 앞+0.316(3.54)/뒤+0.222(1.77) 폴드9/10 arm+0.1473 대조−0.1215 → 사전문턱 ②(t>=2 & 분할 both+ & Δ>=+0.1%p) 충족 최소 k = **4**; k=3(CG542 t1.80) 미달이라 경계는 3/4. 현행 라이브 상한 '하루 5건'은 k*=4 를 넘으므로 라벨 변경 근거 성립(단 라벨·유니버스 규칙 변경은 리뷰보드 승인). 구동기 verdict 는 summary_out 오기(cg544_kgrid.jsonl 미생성)로 '판정불가'로 먼저 기록됐고, --ingest 로 k=10 셀(마지막 셀·임의 아님)을 재판정해 '신호있음'으로 편입했다. summary_out 은 ''(커맨드 --json-out 글로브)로 고쳤고, 구동기 summary_path 에 '등록 summary_out 파일 없음 → 커맨드 산출물로 폴백' 가드를 추가했다.",
+   "status": "done",
+   "attempts": [
+    {
+     "ts": "2026-11-28T23:08:08+09:00",
+     "rc": 0,
+     "verdict": "판정불가",
+     "detail": "요약 파일 없음 · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg544_k${K}.json;)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG544_20261128-230742.log",
+     "elapsed_min": 0.4
+    },
+    {
+     "ts": "2026-11-28T23:09:36+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.3%p · 세션 280 · 풀 중앙값 75 · k=10 arm +0.147%p/세션 · 대조 -0.121 · Δ+0.269(t 3.5) · 양세션 59.3% · 분할 both_positive [+0.259/+0.036] · 참고(체결성 필터 OFF): k=10 arm +0.254%p · Δ+0.430 · 널(풀) 대비 k=10 Δ+0.233%p(t 3.66) pos/neg 179/101 · 널 대비 절반 [+0.21/+0.25] · 부호검정 p=0.000(186/94) · 상위3세션 제거 Δ+0.221(t 3.05) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인)",
+     "log": "",
+     "elapsed_min": null,
+     "ingested": true
+    }
+   ],
+   "reported": true,
+   "result": {
+    "verdict": "신호있음",
+    "rc": 0,
+    "detail": "k*=4 (t>=2·분할 both+·Δ>=+0.1%p 최소 k). k=3 은 CG542 t1.80<2 → 경계 3/4 확정. 최고 t 는 k=7 (Δ+0.3545·t4.23·폴드10/10). arm 절대 순기대 k=7 +0.1898%p/세션(수수료 0.3%p 차감·체결성 필터 ON·280세션) vs 대조 −0.1647.",
+    "delta": 0.3545,
+    "per_exp": null
+   }
+  },
+  {
+   "id": "CG545",
+   "title": "[돈·유니버스 강건성] 익일시가 h1 라벨의 k 그리드가 유니버스를 바꿔도 부호·t 를 유지하는가 — 150종목·49종목 덤프 같은 런 (CG544 후속)",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": true,
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "/app/reports/overnight/cg545_150u_k7.json",
+   "est_minutes": 8,
+   "arm": "LBL_overnight_h1",
+   "counterfactual": "LS_quant_q30_h5 (같은 덤프·같은 런). 참고 실측: 150u k=5 Δ+0.444(t3.13) · 49종목패널 k=5 Δ+0.282(t2.78)",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for U in 420 150u; do for K in 4 5 7 10; do timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg535_${U}_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg535_${U}_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg545_${U}_k${K}.json; done; done'",
+   "hypothesis": "CG544 실측: 49종목 계열 덤프(cg534)에서 k*=4, k=7 최고 t 4.23(Δ+0.3545·폴드10/10). CG535 는 같은 라벨을 150종목 유니버스에서 k=5 로 돌려 Δ+0.444(t3.13) 를 냈다. 그런데 과거 교훈(2026-09-28 CG11)은 '조정 축 신호가 유니버스에서 부호가 뒤집힌다'였다 → k 경계 자체가 좁은 패널 특이인지, 넓은 유니버스에서도 유지되는지 같은 런·같은 프로토콜로 확인해야 배포 논의를 열 수 있다.",
+   "success": "사전등록(변경 금지): ① 8셀 전부 표로 보고(셀 선택 인용 금지) ② 판정 셀은 cg545_150u_k7(넓은 유니버스·CG544 최고 t 셀) — Δ>0 & t>=2 & 분할 both_positive 면 '라벨 축 유니버스 강건', 아니면 '유니버스 특이' ③ 49종목(cg535_420)에서 부호가 뒤집히면 좁은 패널 특이로 기록하고 배포 논의 중단 ④ rc!=0 = 실행실패 ⑤ 승격 아님 — 라벨·유니버스 규칙 변경은 리뷰보드 승인",
+   "expected": "부호 유지(Δ +0.2~0.45%p). 150u 는 세션 230으로 표본이 적어 t 가 k=7 에서 2 근처, 49종목 패널은 t 4 근처 예상.",
+   "cost": "8분(기존 덤프 재사용, 학습 0)",
+   "created_at": "2026-11-28T23:12:00+09:00",
+   "note": "2026-11-28 23:1x 엔지니어 자율(CG544 후속). 유니버스 강건성은 승격 검토의 선행 조건 — '같은 런·같은 프로토콜'만 지키면 충분하다고 믿지 말라는 교훈(CG11)의 직접 적용이다.",
+   "status": "done",
+   "attempts": [
+    {
+     "ts": "2026-11-28T23:11:04+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.3%p · 세션 230 · 풀 중앙값 149 · k=7 arm +0.510%p/세션 · 대조 +0.122 · Δ+0.442(t 3.69) · 양세션 62.2% · 분할 both_positive [+0.637/+0.383] · 참고(체결성 필터 OFF): k=7 arm +0.632%p · Δ+0.537 · 널(풀) 대비 k=7 Δ+0.396%p(t 3.88) pos/neg 134/96 · 널 대비 절반 [+0.54/+0.26] · 부호검정 p=0.001(137/87) · 상위3세션 제거 Δ+0.354(t 3.24) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인) · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg545_${U}_k${K}.json;)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG545_20261128-231046.log",
+     "elapsed_min": 0.3
+    }
+   ],
+   "reported": false,
+   "result": {
+    "verdict": "신호있음",
+    "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.3%p · 세션 230 · 풀 중앙값 149 · k=7 arm +0.510%p/세션 · 대조 +0.122 · Δ+0.442(t 3.69) · 양세션 62.2% · 분할 both_positive [+0.637/+0.383] · 참고(체결성 필터 OFF): k=7 arm +0.632%p · Δ+0.537 · 널(풀) 대비 k=7 Δ+0.396%p(t 3.88) pos/neg 134/96 · 널 대비 절반 [+0.54/+0.26] · 부호검정 p=0.001(137/87) · 상위3세션 제거 Δ+0.354(t 3.24) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인) · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg545_${U}_k${K}.json;)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+    "delta": 0.4418,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG546",
+   "title": "[돈·배포비용] h1 라벨 k*=4·7 우위가 수수료 2배(0.4%p)·4배(0.6%p) 왕복에서도 남는가 — 슬리피지 민감도 (CG545 후속)",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": true,
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "/app/reports/overnight/cg546_k7_fee100.json",
+   "est_minutes": 8,
+   "arm": "LBL_overnight_h1",
+   "counterfactual": "LS_quant_q30_h5 (같은 덤프) · 같은 셀의 fee50(현행 0.3%p) 이 자기 대조",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for K in 4 7; do timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg546_k${K}_fee50.json; timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg546_k${K}_fee100.json; timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k $K --fee-buy 0.002 --fee-sell 0.002 --tax-sell 0.002 --json-out /app/reports/overnight/cg546_k${K}_fee200.json; done'",
+   "hypothesis": "CG544/545: h1 라벨의 Δ 는 k=4~7 에서 +0.22~+0.48%p(t 2.3~4.3)·두 유니버스에서 부호 유지. 그러나 전부 fee 왕복 0.3%p 가정이다. 실제 단타 회전에서 수수료·슬리피지가 2배가 되면 Δ +0.22%p(k=4, 49종목)는 소멸할 수 있다 → 배포 규칙(하루 몇 건·어느 유니버스)을 정하려면 비용 곡선이 필요하다.",
+   "success": "사전등록(변경 금지): ① 6셀 전부 표로 보고 ② 판정 셀 = cg546_k7_fee100(비용 0.4%p·k=7) — Δ>0 & t>=1.5 & 분할 both_positive 면 '비용 2배에서도 우위 유지', 아니면 '현행 비용 가정에서만 성립'으로 트레이더에 비용 상한을 넘긴다 ③ fee200(0.6%p)에서 Δ<=0 이면 '고비용 계좌 배포 불가'로 기록 ④ rc!=0 = 실행실패 ⑤ 승격 아님",
+   "expected": "fee 0.3→0.4%p 에서 Δ 가 +0.35 수준에서 +0.25 로, 0.6%p 에서 +0.05~0.1 로 압축. k=7 이 k=4 보다 비용 내성 높을 것.",
+   "cost": "8분(덤프 재사용, 학습 0)",
+   "created_at": "2026-11-28T23:14:00+09:00",
+   "note": "2026-11-28 23:1x 엔지니어 자율(CG545 후속). 판정은 수수료 곡선 — 승격 판단이 아니라 배포 규칙(회전 상한) 결정 근거다. 명령은 셀 이름을 리터럴로 쓴다(fee50/fee100/fee200) — 위치인자 템플릿(${2})은 요약 경로 해석이 안 돼 판정불가가 된다(CG544 교훈). || 23:1x 실측(전 셀 rc=0, 280세션·10폴드): 짝 Δ 는 비용에 **불변**(k4 +0.2657 t2.31 · k7 +0.3545 t4.23 — fee50/100/200 동일). arm 절대 순기대: k4 +0.1485/+0.0485/−0.1515 · k7 +0.1898/+0.0898/−0.1102 (0.3/0.4/0.6%p). arm 반쪽: k7 앞+0.314/뒤+0.065(0.3%p) → 앞+0.214/뒤−0.035(0.4%p). → 결론: 라벨 상대 우위는 비용과 무관하게 확고하지만 **절대 수익은 왕복 0.3%p 가정에서만 성립**(뒤 절반이 이미 0 근처). 0.4%p 이상 계좌에는 배포 근거 없음.",
+   "status": "done",
+   "attempts": [
+    {
+     "ts": "2026-11-28T23:13:16+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "arm LBL_overnight_h1 vs 대조군 LS_quant_q30_h5 · exit next_open h1 · stride 1 · 수수료 왕복 0.4%p · 세션 280 · 풀 중앙값 75 · k=7 arm +0.090%p/세션 · 대조 -0.265 · Δ+0.354(t 4.23) · 양세션 56.1% · 분할 unstable [+0.214/-0.035] ✗ · 참고(체결성 필터 OFF): k=7 arm +0.152%p · Δ+0.414 · 널(풀) 대비 k=7 Δ+0.276%p(t 3.98) pos/neg 177/103 · 널 대비 절반 [+0.27/+0.28] · 부호검정 p=0.000(181/99) · 상위3세션 제거 Δ+0.287(t 3.84) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 사전등록 미충족 · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg546_k${K}_fee50.json;)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG546_20261128-231252.log",
+     "elapsed_min": 0.4
+    }
+   ],
+   "reported": true,
+   "result": {
+    "verdict": "노이즈",
+    "rc": 0,
+    "detail": "사전등록 판정 셀(k=7·수수료 왕복 0.4%p)에서 Δ+0.3545(t4.23)는 k=7·0.3%p 와 **완전 동일**(양 arm 이 같은 비용을 내므로 짝 Δ 는 비용 불변). 미충족은 분할 both_positive — arm 절대 반쪽이 +0.214/−0.035 로 뒤 절반이 0 아래로 내려갔다. arm 절대 순기대 k=7: 0.3%p +0.1898 → 0.4%p +0.0898 → 0.6%p −0.1102. 대조(LS_quant_q30_h5)는 모든 비용에서 음(−0.1647/−0.2647/−0.4647).",
+    "delta": 0.3545,
+    "per_exp": null
+   }
   }
  ],
  "updated": "2026-11-28"

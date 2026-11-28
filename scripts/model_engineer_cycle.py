@@ -1002,13 +1002,16 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
 
         p = str(summary_out).strip("'\"")
         if p.startswith("/app/"):
-            return _container_path_to_host(p)
-        if os.path.isabs(p):
-            return p
-        host_p = os.path.join(PROJ, p)
-        if os.path.exists(host_p):
-            return host_p
-        return _container_path_to_host(p)
+            cand = _container_path_to_host(p)
+        elif os.path.isabs(p):
+            cand = p
+        else:
+            host_p = os.path.join(PROJ, p)
+            cand = host_p if os.path.exists(host_p) else _container_path_to_host(p)
+        if os.path.exists(cand) or not str(command or "").strip():
+            return cand
+        if not quiet:
+            log(f"경고: summary_out 파일 없음({cand}) → 커맨드 산출물 경로로 폴백")
     if kind == "promote_dryrun_reason_present":
         return SCORECARD
     if kind == "score_deciles":
