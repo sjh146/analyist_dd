@@ -1,0 +1,131 @@
+{
+  "arm_jsonl": "/app/reports/overnight/cg534_po.jsonl",
+  "arm_tag": "LBL_overnight_h1",
+  "k": 4,
+  "entry": "close",
+  "exit": "next_open",
+  "horizon": 1,
+  "fee_roundtrip_pct": 0.3,
+  "min_value": 5000000000.0,
+  "rows": {
+    "loaded": 54936,
+    "enriched": 11150,
+    "dropped_price": 239,
+    "filtered_out": 43547,
+    "bad_lines": 0
+  },
+  "n_sessions": 279,
+  "date_range": [
+    "2025-09-12",
+    "2026-11-06"
+  ],
+  "pick_price_median": 64100.0,
+  "fractional": {
+    "n_sessions": 279,
+    "avg_pct": 0.1491,
+    "median_pct": 0.3816,
+    "pos_sessions_pct": 56.3,
+    "t_stat": 0.96,
+    "sd_pct": 2.601,
+    "worst_session_pct": -13.1196,
+    "best_session_pct": 11.2902,
+    "worst_session_date": "2026-11-05",
+    "halves": {
+      "front": 0.2784,
+      "back": 0.0207,
+      "front_t": 1.42,
+      "back_t": 0.09
+    },
+    "note": "현행 지표 재현: 세션 top-k 동일비중 gross% 평균 − 왕복비용(분수주 가정)"
+  },
+  "by_capital": {
+    "250000": {
+      "n_sessions": 279,
+      "avg_pct": 0.0469,
+      "median_pct": 0.1181,
+      "pos_sessions_pct": 57.0,
+      "t_stat": 0.55,
+      "sd_pct": 1.434,
+      "worst_session_pct": -8.1528,
+      "best_session_pct": 6.1461,
+      "worst_session_date": "2026-11-05",
+      "halves": {
+        "front": 0.1845,
+        "back": -0.0897,
+        "front_t": 1.83,
+        "back_t": -0.65
+      },
+      "slot_budget": 62500.0,
+      "deployed_frac_mean": 0.4136,
+      "slots_filled_frac_mean": 0.4928,
+      "sessions_with_unaffordable_pct": 94.6,
+      "delta_vs_fractional_pct": -0.1022
+    },
+    "1000000": {
+      "n_sessions": 279,
+      "avg_pct": 0.148,
+      "median_pct": 0.2738,
+      "pos_sessions_pct": 57.0,
+      "t_stat": 1.1,
+      "sd_pct": 2.243,
+      "worst_session_pct": -12.5163,
+      "best_session_pct": 10.007,
+      "worst_session_date": "2026-11-05",
+      "halves": {
+        "front": 0.2818,
+        "back": 0.0152,
+        "front_t": 1.75,
+        "back_t": 0.07
+      },
+      "slot_budget": 250000.0,
+      "deployed_frac_mean": 0.7853,
+      "slots_filled_frac_mean": 0.8853,
+      "sessions_with_unaffordable_pct": 36.6,
+      "delta_vs_fractional_pct": -0.0011
+    },
+    "10000000": {
+      "n_sessions": 279,
+      "avg_pct": 0.1453,
+      "median_pct": 0.3682,
+      "pos_sessions_pct": 56.3,
+      "t_stat": 0.95,
+      "sd_pct": 2.555,
+      "worst_session_pct": -13.0417,
+      "best_session_pct": 11.1148,
+      "worst_session_date": "2026-11-05",
+      "halves": {
+        "front": 0.2749,
+        "back": 0.0165,
+        "front_t": 1.44,
+        "back_t": 0.07
+      },
+      "slot_budget": 2500000.0,
+      "deployed_frac_mean": 0.9721,
+      "slots_filled_frac_mean": 1.0,
+      "sessions_with_unaffordable_pct": 0.0,
+      "delta_vs_fractional_pct": -0.0038
+    },
+    "100000000": {
+      "n_sessions": 279,
+      "avg_pct": 0.148,
+      "median_pct": 0.3789,
+      "pos_sessions_pct": 56.3,
+      "t_stat": 0.95,
+      "sd_pct": 2.591,
+      "worst_session_pct": -13.0701,
+      "best_session_pct": 11.2492,
+      "worst_session_date": "2026-11-05",
+      "halves": {
+        "front": 0.2769,
+        "back": 0.02,
+        "front_t": 1.42,
+        "back_t": 0.08
+      },
+      "slot_budget": 25000000.0,
+      "deployed_frac_mean": 0.9976,
+      "slots_filled_frac_mean": 1.0,
+      "sessions_with_unaffordable_pct": 0.0,
+      "delta_vs_fractional_pct": -0.0011
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "arm_jsonl": "/app/reports/overnight/cg534_po.jsonl",
+  "arm_tag": "LBL_overnight_h1",
+  "k": 2,
+  "entry": "close",
+  "exit": "next_open",
+  "horizon": 1,
+  "fee_roundtrip_pct": 0.3,
+  "min_value": 5000000000.0,
+  "rows": {
+    "loaded": 54936,
+    "enriched": 11150,
+    "dropped_price": 239,
+    "filtered_out": 43547,
+    "bad_lines": 0
+  },
+  "n_sessions": 279,
+  "date_range": [
+    "2025-09-12",
+    "2026-11-06"
+  ],
+  "pick_price_median": 66600.0,
+  "fractional": {
+    "n_sessions": 279,
+    "avg_pct": 0.1824,
+    "median_pct": 0.4328,
+    "pos_sessions_pct": 57.3,
+    "t_stat": 1.03,
+    "sd_pct": 2.95,
+    "worst_session_pct": -14.5855,
+    "best_session_pct": 11.9012,
+    "worst_session_date": "2026-10-29",
+    "halves": {
+      "front": 0.3377,
+      "back": 0.0282,
+      "front_t": 1.59,
+      "back_t": 0.1
+    },
+    "note": "현행 지표 재현: 세션 top-k 동일비중 gross% 평균 − 왕복비용(분수주 가정)"
+  },
+  "by_capital": {
+    "250000": {
+      "n_sessions": 279,
+      "avg_pct": 0.0651,
+      "median_pct": 0.1884,
+      "pos_sessions_pct": 54.8,
+      "t_stat": 0.49,
+      "sd_pct": 2.234,
+      "worst_session_pct": -13.8375,
+      "best_session_pct": 11.7074,
+      "worst_session_date": "2026-10-29",
+      "halves": {
+        "front": 0.2594,
+        "back": -0.1278,
+        "front_t": 1.87,
+        "back_t": -0.56
+      },
+      "slot_budget": 125000.0,
+      "deployed_frac_mean": 0.5975,
+      "slots_filled_frac_mean": 0.7115,
+      "sessions_with_unaffordable_pct": 48.4,
+      "delta_vs_fractional_pct": -0.1173
+    }
+  }
+}
