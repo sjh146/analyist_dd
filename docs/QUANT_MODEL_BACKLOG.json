@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-29T03:13:19+09:00",
+  "updated_at": "2026-11-29T04:11:37+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -29967,7 +29967,7 @@
       "priority": 1,
       "affects_model": false,
       "arm": "LBL_overnight_h1",
-      "metric": "fillable_topk_expectancy",
+      "metric": "rolling_alpha_gate",
       "summary_out": "",
       "est_minutes": 6,
       "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && timeout 900 python -u scripts/cg558_beta_regression.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --k 4 --min-value 5e9 --exit next_open --entry close --horizon 1 --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --rolling-alpha-days 20 --rolling-across-folds --json-out /app/reports/overnight/cg559b_alpha_gate_fee0.0005.json; timeout 900 python -u scripts/cg558_beta_regression.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --k 4 --min-value 5e9 --exit next_open --entry close --horizon 1 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --rolling-alpha-days 20 --rolling-across-folds --json-out /app/reports/overnight/cg559b_alpha_gate_fee0.001.json'",
@@ -29976,7 +29976,7 @@
       "expected": "알파는 fold 7~9 에 몰려 있고 fold 10 은 0 이다. 직전 20세션 알파 추정은 잡음이 커(표본 20) 게이트가 늦게 꺼지고 늦게 켜질 가능성이 높다. 그래도 트레일링 풀수익 게이트보다는 원인 지표에 가깝다.",
       "cost": "6분(기존 덤프 재사용, 학습 0 — DB 읽기 전용)",
       "created_at": "2026-11-29T03:35:00+09:00",
-      "note": "2026-11-29 03:3x 엔지니어 자율(CG558 분해 후속). CG558 에서 arm = alpha + 1.4~1.5·pool 로 분해됐고 최근 알파만 0 으로 떨어졌다 → '알파가 살아있는 세션만 매매'가 유일한 규칙 후보다. 판정은 절대 순기대(arm_mean>0)로만 — 풀 대비 초과는 베타만으로도 생기므로 채택 기준이 아니다. lookahead 없음(직전 20세션만 사용). || 2026-11-29 03:3x 1차 실행(폴드 내 히스토리): 게이트 대상 80세션 중 ON 75 = 94% → 사전등록 ③ '게이트가 거의 항상 켜짐(변별력 0)' 발동, ON arm +0.4315(0.3%p)/+0.272(0.4%p)·반쪽 +0.52/+0.34·+0.47/+0.08. 설계 결함: 폴드마다 앞 20세션이 게이트 불가라 280 중 200세션이 버려진다 → 히스토리를 폴드 경계 없이 날짜순으로 쓰는 --rolling-across-folds 추가(실배포와 동일). 재측정 = cg559b_*. || 2026-11-29 03:4x 최종 집계(폴드 경계 없이 날짜순 20세션 히스토리, cg559b_*): 게이트 대상 260세션. ON 223세션 arm +0.1155%p(0.3%p)·+0.0057(0.4%p), 반쪽 +0.237/−0.005 · +0.135/−0.123, 풀 대비 +0.179(t 1.88) | OFF 37세션 arm +0.3311·+0.3454, 반쪽 +0.346/+0.317, 풀 대비 +0.464(t 2.04). 판정: 사전등록 ① 미달(반쪽 뒤 −0.005, excess_t 1.88<2) → **알파 게이트 실패**. ⑤ 역방향 신호(OFF>ON)는 n=37 표본이라 근거 아님. 결론: 트레일링 풀수익(CG555)·알파(CG559) 두 게이트 모두 실패 → 진입 시점 규칙 축 최종 종결. 남은 것은 데이터 축(인트라데이 12/09)과 신선 패널 재학습뿐.",
+      "note": "2026-11-29 03:3x 엔지니어 자율(CG558 분해 후속). CG558 에서 arm = alpha + 1.4~1.5·pool 로 분해됐고 최근 알파만 0 으로 떨어졌다 → '알파가 살아있는 세션만 매매'가 유일한 규칙 후보다. 판정은 절대 순기대(arm_mean>0)로만 — 풀 대비 초과는 베타만으로도 생기므로 채택 기준이 아니다. lookahead 없음(직전 20세션만 사용). || 2026-11-29 03:3x 1차 실행(폴드 내 히스토리): 게이트 대상 80세션 중 ON 75 = 94% → 사전등록 ③ '게이트가 거의 항상 켜짐(변별력 0)' 발동, ON arm +0.4315(0.3%p)/+0.272(0.4%p)·반쪽 +0.52/+0.34·+0.47/+0.08. 설계 결함: 폴드마다 앞 20세션이 게이트 불가라 280 중 200세션이 버려진다 → 히스토리를 폴드 경계 없이 날짜순으로 쓰는 --rolling-across-folds 추가(실배포와 동일). 재측정 = cg559b_*. || 2026-11-29 03:4x 최종 집계(폴드 경계 없이 날짜순 20세션 히스토리, cg559b_*): 게이트 대상 260세션. ON 223세션 arm +0.1155%p(0.3%p)·+0.0057(0.4%p), 반쪽 +0.237/−0.005 · +0.135/−0.123, 풀 대비 +0.179(t 1.88) | OFF 37세션 arm +0.3311·+0.3454, 반쪽 +0.346/+0.317, 풀 대비 +0.464(t 2.04). 판정: 사전등록 ① 미달(반쪽 뒤 −0.005, excess_t 1.88<2) → **알파 게이트 실패**. ⑤ 역방향 신호(OFF>ON)는 n=37 표본이라 근거 아님. 결론: 트레일링 풀수익(CG555)·알파(CG559) 두 게이트 모두 실패 → 진입 시점 규칙 축 최종 종결. 남은 것은 데이터 축(인트라데이 12/09)과 신선 패널 재학습뿐. | 2026-11-29T04:10:29+09:00 등록 오류 수리: metric 이 fillable_topk_expectancy 로 등록돼 있었는데 산출물은 cg558_beta_regression 스키마(rolling_gate)라 구동기 파서가 'conditions.fillable.k 없음'으로 두 번 연속 판정불가를 냈다(rc=0 완주 측정이 결론 없이 사라짐). 파서/판정기 rolling_alpha_gate 를 구동기에 배선하고 metric 을 교정 → 같은 산출물에서 사전등록 기준으로 재판정.",
       "status": "done",
       "reported": false,
       "attempts": [
@@ -29998,11 +29998,11 @@
         }
       ],
       "result": {
-        "verdict": "판정불가",
-        "detail": "conditions.fillable.k 없음(집계 실패)",
-        "delta": null,
-        "per_exp": null,
-        "rc": 0
+        "verdict": "노이즈",
+        "detail": "arm LBL_overnight_h1 k=4 · next_open h1 · 수수료 왕복 0.4%p · 전구간 280세션/게이트 대상 260 · ON(n=229·88%) arm +0.006%p halves [+0.135/-0.123] excess +0.172(t 1.84) · OFF(n=31) arm +0.345%p(t 2.3) · 사전문턱: on arm>0 & halves both>0 & n≥100 & excess_t≥2 → ③ ON 비중 88% ≥80% → 게이트가 거의 항상 켜짐 = 규칙 아님 · ⑤ OFF(+0.345) > ON(+0.006) → 역방향(표본 n=31 뿐 — 신호 아님) → 사전등록 미충족",
+        "delta": 0.0057,
+        "rc": 0,
+        "note": "2026-11-29T04:11:37+09:00 사후 재판정(파서 배선) — 같은 산출물에서 사전등록 기준으로 판정. 실행 재수행 아님."
       }
     }
   ],

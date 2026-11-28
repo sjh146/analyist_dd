@@ -1436,6 +1436,15 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
         if out:
             return _container_path_to_host(out.strip("'\""))
         return os.path.join(PROJ, "data/reports/minute_cover_latest.json")
+    if kind == "rolling_alpha_gate":
+        import re as _re
+        _cands = [x.strip("'\"") for x in _re.findall(r"--json-out[\s=]+([^\s'\";]+)",
+                                                       command or "")]
+        if _cands:
+            return _container_path_to_host(_cands[-1])
+        if not quiet:
+            log("경고: rolling_alpha_gate 인데 커맨드에 --json-out 이 없다 → 요약 없음(판정불가)")
+        return ""
     if kind == "tail_decomp":
         out = _arg(command or "", "--json-out")
         if out:
@@ -2933,6 +2942,8 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
                 "fillable_gate_bands", "fillable_horizon_paired", "gate_arm_topk"):
 
         return parse_fillable_topk_expectancy(spath, mtime_floor)
+    if kind == "rolling_alpha_gate":
+        return parse_rolling_alpha_gate(spath, mtime_floor)
     if kind == "money_anchor_repeat":
         return parse_money_anchor_repeat(spath, mtime_floor)
     if kind == "baseline_ranking_money":
@@ -4172,6 +4183,96 @@ def judge_fillable_topk_expectancy(item, parsed) -> tuple:
     if ok_all:
         return ("신호있음" + (" ⚠꼬리검사 미달" if _tail_warn else "")), detail + " → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인)", first
     return "노이즈", detail + " → 사전등록 미충족", first
+
+
+def parse_rolling_alpha_gate(path, mtime_floor) -> dict:
+    """알파 게이트 요약(scripts/cg558_beta_regression.py --rolling-alpha-days --json-out).
+
+    스키마: {metric_name, arm_tag, k, exit, entry, horizon, fee_roundtrip_pct, rows, n_sessions,
+             sessions{date:{arm,pool}}, overall, by_fold, means{arm,pool},
+             rolling_gate{window, threshold_alpha_pct, n_gated_sessions,
+                          on{n_sessions, arm_mean, pool_mean, excess_mean, excess_t, halves},
+                          off{...}}}
+
+    왜 이 파서가 필요한가(실측 2026-11-29 03:1x): CG559 는 백로그 metric 을
+    `fillable_topk_expectancy` 로 등록했는데 커맨드가 쓰는 산출물은 이 스키마라
+    `conditions.fillable.k 없음(집계 실패)` 로 **두 번 연속 판정불가**가 되었고, rc=0 완주한
+    280세션 측정이 원장에서 결론 없이 사라졌다. metric 이름과 산출물 스키마가 어긋나면
+    '판정불가'가 아니라 등록 오류다 — 이름이 아니라 스키마에 파서를 맞춘다.
+    """
+    if not path:
+        return {"error": "요약 경로 없음(--json-out 미지정)"}
+    if not os.path.exists(path):
+        return {"error": "요약 파일 없음", "path": path}
+    mt = os.path.getmtime(path)
+    if mtime_floor and mt <= mtime_floor:
+        return {"error": "요약 미갱신(mtime <= 실행 시작 시각) — 옛 결과를 새 결과로 오독 방지",
+                "summary_mtime": mt, "floor": mtime_floor}
+    with open(path, encoding="utf-8") as f:
+        try:
+            d = json.load(f)
+        except json.JSONDecodeError as e:
+            return {"error": f"요약 JSON 파싱 실패(쓰는 중일 수 있음): {e}", "summary_mtime": mt}
+    rg = d.get("rolling_gate") or {}
+    if not rg:
+        return {"error": "rolling_gate 없음(--rolling-alpha-days 미지정 또는 집계 실패)",
+                "summary_mtime": mt}
+    return {
+        "metric_name": d.get("metric_name"), "arm_tag": d.get("arm_tag"), "k": d.get("k"),
+        "exit": d.get("exit"), "entry": d.get("entry"), "horizon": d.get("horizon"),
+        "fee_roundtrip_pct": d.get("fee_roundtrip_pct"),
+        "n_sessions": d.get("n_sessions"), "rows": d.get("rows"), "means": d.get("means") or {},
+        "overall": d.get("overall") or {}, "rolling_gate": rg, "summary_mtime": mt,
+    }
+
+
+def judge_rolling_alpha_gate(item, parsed) -> tuple:
+    """CG559 사전등록 판정 — '직전 N세션 알파>0' 게이트가 h1 k=4 **절대 순기대**를 양(+)으로 만드는가.
+
+    사전등록(백로그 success, 변경 금지):
+      ① on: arm_mean>0 & halves 앞/뒤 모두 >0 & on 세션 ≥100 & excess_t ≥2 → 신호(배포 후보, 승격 아님)
+      ② on arm_mean ≤0 → 알파 게이트 종결
+      ③ on 이 게이트 대상 세션의 80% 이상 → '게이트가 거의 항상 켜짐 = 규칙 아님' 으로 기록
+      ④ 0.4%p(on) arm_mean>0 → 비용 견딤
+      ⑤ off arm 이 on 보다 좋으면 '역방향 게이트'(반대가 맞다) 로 기록
+    """
+    if parsed.get("error"):
+        return "판정불가", f"요약 없음/미갱신 — {parsed['error']}", None
+    rg = parsed.get("rolling_gate") or {}
+    on, off = rg.get("on") or {}, rg.get("off") or {}
+    a_on, a_off = on.get("arm_mean"), off.get("arm_mean")
+    if not isinstance(a_on, (int, float)):
+        return "판정불가", f"rolling_gate.on.arm_mean 없음(keys={list(on)})", None
+    n_on, n_off = on.get("n_sessions"), off.get("n_sessions")
+    n_gated = rg.get("n_gated_sessions")
+    halves = [x for x in (on.get("halves") or []) if isinstance(x, (int, float))]
+    both_pos = len(halves) == 2 and all(x > 0 for x in halves)
+    t_on = on.get("excess_t")
+    cover = (n_on / n_gated) if (isinstance(n_on, (int, float)) and isinstance(n_gated, (int, float))
+                                and n_gated) else None
+    ok = (isinstance(n_on, (int, float)) and n_on >= 100 and both_pos
+          and isinstance(t_on, (int, float)) and t_on >= 2)
+    detail = (
+        f"arm {parsed.get('arm_tag')} k={parsed.get('k')} · {parsed.get('exit')} h{parsed.get('horizon')} · "
+        f"수수료 왕복 {parsed.get('fee_roundtrip_pct')}%p · 전구간 {parsed.get('n_sessions')}세션/게이트 대상 {n_gated} · "
+        f"ON(n={n_on}"
+        + (f"·{cover*100:.0f}%" if cover is not None else "") + f") arm {a_on:+.3f}%p"
+        + (f" halves [{halves[0]:+.3f}/{halves[1]:+.3f}]" if len(halves) == 2 else "")
+        + (f" excess {on.get('excess_mean'):+.3f}(t {t_on})" if isinstance(t_on, (int, float)) else "")
+        + f" · OFF(n={n_off}) arm {a_off:+.3f}%p"
+        + (f"(t {off.get('excess_t')})" if isinstance(off.get("excess_t"), (int, float)) else "")
+        + " · 사전문턱: on arm>0 & halves both>0 & n≥100 & excess_t≥2"
+    )
+    notes = []
+    if cover is not None and cover >= 0.8:
+        notes.append(f"③ ON 비중 {cover*100:.0f}% ≥80% → 게이트가 거의 항상 켜짐 = 규칙 아님")
+    if isinstance(a_off, (int, float)) and a_off > a_on:
+        notes.append(f"⑤ OFF({a_off:+.3f}) > ON({a_on:+.3f}) → 역방향(표본 n={n_off} 뿐 — 신호 아님)")
+    if ok:
+        return ("신호있음", detail + " → " + " · ".join(notes) if notes else detail + " → 사전문턱 충족", a_on)
+    if a_on <= 0:
+        notes.insert(0, "② on arm_mean≤0 → 알파 게이트 종결")
+    return "노이즈", detail + (" → " + " · ".join(notes) if notes else "") + " → 사전등록 미충족", a_on
 
 
 def judge_fillable_topk_vs_pool(item, parsed) -> tuple:
@@ -6442,6 +6543,8 @@ def judge_by_metric(item, parsed, per=None) -> tuple:
         return judge_topk_precision(item, parsed)
     if kind == "fillable_topk_expectancy":
         return judge_fillable_topk_expectancy(item, parsed)
+    if kind == "rolling_alpha_gate":
+        return judge_rolling_alpha_gate(item, parsed)
     if kind == "fillable_topk_vs_pool":
         return judge_fillable_topk_vs_pool(item, parsed)
     if kind == "fillable_horizon_paired":
