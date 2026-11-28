@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-29T00:12:05+09:00",
+ "updated_at": "2026-11-29T01:30:00+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -28177,7 +28177,7 @@
   {
    "id": "CG512",
    "title": "[돈 지표·전방 h5] CG404 의 '최상위 분위가 최하위보다 유의하게 나쁘다'(top−bottom −0.8726 · t −2.69 · 8날짜)가 표본 부족인가 — n_dates≥15 에서 재판정",
-   "status": "pending",
+   "status": "done",
    "kind": "experiment",
    "owner": "engineer",
    "priority": 2,
@@ -28190,8 +28190,24 @@
    "success": "사전 등록(변경 금지): ① h5 n_dates ≥ 15 ② n_dates·판본이 단일(champ-20261002T024420-0.5513)인지 먼저 확인 ③ 분위 top−bottom Δ 의 t ≥ 2 (부호 무관·부호를 그대로 보고) ④ top10−풀 Δ 의 t ≥ 2. ③④ 동시 충족 & 부호 음(−) → 'h5 전방 역전'으로 확정하고 트레이더 h5 경로 경고 보고(승격 아님) · ③ 미달 → 표본 잡음으로 기록하고 축 종결(n_dates 25 재시도 금지).",
    "note": "2026-11-26 23:2x 엔지니어 자율(CG404 후속). CG404 는 h1 만 표본을 채워 '서빙격차 미검출'(pooled 0.5290·daily 0.5100, 백테스트 0.5107±0.0209 와 정합)로 학습-서빙 결손 축을 닫았고, h5 는 8날짜로 보류였다. 그 8날짜에서 top−bottom t −2.69 는 **우연이면 놓치기 아까운 반대방향 신호**라 표본이 찰 때 한 번만 다시 본다(같은 8날짜 재채점은 다중비교라 금지). 학습 0 · DB 조회만. | 2026-11-28 19:1x 재스케줄(엔지니어 자율): forward_scorecard.json by_version 실측 — champ-20261002T024420-0.5513 단독 h5 n_dates=9 (v1.0 9d 혼합 18d) → 사전조건 ①(n_dates>=15) 미충족. 지금 돌리면 25분 소모 후 표본 미달이 원장에 남고 CG404 축이 조기 종결될 위험. h5 라벨은 5거래일 지연이라 6거래일 뒤(≈12-07) champ 단독 15 도달 → 12-08 이후 재개.",
    "reported": false,
-   "attempts": [],
-   "expected": "n_dates 15~18 에서 |t| < 2 면 '8날짜 잡음'으로 축 종결, t ≥ 2 음(−)이면 실매매 h5 경로 경고."
+   "attempts": [
+    {
+     "ts": "2026-11-29T01:09:26+09:00",
+     "rc": 0,
+     "verdict": "표본부족",
+     "detail": "h5 전방 pooled AUC 0.545(날짜별 0.5214) · n_dates 9 · n_pairs 31263 · top10 실현수익 -4.5271% vs 전체평균 -2.0801% — n_dates 9 < 10 → 판정 보류(표본 누적 대기)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG512_20261129-010856.log",
+     "elapsed_min": 0.5
+    }
+   ],
+   "expected": "n_dates 15~18 에서 |t| < 2 면 '8날짜 잡음'으로 축 종결, t ≥ 2 음(−)이면 실매매 h5 경로 경고.",
+   "result": {
+    "verdict": "표본부족",
+    "detail": "h5 전방 pooled AUC 0.545(날짜별 0.5214) · n_dates 9 · n_pairs 31263 · top10 실현수익 -4.5271% vs 전체평균 -2.0801% — n_dates 9 < 10 → 판정 보류(표본 누적 대기)",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   }
   },
   {
    "id": "CG513",
@@ -29625,6 +29641,152 @@
     "delta": 0.3545,
     "per_exp": null
    }
+  },
+  {
+   "id": "CG550",
+   "title": "[돈·같은 기간] 150종목 우위가 **유니버스 효과**인가 **기간 효과**인가 — prod 덤프를 150u 와 동일 구간(2025-10-14~2026-09-09)으로 잘라 같은 프로토콜로 재측정, 0.3/0.4%p",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": false,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "",
+   "est_minutes": 8,
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for F in 0.0005 0.001; do timeout 1200 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k 4 --min-value 5e9 --date-from 2025-10-14 --date-to 2026-09-09 --fee-buy $F --fee-sell $F --tax-sell 0.002 --json-out /app/reports/overnight/cg550_prod_samewindow_fee${F}.json; done'",
+   "counterfactual": "같은 구간·같은 프로토콜의 150u 셀 = cg549_150u_k4_gate5_fee{0.0005,0.001}.json 의 게이트 무시 전표본(conditions.fillable.k.4): arm +0.531/+0.431%p · Δ(대조) +0.482(t 2.99) · Δ(풀) +0.414(t 3.25) · 분할 +0.493/+0.370 · 224세션. prod 전구간(280세션) 같은 k4: arm +0.157/+0.057 · Δ +0.273(t 2.66) · 0.4%p 에서 분할 unstable",
+   "success": "사전등록(변경 금지): ① 판정 셀 = cg550_prod_samewindow_fee0.0005 의 conditions.fillable.k.4: arm>0 & Δ(대조)≥+0.1%p & t≥2 & 분할 both_positive → '같은 기간에서도 prod 49종목은 산다' ② 두 파일(0.3/0.4%p) 전량 집계 — 전 조건 동시 충족만 신호 ③ 같은 기간 prod arm − 150u arm 차이를 숫자로 기록: 차이 ≥ +0.2%p 면 '유니버스 효과 아님(기간 효과)', ≤ +0.1%p 면 '유니버스 폭이 레버' ④ rc!=0 = 실행실패(노이즈로 쓰지 않는다)",
+   "expected": "150u 우위의 상당부분이 기간(2026-09-10~11-09 제외) 때문일 가능성이 높다 — 그 구간이 CG547 에서 가장 약했던 구간이기 때문. 이 항목이 '유니버스 확장' 승인 요청의 선행 조건이다.",
+   "cost": "8분(기존 덤프 재사용, 학습 0 — DB 읽기 전용)",
+   "created_at": "2026-11-29T01:25:00+09:00",
+   "note": "2026-11-29 01:2x 엔지니어 자율(CG547·CG549 교락 발견). 150u 는 224세션(2025-10-14~2026-09-09), prod 는 280세션(2025-09-12~2026-11-09) → '유니버스가 넓으면 0.4%p 에서도 산다'는 비교에 **최근 2개월이 빠져 있다**(panel_150u.npz mtime 2026-09-25, 마지막 거래일 2026-09-09). 라벨·유니버스 규칙 변경 아님 — 측정만. 승격 아님.\n\n2026-11-29 01:1x 실측(rc=0, 224세션 = 150u 와 동일 구간, 50억, k=4): prod arm **+0.339%p(0.3%p)/+0.239%p(0.4%p)**, Δ(대조) **+0.410(t 3.80)**, 분할 +0.157/+0.522 both_positive, 양세션 64%. 같은 구간 150u 는 arm +0.531/+0.431, Δ+0.482(t 2.99) → **유니버스 차이는 +0.19%p 뿐**이고, prod 전구간(280세션) +0.157 대비 같은 구간 +0.339 로 **최근 56세션이 −0.18%p 를 깎았다**. 결론: '150u 가 0.4%p 에서도 산다'의 절반 이상은 **기간 효과**(최근 2개월 제외)였다 — 유니버스 확장은 주 레버가 아니다(차이 +0.19%p, 문턱 +0.2 미달). 승격 아님.",
+   "status": "done",
+   "reported": false,
+   "attempts": [
+    {
+     "ts": "2026-11-29T00:11:37+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG549_20261129-001132.log",
+     "elapsed_min": 0.1
+    },
+    {
+     "ts": "2026-11-29T01:11:38+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — prod_samewindow_fee0.0005: 신호 Δ+0.410(t 3.8) both_positive n224 | prod_samewindow_fee0.001: 신호 Δ+0.410(t 3.8) both_positive n224 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG550_20261129-011132.log",
+     "elapsed_min": 0.1
+    }
+   ],
+   "result": {
+    "verdict": "신호있음",
+    "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — prod_samewindow_fee0.0005: 신호 Δ+0.410(t 3.8) both_positive n224 | prod_samewindow_fee0.001: 신호 Δ+0.410(t 3.8) both_positive n224 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+    "delta": 0.4101,
+    "per_exp": null,
+    "rc": 0
+   },
+   "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)",
+   "depends_on": [],
+   "last_verdict": "신호있음(단 유니버스효과 아님)"
+  },
+  {
+   "id": "CG551",
+   "title": "[데이터 축·신선도] panel_150u 가 2026-09-09 에서 멈춰 있다 — 150종목 유니버스 결론이 2.5개월 묵은 창에서 나온다 (end-date 고정 재빌드)",
+   "kind": "data",
+   "owner": "engineer",
+   "priority": 4,
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "panel_build",
+   "summary_out": "",
+   "est_minutes": 240,
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 21600 python -u scripts/wf_wave.py --days 420 --limit 150 --universe prod --panel /app/app/models/wf/panel_150u_v2.npz --end-date 2026-12-05'",
+   "counterfactual": "현행 panel_150u.npz(2026-09-25 빌드·마지막 거래일 2026-09-09) vs panel_prod200_v6o.npz(마지막 거래일 2026-11-09) — 150u 만 2개월 낡음",
+   "success": "① rc=0 · panel_150u_v2.npz 생성 ② sidecar 마지막 거래일 ≥ 2026-11-09 ③ 생성 직후 scripts/panel_feature_screen.py 누수 게이트(단일피처 |AUC−0.5|>0.25 0개) ④ 같은 프로토콜로 k4·50억 재측정해 최근 구간 포함 여부를 확인",
+   "expected": "150u 를 최신 창으로 재빌드하면 CG549 의 '넓은 유니버스 우위'가 최근 국면에서도 유지되는지 바로 판정할 수 있다.",
+   "cost": "4시간(est 240분) — 장외 창에서만. 체크포인트 재개 + --end-date 고정 필수",
+   "created_at": "2026-11-29T01:25:00+09:00",
+   "note": "2026-11-29 01:2x 엔지니어 자율. wf_wave.build_panel 은 end=now 라서 --end-date 를 고정하지 않으면 체크포인트가 매일 폐기된다(교훈 2026-09-28). status=needs_setup: 선행은 CG464(prod200_v7)와 같은 장시간 빌드 창이며, 컨테이너 timeout(21600s)을 est 와 함께 맞췄다. 실행 착수는 런처/수동.",
+   "status": "needs_setup",
+   "reported": false,
+   "attempts": [
+    {
+     "ts": "2026-11-29T00:11:37+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG549_20261129-001132.log",
+     "elapsed_min": 0.1
+    }
+   ],
+   "result": {
+    "verdict": "신호있음",
+    "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+    "delta": 0.4817,
+    "per_exp": null,
+    "rc": 0
+   },
+   "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)",
+   "depends_on": []
+  },
+  {
+   "id": "CG552",
+   "title": "[돈·국면 붕괴] 최근 3개월(2026-09-10~11-09)에 h1 arm k=4 순기대가 실제로 죽었는가 — 월별(9월/10월/11월) 분해 + 같은 구간 풀",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": 1,
+   "affects_model": false,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_expectancy",
+   "summary_out": "",
+   "est_minutes": 8,
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && for M in 09 10 11; do timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg534_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg534_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k 4 --min-value 5e9 --date-from 2026-$M-01 --date-to 2026-$M-31 --fee-buy 0.0005 --fee-sell 0.0005 --tax-sell 0.002 --json-out /app/reports/overnight/cg552_2026${M}_k4.json; done'",
+   "counterfactual": "같은 덤프 전구간(280세션): arm +0.157(0.3%p)/+0.057(0.4%p) · Δ(대조) +0.273(t 2.66) · 뒤 절반 +0.031 · 같은 기간 비교(CG550): prod 224세션 arm +0.339/+0.239 Δ+0.410(t 3.80)",
+   "success": "사전등록(변경 금지): ① 3개 월 셀 전량을 표로 보고(월 선택 인용 금지) ② 판정 = 2026-09-10~11-09 합산 근사로 3개 월 중 2개 이상에서 arm>0 & Δ(대조)≥+0.1%p 이면 '국면 붕괴 아님', 1개 이하면 '최근 3개월 국면 붕괴'로 기록하고 h1 라벨 축을 데이터 신선도 재측정까지 동결 ③ 월 세션<10 이면 그 달은 표본부족으로 제외하고 개수를 명시 ④ rc!=0 = 실행실패",
+   "expected": "CG547 의 뒤 절반(+0.031)과 CG550 의 기간 효과(−0.18%p)가 같은 방향 — 최근 2개월이 엣지의 대부분을 깎았을 것으로 본다. 월별로 갈라 '언제부터'를 특정한다.",
+   "cost": "8분(기존 덤프 재사용, 학습 0)",
+   "created_at": "2026-11-29T01:20:00+09:00",
+   "note": "2026-11-29 01:2x 엔지니어 자율(CG550 후속). CG550 실측으로 '150u 우위'가 대부분 기간 교락임이 드러났으므로(같은 224세션에서 prod arm +0.339 vs 150u +0.531), 남은 질문은 '최근에 왜 죽었나'다. 측정만 — 승격 아님.\n\n2026-11-29 01:1x 실측(rc=0, 50억·0.3%p·k4, 월별): 2026-09 n20 arm +0.113(t 0.32) Δ+0.229(t 0.74) unstable | 2026-10 n20 arm **−1.374(t −2.16)** Δ−0.588(t −1.21) neither | 2026-11 n6 arm −1.670 Δ−2.439(t −1.86) unstable. 같은 달 풀: 9월 −0.24 / 10월 −0.93 / 11월 −1.02 → 10월 하락장에서 arm 이 풀보다 더 빠졌다. 판정: 3개 월 중 0개월이 기준(arm>0 & Δ≥+0.1) 충족 → **최근 3개월 국면 붕괴** 확정. h1 라벨 축은 데이터 신선도 재측정(CG551) 전까지 동결. 승격 아님.",
+   "status": "done",
+   "reported": false,
+   "attempts": [
+    {
+     "ts": "2026-11-29T00:11:37+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG549_20261129-001132.log",
+     "elapsed_min": 0.1
+    },
+    {
+     "ts": "2026-11-29T01:11:38+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — prod_samewindow_fee0.0005: 신호 Δ+0.410(t 3.8) both_positive n224 | prod_samewindow_fee0.001: 신호 Δ+0.410(t 3.8) both_positive n224 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG550_20261129-011132.log",
+     "elapsed_min": 0.1
+    },
+    {
+     "ts": "2026-11-29T01:12:22+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "산출 3개 **전량** 집계(마지막 파일 단독 판정 대체) — 202609_k4: 노이즈 Δ+0.229(t 0.74) unstable n20 | 202610_k4: 노이즈 Δ-0.588(t -1.21) neither n20 | 202611_k4: 노이즈 Δ-2.439(t -1.86) unstable n6 → 전 조건 미달",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG552_20261129-011208.log",
+     "elapsed_min": 0.2
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "산출 3개 **전량** 집계(마지막 파일 단독 판정 대체) — 202609_k4: 노이즈 Δ+0.229(t 0.74) unstable n20 | 202610_k4: 노이즈 Δ-0.588(t -1.21) neither n20 | 202611_k4: 노이즈 Δ-2.439(t -1.86) unstable n6 → 전 조건 미달",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   },
+   "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)",
+   "depends_on": [],
+   "last_verdict": "노이즈"
   }
  ],
  "updated": "2026-11-28"

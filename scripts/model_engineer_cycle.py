@@ -1166,7 +1166,8 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
             return _container_path_to_host(out.strip("'\""))
         log("경고: money_anchor_repeat 인데 커맨드에 --json-out 이 없다 → 요약 없음(판정불가)")
         return ""
-    if kind in ("fillable_topk_expectancy", "fillable_topk_vs_pool", "fillable_gate_bands"):
+    if kind in ("fillable_topk_expectancy", "fillable_topk_vs_pool", "fillable_gate_bands",
+                "gate_arm_topk"):
 
 
 
@@ -2929,7 +2930,7 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
     if kind == "topk_precision":
         return parse_topk_precision(spath, mtime_floor)
     if kind in ("fillable_topk_expectancy", "fillable_topk_vs_pool", "fillable_topk_spread",
-                "fillable_gate_bands", "fillable_horizon_paired"):
+                "fillable_gate_bands", "fillable_horizon_paired", "gate_arm_topk"):
 
         return parse_fillable_topk_expectancy(spath, mtime_floor)
     if kind == "money_anchor_repeat":
@@ -4748,6 +4749,120 @@ def judge_gate_arm(item, parsed) -> tuple:
             " · 사전문턱(k3·k5 동시 충족) 미달", None)
 
 
+def _band_row(nm, key, n, net, d_pool, t_pool, hal, crit, ok) -> str:
+    """게이트 대역 1개의 표시 문자열(판정 대역·참고 대역 공용)."""
+    txt = (f"{nm} k={key} n{n} arm "
+           + (f"{net:+.3f}%p" if isinstance(net, (int, float)) else "결측")
+           + (f" · Δ(풀) {d_pool:+.3f}(t {t_pool})" if isinstance(d_pool, (int, float))
+              else " · Δ(풀) 결측")
+           + f" · 분할 {hal.get('stable')} "
+           f"[{(hal.get('front') or {}).get('mean', float('nan')):+.3f}/"
+           f"{(hal.get('back') or {}).get('mean', float('nan')):+.3f}]")
+    if crit:
+        txt += " · " + " ".join(("✓" if v else "✗") + nm2 for nm2, v in crit)
+        if not ok:
+            txt += " ✗"
+    return txt
+
+
+def judge_gate_arm_topk(item, parsed) -> tuple:
+    """게이트 **대역 안**에서 모델 top-k 의 절대 순기대가 사전문턱을 넘는가 — CG548/CG549 방식.
+
+    WHY(실측 2026-11-29 CG548·CG549): 두 항목은 사전등록에 "판정 셀 = gate.bands.on 의 arm" 을
+    명시했는데 metric 을 `fillable_topk_expectancy` 로 등록한 탓에 판정기가 **게이트를 무시한
+    전표본 셀**(conditions.fillable.k)을 읽었다. 그 결과 CG548 은 '조건엇갈림', CG549 는
+    '신호있음'으로 원장에 남았지만, 실제 등록 셀은 ON t 1.99(문턱 2 미달)이었고 OFF 대역
+    (arm +0.61%p)이 ON(+0.41%p)보다 좋아 **게이트가 해로웠다**. 즉 판정 셀이 등록 셀과 다르면
+    실험은 '돈 지표로 측정됐다'는 형식만 갖추고 결론은 반대가 된다.
+
+    문턱은 item 필드에서만 읽는다(파서·판정기가 문턱을 스스로 정하면 사후 합리화):
+      gate_band('on'|'off', 기본 on·'both' 면 양 대역 각각) · money_k · money_min_net(기본 +0.1%p)
+      · money_min_t(기본 2.0) · money_min_sessions(기본 40)
+    대역 안에는 control 짝이 없으므로 Δ·t 는 **널(세션 풀평균) 대비 paired_vs_pool** 을 쓴다.
+    """
+    if parsed.get("error"):
+        return "판정불가", f"요약 없음/미갱신 — {parsed['error']}", None
+    g = (((parsed.get("conditions") or {}).get("fillable") or {}).get("gate") or {})
+    bands = g.get("bands") or {}
+    if not bands:
+        return ("판정불가",
+                f"gate.bands 없음(게이트 미적용 — gate-rule={g.get('rule')} · "
+                f"n_on={g.get('n_on')} · n_scored={g.get('n_scored')}). "
+                "게이트 실험이면 커맨드에 --gate-rule 을 넣어라", None)
+    min_net = float(item.get("money_min_net", 0.1))
+    min_t = float(item.get("money_min_t", 2.0))
+    min_n = int(item.get("money_min_sessions", 40))
+    want = str(item.get("gate_band") or "on").lower()
+    chosen = ["on", "off"] if want == "both" else ([want] if want in ("on", "off") else ["on"])
+    kk_pref = item.get("money_k")
+    kk_pref = [str(x) for x in kk_pref] if isinstance(kk_pref, (list, tuple)) else (
+        [str(kk_pref)] if kk_pref is not None else [])
+    rows, oks, first = [], [], None
+    for nm in chosen:
+        b = bands.get(nm) or {}
+        kk_map = b.get("k") or {}
+        order = [x for x in kk_pref if x in kk_map] or list(kk_map)
+        if not order:
+            return "판정불가", f"gate.bands.{nm}.k 없음", None
+        key = order[0]
+        cell = kk_map.get(key) or {}
+        arm = cell.get("arm") or {}
+        hal = cell.get("arm_halves") or {}
+        pv = cell.get("paired_vs_pool") or {}
+        net, t_pool = arm.get("mean"), pv.get("t")
+        d_pool = pv.get("delta_mean")
+        n = arm.get("n") or b.get("n_sessions") or 0
+        both = hal.get("stable") == "both_positive"
+        crit = [
+            (f"arm>{min_net:+.1f}%p", isinstance(net, (int, float)) and net > min_net),
+            (f"Δ(풀)≥{min_net:+.1f}", isinstance(d_pool, (int, float)) and d_pool >= min_net),
+            (f"t≥{min_t:g}", isinstance(t_pool, (int, float)) and t_pool >= min_t),
+            ("분할 both_positive", both),
+            (f"세션≥{min_n}", (n or 0) >= min_n),
+        ]
+        ok = all(v for _, v in crit)
+        oks.append(ok)
+        if first is None:
+            first = d_pool
+        rows.append(_band_row(nm, key, n, net, d_pool, t_pool, hal, crit, ok))
+    other_rows = []
+    if len(chosen) < 2:
+        for nm in ("on", "off"):
+            if nm in chosen or nm not in bands:
+                continue
+            kk_map = (bands.get(nm) or {}).get("k") or {}
+            order = [x for x in kk_pref if x in kk_map] or list(kk_map)
+            if not order:
+                continue
+            key = order[0]
+            cell = kk_map.get(key) or {}
+            arm = cell.get("arm") or {}
+            pv = cell.get("paired_vs_pool") or {}
+            other_rows.append(_band_row(
+                nm, key, arm.get("n") or (bands.get(nm) or {}).get("n_sessions") or 0,
+                arm.get("mean"), pv.get("delta_mean"), pv.get("t"),
+                cell.get("arm_halves") or {}, None, None))
+    cmp_txt = ""
+    if "on" in bands and "off" in bands:
+        def _arm(nm):
+            kk_map = (bands.get(nm) or {}).get("k") or {}
+            order = [x for x in kk_pref if x in kk_map] or list(kk_map)
+            return ((kk_map.get(order[0]) or {}).get("arm") or {}).get("mean") if order else None
+        a_on, a_off = _arm("on"), _arm("off")
+        if isinstance(a_on, (int, float)) and isinstance(a_off, (int, float)):
+            cmp_txt = f" · ON {a_on:+.3f} vs OFF {a_off:+.3f} → Δ(게이트) {a_on - a_off:+.3f}%p"
+            if a_off > a_on:
+                cmp_txt += " ⚠게이트가 해롭다(OFF 가 더 좋다)"
+    detail = (f"게이트 {g.get('rule')} d{g.get('days')} min{g.get('min_pct')}%p · "
+              f"채점 {g.get('n_scored')}세션(ON {g.get('n_on')}/OFF {g.get('n_off_sessions')}) · "
+              + " · ".join(rows + other_rows) + cmp_txt
+              + f" · 사전문턱(등록 셀 gate.bands.{chosen[0]}): arm>{min_net:+.1f}%p & Δ(풀)≥{min_net:+.1f}"
+                f" & t≥{min_t:g} & 분할 both_positive & 세션≥{min_n}")
+    if all(oks):
+        return "신호있음", detail + " → 등록 대역에서 돈이 남는다(승격 아님)", first
+    return "노이즈", detail + " → 등록 대역 사전문턱 미달(축 종결 근거)", first
+
+
 def parse_h5_time_profile(path, mtime_floor=0.0) -> dict:
     """h5 초과수익의 시간 분해(CG223) — 지금 배포하면 돈이 되는가.
 
@@ -6333,6 +6448,8 @@ def judge_by_metric(item, parsed, per=None) -> tuple:
         return judge_fillable_horizon_paired(item, parsed)
     if kind == "fillable_gate_bands":
         return judge_fillable_gate_bands(item, parsed)
+    if kind == "gate_arm_topk":
+        return judge_gate_arm_topk(item, parsed)
     if kind == "fillable_topk_spread":
         return judge_fillable_topk_spread(item, parsed)
     if kind == "money_anchor_repeat":
