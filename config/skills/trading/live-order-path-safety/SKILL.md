@@ -140,6 +140,12 @@ records what happened → risk gates read the journal".
   (`band-50eok` / `band-10eok`) so the next audit can tell which rung produced the payload. Verify from the
   published artifact, not the script: print the candidate count and the **minimum** traded value, and require
   0 below the policy floor before reporting the policy as active.
+  **Every rung must carry a newly added filter** — a ladder with three call sites silently reverts the new policy
+  when the argument reaches the first two only (measured: the no-band fallback rung rebuilt the screener without
+  the new volatility bound, so the relaxed path could publish candidates the new filter was meant to exclude).
+  Put the filter flags in **one shared argument variable** and pass it down every rung, then read the wrapper once
+  end-to-end for call sites. When several relaxations exist, relax the newly added band **before** the money
+  constraint (liquidity/size) — trading a wider candidate set is cheap, trading an illiquid one is not.
 - **A producer run without its output flag is a no-op, and every gate's input must be published.** Re-running a
   screener in the foreground without its output flag (`--json-out <path>`) writes nothing: the source artifact keeps
   its old mtime and the publisher re-emits *yesterday's* candidates, so a correct patch looks like a patch that did
@@ -414,6 +420,13 @@ Four defects that look like "the strategy is bad" but are order-path mechanics, 
   싸게 파는거야": treat that as an order-pricing bug report, not a market-comment. Resolve the order price from the
   cycle's quote (`current`, falling back to `price`), keep the limit type, and re-check `stop_pct`/TP sizing with
   the same price so the gates and the order share one number.
+- **On "we buy too high and sell too cheap", decompose the gap before changing any rule.** Three terms, each
+  measured from the trade's own records: entry fill vs the **day's open** (chasing), exit fill vs the **trigger**
+  (order type), statutory fee/tax (cost). Measured on one book: entries filled **below** the day's open on average
+  (−1.06% over 14 trades — i.e. not chasing), while exits lost **0.245%** against their trigger because every exit
+  was a market order. The complaint was real; the cause was the exit side plus the spread. Fix the largest term —
+  changing how entries are priced when the exit is the leak makes fills worse and recovers nothing — and quote all
+  three numbers in the reply so the owner can see which one moved.
 - **An unfilled entry order must be cancelled on a timer, not left working all session.** A limit that misses is
   logged `FILL NOT CONFIRMED (working: nothing filled)` and, with no intraday cancel, can fill hours later at a
   price nobody chose. Cancel working buys after a short bound (order of a minute) and journal the cancel; a
@@ -455,6 +468,16 @@ Four defects that look like "the strategy is bad" but are order-path mechanics, 
   rate (~0.18% round trip) and that sum — not the assumed cost — is what the barrier grid must be re-run with;
   a +0.16%/건 cell assumed at 0.21% is underwater at a measured 0.42%. When the largest term is exit slippage,
   the next lever is execution, not the model. Recipe: `references/cost-audit.md`.
+- **A limit exit ships as place → confirm → journal, never place → journal.** The existing `execute()` journals the
+  fill immediately after sending, so routing a limit through it records an **unfilled** order as a closed trade and
+  then the market fallback journals a second close. Implement as its own method: (1) send the limit sell straight to
+  the bridge, (2) poll the broker's position quantity (bounded, e.g. 1 s interval up to 20 s) for a decrease,
+  (3) journal the close at the limit price **only** when the quantity fell, (4) otherwise `cancel(order_no, code)`
+  and fall back to a market order, tagging the result (`fallback="market_after_limit"`) so the audit can count
+  fallbacks. Pin it with two stub bridges (fills / does not fill) and `wait_seconds=0` so tests are instant:
+  the unfilled case must show exactly **one cancel + one market**, the filled case **no market**. Treat a position
+  read failure as unknown (`-1`), not as flat — reading "could not read" as "no position" skips the fallback and
+  leaves the stop unexecuted, the exact failure the fallback exists to prevent.
 - **Close the trigger-vs-fill gap by correcting the journal, not by explaining it in a report.** When market
   exits keep filling worse than the trigger, run a post-close tool that overwrites **today's closed rows'**
   `entry_price`/`exit_price` with the broker's per-code averages (print before→after per row), then add an audit
