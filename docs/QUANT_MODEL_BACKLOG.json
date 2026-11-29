@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-29T21:13:22+09:00",
+ "updated_at": "2026-11-29T22:12:46+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -12,6 +12,30 @@
   "07. 백로그 `command` 의 플래그는 **스크립트 파서에서 실재를 확인**한 뒤 등록하라 — champion_robust_eval 은 --out 만 받는다(--json-out 없음). 2026-11-17 CG306 이 이 오타로 rc=2 두 번, CG310 에도 같은 오타가 남아 있었다. 등록 시 `--help` 대조 1줄이면 막을 수 있다."
  ],
  "items": [
+  {
+   "id": "CG573",
+   "title": "[유니버스 교차·라벨축] CG572 의 LBL_overnight_h1 짝 Δ+0.0288(4/5폴드·150종목)이 200종목 유니버스에서 부호를 유지하는가 — 조정 축은 유니버스에서 뒤집힌 전례(CG11: 49종목 신호 → 150u 전 성분 하회)가 있다",
+   "status": "pending",
+   "priority": 2,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "baseline_protocol_gap",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg573_u200_wf_summary.json",
+   "hypothesis": "CG572(150종목 panel_150u_v2_o·2025-10~2026-11-27)에서 h1 라벨 arm 의 짝 Δ vs LS_quant_q30_h5 = +0.0288(폴드 4/5, std 0.0393)로 사전문턱 +0.02 를 넘었다. 그러나 같은 런의 폴드 하나가 −0.0446 이고, 과거 CG11 에서 49종목 신호가 넓은 유니버스에서 전 성분 부호반전한 전례가 있다. 유니버스가 바뀌어도 Δ 가 유지되는지가 '축 생존'의 최소 조건이다.",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 420 --folds 5 --seeds 3 --only LS_quant_q30_h5,LBL_overnight_h1 --out /app/reports/overnight/cg573_u200_wf.jsonl --summary-out /app/reports/overnight/cg573_u200_wf_summary.json'",
+   "counterfactual": "같은 런의 LS_quant_q30_h5 (게이트 OFF 기준선 arm) — 같은 패널·폴드·시드. 대조 기록: 150종목 CG572 LBL Δ+0.0288(4/5) · 같은 런 HP_d1 +0.0237(3/5) · TR_rank +0.0177(5/5) · 200종목 prod200_v6o_mh 는 2025-08-04~2026-11-17(10일 낡음·유니버스 교차용)",
+   "success": "사전등록(변경 금지): ① 폴드별 짝 Δ 평균 ≥+0.02 & 폴드승률 ≥4/5 → '유니버스 교차 생존' 기록(승격 아님·다음은 돈 측정) ② Δ<+0.01 또는 부호 뒤집힘 → '150종목 특이(유니버스 아티팩트)'로 기록하고 라벨 축을 닫는다 ③ rc≠0·판정불가는 실행실패로 기록(노이즈 아님)",
+   "expected": "CG572 의 유일한 생존 축이 유니버스 교차에서 살아남는지 판정 — 살면 다음 밤은 이 arm 의 돈(체결성·k 격자) 측정, 죽으면 조정 축 전체를 '낡은 창·좁은 유니버스 산물'로 종결하고 데이터 축 대기로 전환.",
+   "cost": "2 arm × 5폴드 × 3시드(200종목·6.1만행) ≈ 30 cell",
+   "est_minutes": 30,
+   "depends_on": [
+    "CG572"
+   ],
+   "created_at": "2026-11-29T22:20:00+09:00",
+   "note": "2026-11-29 22:2x 엔지니어 자율(장외 틱·규칙 1a: CG572 신호 → 대조군 승격). 근거 실측: CG572 요약 JSON 짝 Δ LBL_overnight_h1 +0.0288(폴드 [0.036,0.0676,0.057,0.0281,−0.0446]·std 0.0393) vs 기준선 LS_quant_q30_h5 0.5190±0.0291 · 같은 런 최고 Δ 는 HP_d1(+0.0237·3/5)와 TR_rank(+0.0177·5/5·std 0.0083) · 등록 기준선 0.5406 대비 신선 패널 전체가 −0.0216 낮음(패널 레벨 차이, 절대값 비교 금지). 돈 실측은 이미 완료: k5 arm −0.835 vs ctl −1.014(Δ+0.187 t1.21) 이나 널 풀평균 대비 −0.052(t −0.29) → AUC 신호가 수익으로 환산되지 않음."
+  },
   {
    "id": "KRX-03",
    "kind": "data_source",
@@ -26300,6 +26324,14 @@
      "detail": "minute_close_bars 2026-11-10~2026-11-27 · 완전일 14/20 · 커버 0.99(문턱 0.75) · 봉/일 330.0 · 종목 867 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(23일). 남은 완전일 6개.",
      "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261128-160918.log",
      "elapsed_min": 6.8
+    },
+    {
+     "ts": "2026-11-29T22:12:46+09:00",
+     "rc": 0,
+     "verdict": "진행 — 완전일 +1 적재",
+     "detail": "minute_close_bars 2026-11-10~2026-11-27 · 완전일 14/20 · 커버 0.99(문턱 0.75) · 봉/일 330.0 · 종목 867 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(23일). 남은 완전일 6개.",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261129-220709.log",
+     "elapsed_min": 5.6
     }
    ],
    "result": {
@@ -26311,12 +26343,12 @@
    },
    "repeat": "daily",
    "repeat_at": "19:30",
-   "not_before": "2026-11-29T19:30:00+09:00",
+   "not_before": "2026-11-30T19:30:00+09:00",
    "outcome": "minute_close_bars 2026-11-10~2026-11-24 · 완전일 11/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 837 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 0.135(20일). 남은 완전일 9개.",
    "finished_at": "2026-11-25T18:07:08+09:00",
    "rearmed": {
-    "ts": "2026-11-28T16:16:04+09:00",
-    "next": "2026-11-29T19:30:00+09:00",
+    "ts": "2026-11-29T22:12:46+09:00",
+    "next": "2026-11-30T19:30:00+09:00",
     "note": "repeat=daily — 다음 날 같은 시각 재실행(완전일 누적용)"
    }
   },
@@ -30299,10 +30331,19 @@
     "CG551"
    ],
    "created_at": "2026-11-29T21:11:45+09:00",
-   "status": "pending",
-   "note": "2026-11-29T21:11:45+09:00 엔지니어 자율(장외 틱·규칙 4). 근거 실측: panel_150u_v2_o.npz = 40140행 · 2025-10-13~2026-11-27 · open 컬럼 포함(CG571 산출). CG571 이 같은 패널에서 게이트5 신호 소멸(Δ+0.201 t1.41·분할 neither)을 실측했고, LBL_overnight_h1 의 AUC 짝 Δ+0.0288(4/5폴드)는 재현 확인용으로 같은 런에 포함한다. | 2026-11-29T21:13:22+09:00 metric 수리: label_sweep(구동기 미지원·판정불가) → baseline_protocol_gap. wf_sweep_summary 는 per_exp 를 남겨 150u arm 이 스코어보드 '최고 arm' 으로 오독될 수 있어 (CG104) arms/pairs 만 싣는 파서를 쓴다. 판정: 최고 후보의 같은 런 폴드 짝 Δ≥+0.02 & 양(+) 폴드 ≥ n−1 → 신호, ≤−0.02 → 악화, 그 사이 → 노이즈.",
+   "status": "done",
+   "note": "2026-11-29T21:11:45+09:00 엔지니어 자율(장외 틱·규칙 4). 근거 실측: panel_150u_v2_o.npz = 40140행 · 2025-10-13~2026-11-27 · open 컬럼 포함(CG571 산출). CG571 이 같은 패널에서 게이트5 신호 소멸(Δ+0.201 t1.41·분할 neither)을 실측했고, LBL_overnight_h1 의 AUC 짝 Δ+0.0288(4/5폴드)는 재현 확인용으로 같은 런에 포함한다. | 2026-11-29T21:13:22+09:00 metric 수리: label_sweep(구동기 미지원·판정불가) → baseline_protocol_gap. wf_sweep_summary 는 per_exp 를 남겨 150u arm 이 스코어보드 '최고 arm' 으로 오독될 수 있어 (CG104) arms/pairs 만 싣는 파서를 쓴다. 판정: 최고 후보의 같은 런 폴드 짝 Δ≥+0.02 & 양(+) 폴드 ≥ n−1 → 신호, ≤−0.02 → 악화, 그 사이 → 노이즈. | 2026-11-29T22:1x 엔지니어 자율: CG572 최고 arm LBL_overnight_h1 의 **돈**을 이미 덤프된 예측(cg572_fresh_po.jsonl·19.5만행)으로 계산(체결성 ON·entry close·exit next_open·h1·수수료 왕복 0.400%p·--date-from 2026-09-24·41세션): k=5 arm −0.835%p vs ctl −1.014 Δ+0.187(t 1.21) · k=3 −0.889 vs −1.129 Δ+0.168(t 0.91) · **널(풀 평균 −0.783) 대비 k5 Δ−0.052(t −0.29)·k3 −0.106(t −0.40)** → AUC 짝 Δ+0.0288 은 무작위 대비 초과수익으로 환산되지 않는다(절대 음수). 판정: 축 생존(AUC)이나 돈 미확인 → 승격 후보 아님. 잔여: 유니버스 교차(150→200) 미검증 = CG573.",
    "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 5400 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_150u_v2_o.npz --days 420 --folds 5 --seeds 5 --only LS_quant_q30_h5,TR_rank_h5,CO_rank_smooth_d1_h5,HP_d1_lr05_h5,CO_smooth_d1_h5,LBL_overnight_h1 --dump-preds /app/reports/overnight/cg572_fresh_po.jsonl --dump-all-codes --out /app/reports/overnight/cg572_fresh_wf.jsonl --summary-out /app/reports/overnight/cg572_fresh_wf_summary.json && OMP_NUM_THREADS=2 timeout 1800 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --arm-tag CO_smooth_d1_h5 --control-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --control-tag LS_quant_q30_h5 --k 3,5 --stride 1 --exit next_open --entry close --horizon 5 --min-value 5e9 --date-from 2026-09-24 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg572_fresh_money.json'",
-   "attempts": [],
+   "attempts": [
+    {
+     "ts": "2026-11-29T21:25:34+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "같은 런 기준선 LS_quant_q30_h5 0.5190±0.0291 vs 등록 0.5406 → 격차 -0.0216(문턱 +0.02 초과 — 기준선 교체 검토 대상) | TR_rank_h5 0.5367±0.0238(폴드 0.5083~0.5773 · 승률 1.00) · 짝Δ vs LS_quant_q30_h5 +0.0177(양(+) 5/5 [+0.0056, +0.0212, +0.0220, +0.0287, +0.0108]) ; CO_rank_smooth_d1_h5 0.5339±0.0293(폴드 0.5069~0.5777 · 승률 1.00) · 짝Δ vs LS_quant_q30_h5 +0.0148(양(+) 4/5 [-0.0293, +0.0198, +0.0640, +0.0085, +0.0112]) ; HP_d1_lr05_h5 0.5427±0.0435(폴드 0.4781~0.5901 · 승률 0.80) · 짝Δ vs LS_quant_q30_h5 +0.0237(양(+) 3/5 [+0.0162, -0.0090, +0.0883, -0.0006, +0.0236]) ; CO_smooth_d1_h5 0.5348±0.0328(폴드 0.4959~0.5874 · 승률 0.80) · 짝Δ vs LS_quant_q30_h5 +0.0158(양(+) 4/5 [-0.0243, +0.0088, +0.0599, +0.0138, +0.0209]) ; LBL_overnight_h1 0.5478±0.0173(폴드 0.5219~0.5729 · 승률 1.00) · 짝Δ vs LS_quant_q30_h5 +0.0288(양(+) 4/5 [+0.0360, +0.0676, +0.0570, +0.0281, -0.0446]) → 최고 후보 LBL_overnight_h1 짝Δ +0.0288",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG572_20261129-211327.log",
+     "elapsed_min": 12.1
+    }
+   ],
    "paired_reference": "LS_quant_q30_h5",
    "registered_baseline_value": 0.5406,
    "arm_list": [
@@ -30311,7 +30352,14 @@
     "HP_d1_lr05_h5",
     "CO_smooth_d1_h5",
     "LBL_overnight_h1"
-   ]
+   ],
+   "result": {
+    "verdict": "신호있음",
+    "detail": "같은 런 기준선 LS_quant_q30_h5 0.5190±0.0291 vs 등록 0.5406 → 격차 -0.0216(문턱 +0.02 초과 — 기준선 교체 검토 대상) | TR_rank_h5 0.5367±0.0238(폴드 0.5083~0.5773 · 승률 1.00) · 짝Δ vs LS_quant_q30_h5 +0.0177(양(+) 5/5 [+0.0056, +0.0212, +0.0220, +0.0287, +0.0108]) ; CO_rank_smooth_d1_h5 0.5339±0.0293(폴드 0.5069~0.5777 · 승률 1.00) · 짝Δ vs LS_quant_q30_h5 +0.0148(양(+) 4/5 [-0.0293, +0.0198, +0.0640, +0.0085, +0.0112]) ; HP_d1_lr05_h5 0.5427±0.0435(폴드 0.4781~0.5901 · 승률 0.80) · 짝Δ vs LS_quant_q30_h5 +0.0237(양(+) 3/5 [+0.0162, -0.0090, +0.0883, -0.0006, +0.0236]) ; CO_smooth_d1_h5 0.5348±0.0328(폴드 0.4959~0.5874 · 승률 0.80) · 짝Δ vs LS_quant_q30_h5 +0.0158(양(+) 4/5 [-0.0243, +0.0088, +0.0599, +0.0138, +0.0209]) ; LBL_overnight_h1 0.5478±0.0173(폴드 0.5219~0.5729 · 승률 1.00) · 짝Δ vs LS_quant_q30_h5 +0.0288(양(+) 4/5 [+0.0360, +0.0676, +0.0570, +0.0281, -0.0446]) → 최고 후보 LBL_overnight_h1 짝Δ +0.0288",
+    "delta": 0.0288,
+    "per_exp": null,
+    "rc": 0
+   }
   }
  ],
  "updated": "2026-11-29"
