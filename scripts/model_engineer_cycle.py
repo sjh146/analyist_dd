@@ -3064,6 +3064,8 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
         return parse_scale_bisect_probe(spath, mtime_floor)
     if kind == "robust_oos_audit":
         return parse_robust_oos_audit(spath, mtime_floor, label=item.get("model_label"))
+    if kind == "score_identity_decomp":
+        return parse_score_identity_decomp(spath, mtime_floor, arm=item.get("arm"))
     if kind == "score_deciles":
         return parse_score_deciles(spath, mtime_floor, label=item.get("model_label"))
     if kind == "metric_audit_pair":
@@ -3071,6 +3073,65 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
                                        arm_label=item.get("arm_label"),
                                        control_label=item.get("control_label"))
     return {"error": f"parser 없음 (metric={kind!r})"}
+
+
+def parse_score_identity_decomp(path, mtime_floor, arm=None) -> dict:
+    """점수 분해(scripts/score_decomp.py) — AUC 를 '정적 종목 정체성(id)' 과 '시점간 잔차(resid)' 로 나눈다.
+
+    왜(2026-11-30, CG592): 북극성 AUC 가 23사이클 연속 정체인데 조정 축은 상한 +0.011 로 닫혔다.
+    남은 질문은 '그 AUC 가 어디서 오는가'다 — 정적 종목 성분이면(정적 피처를 더 넣는 시도는 무효)
+    새 레버는 시점간 정보(인트라데이·수집 데이터)뿐임이 수치로 확정된다.
+    누수 방지: id 성분은 그 날짜 **이전** 날짜들의 점수 평균(expanding)만 쓴다.
+    """
+    if not path:
+        return {"error": "요약 경로 없음(summary_out 미지정)"}
+    if not os.path.exists(path):
+        return {"error": "요약 파일 없음"}
+    mt = os.path.getmtime(path)
+    if mtime_floor and mt <= mtime_floor:
+        return {"error": "낡은 요약(mtime 이 실행 시작 이전)"}
+    try:
+        d = json.load(open(path))
+    except Exception as e:
+        return {"error": f"JSON 파싱 실패: {e}"}
+    arms = d.get("arms") or []
+    if not arms:
+        return {"error": "arms 없음"}
+    pick = None
+    for a in arms:
+        if arm and a.get("exp") == arm:
+            pick = a
+            break
+    if pick is None:
+        pick = arms[0]
+    if not pick.get("full") or not pick.get("resid"):
+        return {"error": "분해 값 없음(표본 부족)"}
+    return {
+        "arm": pick.get("exp"),
+        "n_dates": pick["full"].get("n_dates"),
+        "full_auc": pick["full"]["mean"], "full_t": pick["full"].get("t_vs_0.5"),
+        "id_auc": pick["id"]["mean"], "id_t": pick["id"].get("t_vs_0.5"),
+        "resid_auc": pick["resid"]["mean"], "resid_t": pick["resid"].get("t_vs_0.5"),
+        "share_id": pick.get("share_id"), "share_resid": pick.get("share_resid"),
+    }
+
+
+def judge_score_identity_decomp(item, parsed) -> tuple:
+    if parsed.get("error"):
+        return ("판정불가", f"분해 측정 불가: {parsed['error']}")
+    sh = parsed.get("share_id")
+    res, res_t = parsed.get("resid_auc"), parsed.get("resid_t") or 0.0
+    if sh is None:
+        return ("판정불가", "share_id 계산 불가(full AUC=0.5)")
+    head = (f"{parsed['arm']} n_dates {parsed['n_dates']} · full {parsed['full_auc']:.4f}(t {parsed['full_t']})"
+            f" · id {parsed['id_auc']:.4f}(t {parsed['id_t']}) · resid {res:.4f}(t {res_t})"
+            f" · 정체성 비중 {sh:+.2f}")
+    if sh >= 0.8 and res_t < 2.0:
+        return ("신호있음", head + " → AUC 는 정적 종목 정체성이 지배(≥80%)이고 시점간 잔차는 유의하지 않다. "
+                                "정적 피처 추가로는 북극성 +0.02 불가 → 새 레버는 시점간 정보(수집·인트라데이)뿐.")
+    if sh >= 0.8:
+        return ("신호있음", head + " → 정체성이 지배하나 잔차도 유의(t≥2)하다 — 시점 피처가 남아 있다.")
+    return ("노이즈", head + " → 정체성 비중 <80%: 점수에 시점간 정보가 실려 있다(정적 피처 가설 기각).")
 
 
 def parse_robust_oos_audit(path, mtime_floor, label=None) -> dict:
@@ -6665,6 +6726,8 @@ def judge_by_metric(item, parsed, per=None) -> tuple:
         return judge_baseline_protocol_gap(item, parsed)
     if kind == "score_deciles":
         return judge_score_deciles(item, parsed)
+    if kind == "score_identity_decomp":
+        return judge_score_identity_decomp(item, parsed)
     if kind == "robust_oos_audit":
         return judge_robust_oos_audit(item, parsed)
     if kind == "protocol_noise_floor":

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-30T05:14:53+09:00",
+ "updated_at": "2026-11-30T06:07:41+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -31156,6 +31156,75 @@
    "status": "done",
    "command": "docker exec stock_xgboost_ml sh -c \"cd /app && python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --arm-tag CO_smooth_d1_h5 --control-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --control-tag LS_quant_q30_h5 --k 3,5 --stride 1 --entry close --exit next_open --horizon 5 --min-value 5e9 --date-from 2026-07-13 --date-to 2026-11-25 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg591_CO_smooth_recent92.json\"",
    "note": "2026-11-30 05:2x 엔지니어 자율(장외 틱). CG590 판정불가 수리. 실측: 풀평균 −0.305%p(n=86 · t −2.98 · 양세션 40.7%) · k3 arm −0.204(Δ vs 풀 +0.101 t 0.62 · 36/50) · k5 arm −0.294(Δ +0.011 t 0.11 · 35/51). 판정: k=3·5 모두 사전문턱(arm>0·Δ≥0.1·t≥2·분할 both_positive) 미충족 → **최근 4.5개월 배포 h5 arm 초과 엣지 없음**. CG588/589(LBL h1)와 합치면: 모델 초과 엣지는 전기간 +0.13~+0.23%p 이나 최근 창에서 0~+0.10, 절대 기대는 전부 음수. → 선별 축 종결 후보. 남은 레버 = 시장 노출 축소(사람)·데이터 축(인트라데이 12-09·패널 v7 12-14)."
+  },
+  {
+   "id": "CG592",
+   "kind": "measurement",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "title": "[북극성 진단] 남은 AUC 는 어디서 오는가 — 배포 arm 점수를 '정적 종목 정체성(id)'과 '시점간 잔차(resid)'로 분해",
+   "arm": "CO_smooth_d1_h5",
+   "metric": "score_identity_decomp",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg592_decomp.json",
+   "hypothesis": "북극성 AUC(로버스트 0.5519)의 대부분이 종목별 고정 성분이면, 정적 재무·품질 피처를 더 넣는 시도는 AUC 를 못 올린다. 그렇다면 새 레버는 '시점간 정보'뿐이고 그 축은 아직 미측정(인트라데이)이다.",
+   "counterfactual": "같은 덤프의 대조군 LS_quant_q30_h5 및 날짜내 라벨 순열 널(--permute, 결정적 시드 7).",
+   "success": "사전등록: share_id ≥ 0.8 이고 resid t < 2 → 'AUC 는 정적 정체성 지배' 확정(신규 정적 피처 레버 무효). share_id < 0.8 → 정적 가설 기각. share_id ≥ 0.8 이고 resid t ≥ 2 → 시점 정보 잔존.",
+   "expected": "새 레버 승인 요청의 근거 수치(왜 조정 축이 상한 +0.011 이었는지) 확보.",
+   "cost": "기존 덤프 재채점 ≈ 20초(학습 0)",
+   "est_minutes": 2,
+   "created_at": "2026-11-30T06:3x+09:00",
+   "status": "done",
+   "command": "docker exec stock_xgboost_ml python /app/scripts/score_decomp.py --dump /app/reports/overnight/cg572_fresh_po.jsonl --exp LS_quant_q30_h5 --exp CO_smooth_d1_h5 --exp LBL_overnight_h1 --warmup 20 --by-fold --json-out /app/reports/overnight/cg592_decomp.json",
+   "note": "2026-11-30 06:3x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 도구 신설: scripts/score_decomp.py(id=직전 날짜들만 쓰는 expanding 종목평균, 누수 0) + 구동기 metric score_identity_decomp 파서·판정기. 실측(덤프 cg572_fresh_po, 205~210 날짜, 날짜별 횡단면 AUC 평균): 대조군 LS_quant_q30_h5 full 0.5142(t2.1) · id 0.5360(t4.4) · resid 0.4911(t−1.4) → share_id 2.54(정체성이 엣지 전부+초과) · CO_smooth_d1_h5(배포 후보) full 0.5379(t5.0) · id 0.5346(t4.0) · resid 0.5101(t1.4) → share_id 0.91 · share_resid 0.27 · LBL_overnight_h1 full 0.5467(t4.0) · id 0.5431(t4.1) · resid 0.5216(t2.6) → share_id 0.92. 계측기 널(라벨 날짜내 순열): CO_smooth full 0.5010(t0.25)/id 0.4976/resid 0.5026 · LS full 0.4933(t−1.47) → 편향 없음. 판정: 배포 arm AUC 의 91% 가 정적 종목 정체성이고 시점간 잔차는 +0.0101(t1.4, 유의하지 않음) → **정적 피처 추가로는 북극성 +0.02 불가**. 17사이클 조정 상한 +0.011 과 정확히 같은 크기 = 상한의 정체가 '잔차 신호량'임을 확정. LBL arm 만 잔차 +0.0216(t2.6) 로 유의하나 돈 엣지는 CG575~580 에서 소멸."
+  },
+  {
+   "id": "CG593",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "title": "[돈 지표·분해 후속] 정적 종목 성분을 뺀 '잔차 점수'로 순위를 매기면 배포 arm 보다 버는가 — CG592 후속(배포 계약 변경 없음)",
+   "arm": "CG593_resid",
+   "metric": "fillable_topk_vs_pool",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg593_resid_money.json",
+   "hypothesis": "CG592 에서 배포 arm 의 AUC 91% 가 정적 종목 정체성이었다. 순위 결정에서 그 성분을 제거하면(공개된 과거 점수만 사용, 추론 계약 변경 없음) 시점간 신호만 남아 선택이 개선될 수 있다.",
+   "counterfactual": "같은 런·같은 창의 CO_smooth_d1_h5 원점수(전체 점수) 및 그날 체결가능 풀평균(무작위 k 기대).",
+   "success": "사전등록: k=5 에서 Δ(잔차−원점수) ≥ +0.1%p & t ≥ 2 & 분할 both_positive & 잔차 arm > 0. 미달 → '잔차 재순위' 축 종결.",
+   "expected": "정체성 성분이 알파인지 잡음인지 판정 — 알파면 배포 계층에서 무비용 개선, 잡음이면 정적 축도 닫힌다.",
+   "cost": "덤프 재생성 + 재채점 ≈ 2분",
+   "depends_on": [
+    "CG592"
+   ],
+   "est_minutes": 3,
+   "created_at": "2026-11-30T06:3x+09:00",
+   "status": "done",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/score_resid_dump.py --dump /app/reports/overnight/cg572_fresh_po.jsonl --exp CO_smooth_d1_h5 --out /app/reports/overnight/cg593_resid_po.jsonl && OMP_NUM_THREADS=2 timeout 1500 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg593_resid_po.jsonl --arm-tag CG593_resid --control-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --control-tag CO_smooth_d1_h5 --k 3,5 --stride 1 --entry close --exit next_open --horizon 5 --min-value 5e9 --date-from 2026-07-13 --date-to 2026-11-17 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg593_resid_money.json\"",
+   "note": "2026-11-30 06:3x 엔지니어 자율(CG592 후속·틱 규칙 1a). 잔차 덤프 생성기 scripts/score_resid_dump.py 신설(재현 확인: 기존 산출과 19,499행 동일·최대차 6.7e−16). 실측(체결성 필터 ON · 수수료 왕복 0.400%p · exit next_open h5 · 86세션 · 2026-07-13~11-17): k=3 Δ(잔차−원점수) +0.056(t0.33) · k=5 Δ−0.013(t−0.13) · 잔차 vs 풀평균 k3 +0.090(t0.69)/k5 +0.095(t0.99) · 잔차 절대 k5 −0.347%p(풀 −0.441). 판정: 사전문턱(Δ≥+0.1 & t≥2 & 분할 both_positive) 미충족 → **노이즈**. 정체성 성분 제거는 돈을 바꾸지 않는다(정체성도 알파가 아니라 중립) → '잔차 재순위' 축 종결. 함의: 배포 arm 의 정체성 성분은 벌지도 깎지도 않으므로, 남은 레버는 시점간 정보의 '양'을 늘리는 수집 축(인트라데이 12-09·패널 v7 12-14)뿐이다."
+  },
+  {
+   "id": "CG594",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "title": "[돈 지표·분해 대칭] 정적 종목 정체성(id)만으로 순위를 매기면 배포 arm 보다 버는가 — AUC 의 원천이 돈도 되는가",
+   "arm": "CG594_id",
+   "metric": "fillable_topk_vs_pool",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg594_id_money.json",
+   "hypothesis": "CG592 에서 AUC 91% 가 정적 종목 평체성이면, 그 성분만으로 k를 고르는 것이 전체 점수와 동등하거나 낫다(모델의 시점 정보가 무가치하다는 뜻).",
+   "counterfactual": "같은 런·같은 창의 CO_smooth_d1_h5 원점수 및 그날 체결가능 풀평균.",
+   "success": "사전등록: k=5 에서 Δ(id−원점수) ≥ +0.1%p & t ≥ 2 → 정체성만으로 충분(시점 정보 무가치) · Δ ≤ −0.1%p → 정체성 단독은 열등(원점수의 시점 혼합이 기여) · 그 사이 → 노이즈.",
+   "expected": "북극성 AUC 와 돈의 연결 여부를 분해 관점에서 확정.",
+   "cost": "재채점 ≈ 40초",
+   "depends_on": [
+    "CG592"
+   ],
+   "est_minutes": 2,
+   "created_at": "2026-11-30T06:4x+09:00",
+   "status": "done",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/score_resid_dump.py --dump /app/reports/overnight/cg572_fresh_po.jsonl --exp CO_smooth_d1_h5 --mode id --out-exp CG594_id --out /app/reports/overnight/cg594_id_po.jsonl && OMP_NUM_THREADS=2 timeout 1500 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg594_id_po.jsonl --arm-tag CG594_id --control-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --control-tag CO_smooth_d1_h5 --k 3,5 --stride 1 --entry close --exit next_open --horizon 5 --min-value 5e9 --date-from 2026-07-13 --date-to 2026-11-17 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg594_id_money.json\"",
+   "note": "2026-11-30 06:4x 엔지니어 자율(CG592 대칭 leg·CG593 보완). 실측(체결성 ON·왕복 0.400%p·next_open h5·86세션): k=3 Δ(id−원점수) −0.045(t−0.45) · k=5 Δ−0.169(t−1.72) · id vs 풀평균 k3 −0.010(t−0.07)/k5 −0.062(t−0.55) · id 절대 k5 −0.503%p(풀 −0.441). 판정: 사전문턱 양방향 모두 미충족 → **노이즈**(정체성 단독은 원점수와 구분되지 않고, 풀평균도 못 넘는다). 함의(중요): AUC 를 만드는 정체성 성분에 돈이 없고(CG594), 잔차도 돈이 없다(CG593) → **AUC 와 돈의 단절이 분해 수준에서 확정**. 북극성 AUC 를 올려도 매매 개선은 없을 수 있으므로, 다음 레버는 'AUC'가 아니라 '체결가능 순기대' 기준으로 승인받아야 한다."
   }
  ],
  "updated": "2026-11-30T02:30:25+09:00"
