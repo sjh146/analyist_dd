@@ -2622,14 +2622,18 @@ def main():
                     hit = np.array(
                         [any(n == b or (n.endswith("*") and b.startswith(n[:-1]))
                              for n in xnames) for b in bn], dtype=bool)
+                    n_present = int(hit.sum())
                     n_ex = int((cols & hit).sum())
                     ex_kept = [f for f, m in zip(bn, cols & hit) if m]
                     cols = cols & np.logical_not(hit)
                     ml.log(f"  {exp_id}: 피처군 제외 {n_ex}개 {ex_kept[:6]}")
-                    if n_ex == 0:
+                    if n_present == 0:
                         raise RuntimeError(
-                            f"exclude_names={xnames} 가 아무 컬럼도 제외하지 않았다 — "
+                            f"exclude_names={xnames} 가 패널 피처명과 하나도 일치하지 않는다 — "
                             "이름 표기가 틀렸다(측정 전에 실패시킨다)")
+                    if n_ex == 0:
+                        ml.log(f"  {exp_id}: ⚠ 지정 {n_present}개가 이미 선별 이전(분산0)에서 "
+                               f"제외됨 — 이 폴드에서는 무영향")
 
 
 

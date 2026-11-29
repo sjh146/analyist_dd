@@ -1478,6 +1478,21 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
             log("경고: beta_attribution 인데 커맨드에 --json-out 이 없다 → 요약 없음(판정불가)")
         return ""
 
+    if kind == "money_pair":
+        p = str(summary_out or "").strip("'\"")
+        if p:
+            if p.startswith("/app/"):
+                return _container_path_to_host(p)
+            if os.path.isabs(p):
+                return p
+            return os.path.join(PROJ, p)
+        out = _arg(command or "", "--json-out")
+        if out:
+            return _container_path_to_host(out.strip("'\""))
+        if not quiet:
+            log("경고: money_pair 인데 summary_out·--json-out 이 없다 → 요약 없음(판정불가)")
+        return ""
+
     if kind == "baseline_ranking_money":
         out = _arg(command or "", "--json-out")
         if out:
@@ -2916,6 +2931,8 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
     if kind == "date_paired_auc":
 
         return parse_date_paired_auc(spath, mtime_floor)
+    if kind == "money_pair":
+        return parse_money_pair(spath, mtime_floor)
     if kind == "money_seed_family":
 
         return parse_money_seed_family(spath, mtime_floor)
@@ -6658,6 +6675,8 @@ def judge_by_metric(item, parsed, per=None) -> tuple:
         return judge_robust_auc_se(item, parsed)
     if kind == "date_paired_auc":
         return judge_date_paired_auc(item, parsed)
+    if kind == "money_pair":
+        return judge_money_pair(item, parsed)
     if kind == "money_seed_family":
         return judge_money_seed_family(item, parsed)
     if kind == "insample_gap":
@@ -7235,6 +7254,130 @@ def judge_oos_accrual(item, parsed) -> tuple:
     detail += (f" → 미해상(표본 미증가): SE {se} 가 사전문턱 +0.02 와 동급/이상이라 "
                f"'무개선'을 모델 무신호로 읽을 수 없다")
     return "미해상 — 표본 미증가", detail, None
+
+
+def parse_money_pair(path, mtime_floor) -> dict:
+    """fillable_topk_expectancy --json-out(단일 실행 arm vs control)를 읽는다 — CG575.
+
+    왜 필요한가: 지금까지 돈 판정은 '시드 가족'(money_seed_family)만 파서가 있었다. 그런데
+    wf_label_sweep --dump-preds 는 **폴드마다 시드 평균 확률**을 덤프하고(ens_p = np.mean(시드)),
+    돈 도구는 그 덤프 하나로 세션 짝 비교를 낸다 → 결과가 '시드 1개'가 아니라 '시드 평균'이다.
+    이 경우 시드 가족 집계는 정의상 불가능(파일 1개, mean_delta 키 없음)이라 결과가
+    '판정불가(parser 없음)'로 닫힌다. 그 구멍을 메운다.
+
+    읽는 곳: conditions.fillable.k[<k>].paired → delta_mean·t·pos/neg·folds·overlap_boot
+    """
+    if not os.path.exists(path):
+        return {"error": "요약 파일 없음"}
+    mt = os.path.getmtime(path)
+    if mtime_floor and mt <= mtime_floor:
+        return {"error": "요약 미갱신(mtime <= 실행 시작 시각) — 옛 결과를 새 결과로 오독 방지",
+                "summary_mtime": mt, "floor": mtime_floor}
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except json.JSONDecodeError as e:
+        return {"error": f"요약 JSON 파싱 실패: {e}", "summary_mtime": mt}
+    fill = ((d.get("conditions") or {}).get("fillable") or {})
+    kblocks = fill.get("k") or {}
+    if not kblocks:
+        return {"error": "conditions.fillable.k 없음(스키마 불일치 또는 돈 측정 실패)",
+                "summary_mtime": mt}
+    per = {}
+    for k, blk in kblocks.items():
+        p = ((blk or {}).get("paired") or {})
+        delta = p.get("delta_mean")
+        if not isinstance(delta, (int, float)):
+            continue
+        folds = p.get("folds") or {}
+        wins = 0
+        for v in folds.values():
+            parts = str(v).split("/")
+            if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                if int(parts[0]) > int(parts[1]) / 2.0:
+                    wins += 1
+        ah = (blk.get("arm_halves") or {})
+        ch = (blk.get("control_halves") or {})
+        def _hd(side):
+            a_side = ah.get(side) or {}
+            c_side = ch.get(side) or {}
+            if isinstance(a_side.get("mean"), (int, float)) and isinstance(c_side.get("mean"), (int, float)):
+                return float(a_side["mean"]) - float(c_side["mean"])
+            return None
+        per[str(k)] = {
+            "delta": float(delta), "t": p.get("t"), "n_dates": p.get("n_dates"),
+            "pos": p.get("pos"), "neg": p.get("neg"), "ties": p.get("ties"),
+            "arm_mean": (blk.get("arm") or {}).get("mean"),
+            "control_mean": (blk.get("control") or {}).get("mean"),
+            "arm_pos_pct": (blk.get("arm") or {}).get("pos_pct"),
+            "fold_wins": wins, "n_folds": len(folds), "folds": folds,
+            "front_delta": _hd("front"), "back_delta": _hd("back"),
+            "boot": p.get("overlap_boot"),
+        }
+    if not per:
+        return {"error": "어느 k 에도 paired.delta_mean 이 없다", "summary_mtime": mt}
+    best = max(per, key=lambda k: per[k]["delta"])
+    return {
+        "per_k": per, "ks": list(per), "best_k": best,
+        "best_delta": per[best]["delta"],
+        "exit": d.get("exit"), "entry": d.get("entry"), "horizon": d.get("horizon"),
+        "arm_tag": d.get("arm_tag"), "control_tag": d.get("control_tag"),
+        "fee_roundtrip_pct": d.get("fee_roundtrip_pct"),
+        "n_sessions_fillable": d.get("n_sessions_fillable"),
+        "pool_mean": ((fill.get("baseline_pool") or {}).get("stat") or {}).get("mean"),
+        "summary_mtime": mt,
+    }
+
+
+def judge_money_pair(item, parsed) -> tuple:
+    """단일 실행의 돈 짝 판정(세션 짝 Δ) — 사전등록 문턱은 항목의 `success` 에 적힌 그대로.
+
+    기본 문턱(CG575 등록 시 사전등록): ① 짝 Δ 평균 ≥ +0.10%p ② paired t ≥ 2
+    ③ 폴드 과반(>= (n+1)/2)에서 Δ>0 ④ 앞/뒤 절반 부호 동일(둘 다 양(+) 또는 둘 다 ≤0 이면 실패).
+    하나라도 어긋나면 '노이즈'다 — 세션 250개 규모에서 +0.1%p 미만은 표준오차 안이다.
+    """
+    if parsed.get("error"):
+        return "판정불가", parsed["error"], None
+    per = parsed.get("per_k") or {}
+    if not per:
+        return "판정불가", "per_k 없음", None
+    k = str(item.get("judge_k") or parsed.get("best_k"))
+    b = per.get(k) or per[parsed["best_k"]]
+    delta = b.get("delta")
+    t = b.get("t")
+    need_folds = max(1, ((b.get("n_folds") or 0) + 1) // 2)
+    detail = (f"k={k} 짝 Δ{delta:+.4f}%p (t {t:+.2f} · n_sessions {b.get('n_dates')} "
+              f"· pos/neg {b.get('pos')}/{b.get('neg')}) · 폴드 Δ>0 {b.get('fold_wins')}/{b.get('n_folds')} "
+              f"· 앞/뒤 절반 Δ "
+              + (f"{b['front_delta']:+.3f}" if isinstance(b.get("front_delta"), (int, float)) else "?")
+              + "/"
+              + (f"{b['back_delta']:+.3f}" if isinstance(b.get("back_delta"), (int, float)) else "?")
+              + (f" · arm 절대 {b['arm_mean']:+.4f}%p vs 대조 {b['control_mean']:+.4f}%p"
+                 if isinstance(b.get("arm_mean"), (int, float))
+                 and isinstance(b.get("control_mean"), (int, float)) else ""))
+    others = [f"k={kk} {per[kk]['delta']:+.4f}" for kk in per if kk != k]
+    if others:
+        detail += " · 다른 k [" + ", ".join(others) + "]"
+    same_sign = (isinstance(b.get("front_delta"), (int, float))
+                 and isinstance(b.get("back_delta"), (int, float))
+                 and (b["front_delta"] > 0) == (b["back_delta"] > 0))
+    ok = (isinstance(delta, (int, float)) and delta >= 0.10
+          and isinstance(t, (int, float)) and t >= 2
+          and b.get("fold_wins", 0) >= need_folds and same_sign)
+    if ok:
+        return "신호있음", detail + " → 문턱 충족(승격은 dry-run 뒤 별도 판단)", delta
+    if isinstance(delta, (int, float)) and delta <= -0.10:
+        return "악화", detail + " → 후보가 대조군보다 열세(−0.1%p 이하)", delta
+    why = []
+    if isinstance(delta, (int, float)) and delta < 0.10:
+        why.append(f"평균 Δ {delta:+.4f} < +0.10%p")
+    if isinstance(t, (int, float)) and t < 2:
+        why.append(f"t {t:+.2f} < 2")
+    if b.get("fold_wins", 0) < need_folds:
+        why.append(f"폴드 승 {b.get('fold_wins')}/{b.get('n_folds')}")
+    if not same_sign:
+        why.append("앞/뒤 절반 부호 불일치")
+    return "노이즈", detail + " → " + " · ".join(why), delta
 
 
 def parse_money_seed_family(path, mtime_floor) -> dict:
