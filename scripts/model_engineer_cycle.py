@@ -1207,9 +1207,23 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
                 return _container_path_to_host(_so)
             if os.path.isabs(_so):
                 return _so
-            return os.path.join(PROJ, _so)
+            _host = os.path.join(PROJ, _so)
+            return _host if (os.path.exists(_host) or _so.startswith("services/xgboost-ml/")) \
+                else _container_path_to_host(_so)
         log("경고: fillable_topk_expectancy 인데 커맨드에 --json-out 이 없다 → 요약 없음(판정불가)")
         return ""
+    if kind == "date_paired_auc":
+        _p = str(summary_out or "").strip("'\"")
+        if _p:
+            if _p.startswith("/app/"):
+                return _container_path_to_host(_p)
+            if os.path.isabs(_p):
+                return _p
+            _hp = os.path.join(PROJ, _p)
+            return _hp if (os.path.exists(_hp) or _p.startswith("services/xgboost-ml/")) \
+                else _container_path_to_host(_p)
+        _o = _arg(command or "", "--json-out")
+        return _container_path_to_host(_o.strip("'\"")) if _o else ""
     if kind == "fillable_topk_spread":
 
 
