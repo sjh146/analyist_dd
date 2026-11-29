@@ -8399,11 +8399,41 @@ def money_baseline_note(path=None):
     except (KeyError, TypeError, ValueError):
         pass
     return ("  돈 기준(배포 챔피언·참고, 판정 아님): 로버스트 {ra} · 순기대 {ex}%p"
-            "(t {t}) · {ns}세션/{nt}거래 · 앞 {fp}/뒤 {bp}({st}){age}").format(
+            "(t {t}) · {ns}세션/{nt}거래 · 앞 {fp}/뒤 {bp}({st}){age}{stale}").format(
         ra=d.get("robust_auc"), ex=d.get("expectancy_pct"), t=d.get("expectancy_t"),
         ns=d.get("n_sessions"), nt=d.get("n_trades"),
         fp=h.get("front_pct"), bp=h.get("back_pct"), st=h.get("stable"),
-        age=age)
+        age=age, stale=_champion_evidence_stale(d))
+
+
+def _champion_evidence_stale(ev) -> str:
+    """증거 파일이 **최근 승격보다 오래됐으면** 그 값을 현재 모델 성적처럼 읽지 못하게 표시한다.
+
+    WHY(실측 2026-11-30 07:1x): champion/robust_oos.json 은 승격 시점에 한 번 쓰이고 갱신되지
+    않는다. 11-27 22:30 에 199피처 챔피언이 승격됐지만 robust_oos.json 은 11-23 값(0.4742)이라
+    틱 헤드라인이 **이전 아티팩트의 성적**을 '배포 챔피언'으로 계속 인용하고 있었다. 지금 배포
+    모델을 같은 프로토콜로 재채점하면 2폴드 0.5169(2026-01~05 창)로 값이 다르다.
+    표시 전용 — 판정·기준선·카운터는 건드리지 않는다.
+    """
+    try:
+        swaps = os.path.join(PROJ, "data/reports/champion_swaps.jsonl")
+        last_ts = ""
+        with open(swaps, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    last_ts = (json.loads(line).get("ts") or "")[:19]
+        if not last_ts:
+            return ""
+        ev_ts = str(ev.get("created_at") or ev.get("measured_at") or "")[:19]
+        if not ev_ts:
+            return ""
+        if ev_ts < last_ts:
+            return (f" · ⚠ 증거가 최근 승격({last_ts})보다 오래됨 — 이 숫자는 **이전 아티팩트** 값"
+                    f"(현재 챔피언 재채점 필요)")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return ""
+    return ""
 
 
 def _elapsed_note(started):
