@@ -36,7 +36,7 @@ from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fillable_expectancy import FEE_BUY, FEE_SELL, TAX_SELL, session_stats  # noqa: E402
 from fillable_topk_expectancy import (db_connect, load_rows, price_series,  # noqa: E402
-                                      enrich, apply_filters)
+                                      enrich, apply_filters, trailing_pool_gate)
 
 
 def _vals(xs):
@@ -104,6 +104,11 @@ def main(argv=None) -> int:
     ap.add_argument("--capitals", default="250000,1000000,10000000,100000000")
     ap.add_argument("--backfill", action="store_true",
                     help="1주도 못 사는 종목을 버리고 **순위 차순위**로 k 슬롯을 채운다(자본 인지 재배정)")
+    ap.add_argument("--gate-rule", choices=("none", "trailing_pool"), default="none",
+                    help="trailing_pool: 진입 시점에 알 수 있는 과거 N세션 풀수익>문턱 세션만 채점(CG582). "
+                         "기본 none = 기존 동작 비트 동일")
+    ap.add_argument("--gate-days", type=int, default=5)
+    ap.add_argument("--gate-min-pct", type=float, default=0.0)
     ap.add_argument("--date-from", default=None)
     ap.add_argument("--date-to", default=None)
     ap.add_argument("--json-out", default="data/reports/capital_topk_sim.json")
@@ -137,6 +142,18 @@ def main(argv=None) -> int:
     for r in rich:
         by_sess[(r["fold"], r["date"])].append(r)
     sess_keys = sorted(by_sess)
+    gate_info = None
+    if a.gate_rule == "trailing_pool":
+        g = trailing_pool_gate(rich, series, a.gate_days, a.gate_min_pct)
+        on = {kk for kk, v in g.items() if v > a.gate_min_pct}
+        before = len(sess_keys)
+        sess_keys = [kk for kk in sess_keys if kk in on]
+        gate_info = {"rule": a.gate_rule, "days": a.gate_days, "min_pct": a.gate_min_pct,
+                     "n_sessions_before_gate": before, "n_sessions_on": len(sess_keys),
+                     "n_gate_keys": len(g)}
+        if not sess_keys:
+            print("게이트 ON 세션 0 — 문턱/룩백 확인", file=sys.stderr)
+            return 2
     fees = (a.fee_buy, a.fee_sell, a.tax_sell)
     rt_pct = sum(fees) * 100.0
 
@@ -190,6 +207,7 @@ def main(argv=None) -> int:
         "pick_price_median": round(sorted(pick_prices)[len(pick_prices) // 2], 1)
         if pick_prices else None,
         "fractional": base,
+        "gate": gate_info,
         "by_capital": {},
     }
     for cap, acc in sorted(per_cap.items()):
