@@ -186,7 +186,14 @@ def enrich(rows, series, horizon, exit_mode, entry_mode="close"):
             drop += 1
             continue
         prev_close = _f(s["c"][i - 1]) if i > 0 else None
+        rets = []
+        for t in range(max(1, i - 20), i + 1):
+            p0, p1 = _f(s["c"][t - 1]), _f(s["c"][t])
+            if p0 and p1 and p0 > 0:
+                rets.append((p1 / p0 - 1.0) * 100.0)
         r = dict(r)
+        r["vol20"] = (float(np.std(rets)) if len(rets) >= 10 else None)
+
         r["close"] = close
         r["entry_px"] = entry_px
         r["exit_px"] = exit_px
@@ -217,6 +224,27 @@ def apply_filters(rows, a, on=True):
         if a.max_price is not None and r["close"] > a.max_price:
             continue
         kept.append(r)
+    return kept, len(rows) - len(kept)
+
+
+def vol_quantile_filter(rows, q):
+    """세션 내 횡단면 실현변동성(vol20) 하위 q 분위만 남긴다(CG569). 결측 행은 버린다.
+
+    WHY: CG568 실측(2026-11-29) — 최근 50세션 k=4 h1 절대 순기대 −0.796%p 인데 풀평균이
+    −0.642%p 였다. 즉 손실의 대부분은 모델이 아니라 **시장 베타**다. 롱온리에서 베타를 줄이는
+    유일한 저비용 축이 저변동성 선별이다. lookahead 없음: vol20 은 진입일 종가까지의 수익률만 쓴다.
+    """
+    by_sess = defaultdict(list)
+    for r in rows:
+        by_sess[(r["fold"], r["date"])].append(r)
+    kept = []
+    for _, rs in by_sess.items():
+        vs = [r["vol20"] for r in rs if r.get("vol20") is not None]
+        if not vs:
+            continue
+        thr = float(np.quantile(vs, q))
+        kept.extend([r for r in rs
+                     if r.get("vol20") is not None and r["vol20"] <= thr])
     return kept, len(rows) - len(kept)
 
 
@@ -506,6 +534,8 @@ def main(argv=None) -> int:
     ap.add_argument("--min-value", type=float, default=1e9)
     ap.add_argument("--min-price", type=float, default=None)
     ap.add_argument("--max-price", type=float, default=None)
+    ap.add_argument("--max-vol-quantile", type=float, default=None,
+                    help="CG569: 세션 내 실현변동성(20세션) 하위 이 분위 종목만 후보로 남긴다(미지정=현행)")
     ap.add_argument("--stride", type=int, default=1,
                     help="세션 채점 간격 — h5 처럼 보유창이 겹치는 라벨은 --stride 5 로 "
                          "비중첩 표본을 만든다(기본 1 = 현행 비트 동일)")
@@ -602,6 +632,11 @@ def main(argv=None) -> int:
     for cond, on in (("fillable", True), ("unfiltered", False)):
         fa, sk_a = apply_filters(arm_e, a, on)
         fc, sk_c = apply_filters(ctl_e, a, on)
+        if a.max_vol_quantile is not None:
+            fa, d_a = vol_quantile_filter(fa, a.max_vol_quantile)
+            fc, d_c = vol_quantile_filter(fc, a.max_vol_quantile)
+            sk_a += d_a
+            sk_c += d_c
         keep = stride_keys(fa, a.stride)
         if keep is not None:
             fa = [r for r in fa if (r["fold"], r["date"]) in keep]
