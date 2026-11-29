@@ -8788,8 +8788,9 @@ def tick(force=False):
         p = [i for i in b["items"] if i.get("status") == "pending"]
         print(f"=== 남은 pending: {len(p)}건 "
               f"({', '.join(i['id'] for i in sorted(p, key=lambda x: _prio(x))[:4])})")
-        print("→ 이 결과를 사용자에게 3부 형식으로 보고하고, 필요하면 다음 가설을 설계하라.")
-        return 0
+        print("→ 위 결과를 보고하고, 같은 틱에서 다음 항목을 이어서 시작한다 "
+              "(보고 후 return 하면 짧은 실험이 일찍 끝나도 다음 정시 틱까지 최대 1시간이 유휴로 버려진다 "
+              "— 실측 2026-11-29: CG466 이 22:12 에 완료됐는데 23:07 틱이 보고만 하고 시작은 안 했다).")
 
 
 
