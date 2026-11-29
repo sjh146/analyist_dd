@@ -30226,6 +30226,29 @@
       "est_minutes": 0,
       "created_at": "2026-11-29T16:16:26+09:00",
       "status": "done"
+    },
+    {
+      "id": "CG571",
+      "title": "[돈·창 신선도] CG549 의 150u 신호(+0.482%p·t2.99)는 2026-09-23 종료 창에서 잰 값 — 신선 패널로 같은 k4·게이트5 를 최근 구간까지 재측정",
+      "kind": "experiment",
+      "owner": "engineer",
+      "priority": 1,
+      "affects_model": true,
+      "arm": "LBL_overnight_h1",
+      "metric": "fillable_topk_expectancy",
+      "summary_out": "data/reports/overnight/cg571_150u2_k4_gate5_recent.json",
+      "hypothesis": "CG549 '게이트가 넓은 유니버스에서도 작동'의 표본(cg535_150u_po.jsonl)은 panel_150u_o.npz(2026-11-27 19:08 빌드지만 원본 창이 2026-09-23 에서 끝남 · 행 41,893)에서 나왔다 → 최근 2개월이 표본에 없다. 같은 조건 200종목 덤프로 잰 최근 3개월 k=4 는 −0.474%p(t −1.59, CG555)다. 신선 패널(11-27 까지)로 같은 규칙을 재면 '창 아티팩트'인지 '구조'인지 분리된다.",
+      "counterfactual": "낡은 창 CG549: 게이트 ON k=4 Δ+0.482(t 2.99) both_positive n230 · 200종목 최근 3개월 k=4 무게이트 CG555: −0.474%p(t −1.59) · 무필터 전구간 +0.157%p(Δctl +0.273 t 2.66, CG547)",
+      "success": "사전등록(변경 금지): ① 최근 슬라이스(--date-from 2026-09-24)에서 게이트 ON arm 절대 순기대 > +0.1%p & 앞/뒤 절반 both >0 & paired_vs_pool t≥2 → '넓은 유니버스 우위가 최근 국면에도 유지' ② 전구간 부호 유지(Δ>0) ③ 최근 슬라이스 arm ≤0 또는 Δctl 부호 뒤집힘 → 'CG549 는 낡은 창 아티팩트'로 기록하고 150u 축 종결 ④ 최근 게이트 ON 세션 < 40 이면 표본부족 유보(노이즈로 쓰지 않는다)",
+      "expected": "150u 축의 생사 결정 — 살면 유니버스 폭 레버, 죽으면 조정 축 폐쇄 근거가 하나 더 쌓인다(승격 아님).",
+      "cost": "라벨 스윕 5폴드×5시드×2arm(≈41k행) + 기대값 2회",
+      "est_minutes": 60,
+      "depends_on": [
+        "CG551"
+      ],
+      "created_at": "2026-11-29T17:12:45+09:00",
+      "status": "pending",
+      "note": "2026-11-29 17:1x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 근거 실측: panel_150u.npz·panel_150u_o.npz 둘 다 마지막 거래일 2026-09-23(n_dates 41,893) · prod200_v6o 는 2026-11-17(61,640행). 선행 CG551(panel_150u_v2·end-date 2026-12-05 고정)은 17:08 백그라운드 시작(pid 1328221). CG551 metric 'panel_build' 는 구동기 파서가 없어 완료 시 판정불가(needs_setup)로 닫힌다 → 파서 배선은 다음 틱 과제."
     }
   ],
   "updated": "2026-11-29"
