@@ -48,7 +48,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fillable_expectancy import FEE_BUY, FEE_SELL, TAX_SELL   # noqa: E402  (수수료 단일 진실원)
 
 LIMIT_UP_PCT = 29.9
-EXITS = ("next_open", "next_close", "close_h", "open_h1")
+EXITS = ("next_open", "next_close", "close_h", "open_h1", "same_day")
 ENTRIES = ("close", "next_open")
 
 # 겹침 보정 블록 길이(0 = 끔). main() 이 horizon 으로 채운다 — h>1 이면 기본 ON.
@@ -142,7 +142,15 @@ def enrich(rows, series, horizon, exit_mode, entry_mode="close"):
       "next_open" — 신호일 **다음 거래일 시가**에 산다. 일봉 피처는 장 마감 후에야
                     확정되므로 실주문이 가능한 가장 이른 시점이다. exit 인덱스가
                     진입 인덱스 이하인 행은 계산 불가로 버린다(같은 가격 매수·매도).
+
+    exit_mode "same_day" (CG577 신설): entry=next_open 전용 — 익일 시가 매수 → 같은 날
+      종가 청산(= 라이브 단타 경로). 기존 모드로는 표현할 수 없다: exit=next_close 와
+      인덱스가 같아(j==e) 전 행이 '같은 가격'으로 버려지고 결과가 조용히 비었다
+      (실측 2026-11-30 02:09 CG577 — 세션 0·판정불가). entry=close 와 조합하면
+      매수·매도가 동일 봉이므로 명시적으로 중단한다.
     """
+    if exit_mode == "same_day" and entry_mode != "next_open":
+        raise SystemExit("exit=same_day 는 entry=next_open 전용이다(같은 봉 매수·매도 금지)")
     kept, drop = [], 0
     for r in rows:
         s = series.get(r["code"])
@@ -172,13 +180,14 @@ def enrich(rows, series, horizon, exit_mode, entry_mode="close"):
             entry_px = close
         if exit_mode == "next_open":
             j, field = i + 1, "o"
-        elif exit_mode == "next_close":
+        elif exit_mode in ("next_close", "same_day"):
             j, field = i + 1, "c"
         elif exit_mode == "close_h":
             j, field = i + horizon, "c"
         else:                      # open_h1: h일 뒤 다음 거래일 시가
             j, field = i + horizon + 1, "o"
-        if j >= len(s["d"]) or j <= e:
+        too_early = (j < e) if exit_mode == "same_day" else (j <= e)
+        if j >= len(s["d"]) or too_early:
             drop += 1
             continue
         exit_px = _f(s[field][j])
@@ -690,8 +699,11 @@ def main(argv=None) -> int:
                 entry = {"n_sessions": len(gp), "pool": stat(list(gp.values())), "k": {}}
                 for k in ks:
                     sa = {s: v for s, v in ba[k].items() if s in sel}
+                    sc = {s: v for s, v in bc[k].items() if s in sel}
                     entry["k"][str(k)] = {"arm": stat(list(sa.values())),
+                                          "control": stat(list(sc.values())),
                                           "arm_halves": halves(sa),
+                                          "pair_vs_control": paired_stats(sa, sc),
                                           "paired_vs_pool": paired_stats(sa, gp)}
                 bands[name] = entry
             block["gate"] = {"rule": a.gate_rule, "days": a.gate_days,
@@ -792,7 +804,10 @@ def main(argv=None) -> int:
                     gk = gb["k"][str(k)]
                     ar = gk["arm"]
                     hh = gk["arm_halves"] or {}
+                    pv = gk.get("pair_vs_control") or {}
                     print(f"      k={k:>2} top {ar.get('mean', float('nan')):+.3f}%p (t {ar.get('t')}) "
+                          f"· ctl {(gk.get('control') or {}).get('mean', float('nan')):+.3f} "
+                          f"· 짝Δ {pv.get('delta_mean', float('nan')):+.3f}(t {pv.get('t')}) "
                           f"· 분할 {hh.get('stable')} [{ (hh.get('front') or {}).get('mean') }/{(hh.get('back') or {}).get('mean')} ]")
     if a.json_out:
         os.makedirs(os.path.dirname(a.json_out) or ".", exist_ok=True)

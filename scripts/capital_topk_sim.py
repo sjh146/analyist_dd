@@ -93,7 +93,7 @@ def main(argv=None) -> int:
     ap.add_argument("--arm-tag", required=True)
     ap.add_argument("--k", type=int, default=4)
     ap.add_argument("--entry", choices=("close", "next_open"), default="close")
-    ap.add_argument("--exit", choices=("next_open", "next_close", "close_h", "open_h1"),
+    ap.add_argument("--exit", choices=("next_open", "next_close", "close_h", "open_h1", "same_day"),
                     default="next_open")
     ap.add_argument("--horizon", type=int, default=1)
     ap.add_argument("--min-value", type=float, default=None)
