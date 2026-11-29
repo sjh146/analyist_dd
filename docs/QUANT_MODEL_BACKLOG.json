@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-29T18:11:29+09:00",
+  "updated_at": "2026-11-29T20:10:18+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -4059,7 +4059,7 @@
       ],
       "result": {
         "verdict": "기준선없음",
-        "detail": "최고 WF3 0.5302 (대조군 CO_core30_h5(같은 미측정 · 기록 기준선 없음)",
+        "detail": "최고 WF2 0.5206 (대조군 CO_core30_h5(같은 미측정 · 기록 기준선 없음)",
         "delta": null,
         "per_exp": {
           "WF1": {
@@ -29708,9 +29708,9 @@
       "expected": "150u 를 최신 창으로 재빌드하면 CG549 의 '넓은 유니버스 우위'가 최근 국면에서도 유지되는지 바로 판정할 수 있다.",
       "cost": "4시간(est 240분) — 장외 창에서만. 체크포인트 재개 + --end-date 고정 필수",
       "created_at": "2026-11-29T01:25:00+09:00",
-      "note": "2026-11-29 01:2x 엔지니어 자율. wf_wave.build_panel 은 end=now 라서 --end-date 를 고정하지 않으면 체크포인트가 매일 폐기된다(교훈 2026-09-28). status=needs_setup: 선행은 CG464(prod200_v7)와 같은 장시간 빌드 창이며, 컨테이너 timeout(21600s)을 est 와 함께 맞췄다. 실행 착수는 런처/수동. | 2026-11-29 18:2x 엔지니어: metric 'panel_build' 파서·판정기 배선(scripts/_panel_build_judge_test.py 11/11 PASS) + success_min_date 사전 등록. 수정 전에는 rc=0 완주가 'parser 없음'으로 닫혀 이 항목이 needs_setup 에 갇히고 CG571 depends_on 이 영구 차단되는 구조였다.",
-      "status": "needs_setup",
-      "reported": false,
+      "note": "2026-11-29 01:2x 엔지니어 자율. wf_wave.build_panel 은 end=now 라서 --end-date 를 고정하지 않으면 체크포인트가 매일 폐기된다(교훈 2026-09-28). status=needs_setup: 선행은 CG464(prod200_v7)와 같은 장시간 빌드 창이며, 컨테이너 timeout(21600s)을 est 와 함께 맞췄다. 실행 착수는 런처/수동. | 2026-11-29 18:2x 엔지니어: metric 'panel_build' 파서·판정기 배선(scripts/_panel_build_judge_test.py 11/11 PASS) + success_min_date 사전 등록. 수정 전에는 rc=0 완주가 'parser 없음'으로 닫혀 이 항목이 needs_setup 에 갇히고 CG571 depends_on 이 영구 차단되는 구조였다. | 2026-11-29 20:1x 엔지니어 재판정: **패널 완성** — panel_150u_v2.npz 13.3MB · 행 40,140 · 종목 150 · 창 2025-10-13~2026-11-27(사전문턱 2026-11-09 충족, 기존 panel_150u 는 2026-09-09 종료) · universe prod/limit 150/days 420. 누수 게이트(panel_feature_screen, h1·q0.3): 누수 의심(|AUC−0.5|>0.25) 0개 · 종목상수 8 · 시장레벨 22 · 무정보 126/169 · 커버리지 미달 55 (최고 피처 rank_volatility_20d 0.4543 = 전부 0.5 근처 = 조정축 신호 없음, 이전 스크린과 일치). 이전 '판정불가 — 행수 미상'은 파서 결함이었다: ① npz dates/codes 가 object 배열이라 allow_pickle=False 실패 ② 사이드카 build_meta.json 이 mkstemp 0600(root 전용)이라 호스트 파서가 못 읽음. 수리: parse_panel_build npz폴백(allow_pickle=True·멤버단위) + panel_meta 0644 + wf_wave 유니코드 저장·실제 말일 기록. 자체점검 _panel_build_judge_test 17/17 PASS · _panel_meta_test 39/39 PASS.",
+      "status": "done",
+      "reported": true,
       "attempts": [
         {
           "ts": "2026-11-29T00:11:37+09:00",
@@ -29719,18 +29719,27 @@
           "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
           "log": "data/reports/me_cycle/logs/me_cycle_CG549_20261129-001132.log",
           "elapsed_min": 0.1
+        },
+        {
+          "ts": "2026-11-29T19:25:50+09:00",
+          "rc": 0,
+          "verdict": "판정불가",
+          "detail": "parser 없음 (metric='panel_build')",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG551_20261129-170836.log",
+          "elapsed_min": 137.2
         }
       ],
       "result": {
-        "verdict": "신호있음",
-        "detail": "산출 2개 **전량** 집계(마지막 파일 단독 판정 대체) — 150u_k4_gate5_fee0.0005: 신호 Δ+0.482(t 2.99) both_positive n230 | 150u_k4_gate5_fee0.001: 신호 Δ+0.482(t 2.99) both_positive n230 → 전 조건 통과(사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive)",
-        "delta": 0.4817,
+        "verdict": "패널 완성",
+        "detail": "2026-11-29 20:1x 엔지니어 재판정: **패널 완성** — panel_150u_v2.npz 13.3MB · 행 40,140 · 종목 150 · 창 2025-10-13~2026-11-27(사전문턱 2026-11-09 충족, 기존 panel_150u 는 2026-09-09 종료) · universe prod/limit 150/days 420. 누수 게이트(panel_feature_screen, h1·q0.3): 누수 의심(|AUC−0.5|>0.25) 0개 · 종목상수 8 · 시장레벨 22 · 무정보 126/169 · 커버리지 미달 55 (최고 피처 rank_volatility_20d 0.4543 = 전부 0.5 근처 = 조정축 신호 없음, 이전 스크린과 일치). 이전 '판정불가 — 행수 미상'은 파서 결함이었다: ① npz dates/codes 가 object 배열이라 allow_pickle=False 실패 ② 사이드카 build_meta.json 이 mkstemp 0600(root 전용)이라 호스트 파서가 못 읽음. 수리: parse_panel_build npz폴백(allow_pickle=True·멤버단위) + panel_meta 0644 + wf_wave 유니코드 저장·실제 말일 기록. 자체점검 _panel_build_judge_test 17/17 PASS · _panel_meta_test 39/39 PASS.",
+        "delta": null,
         "per_exp": null,
         "rc": 0
       },
       "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)",
       "depends_on": [],
-      "success_min_date": "2026-11-09"
+      "success_min_date": "2026-11-09",
+      "retry_note": "2026-11-29 20:1x 엔지니어 재판정: **패널 완성** — panel_150u_v2.npz 13.3MB · 행 40,140 · 종목 150 · 창 2025-10-13~2026-11-27(사전문턱 2026-11-09 충족, 기존 panel_150u 는 2026-09-09 종료) · universe prod/limit 150/days 420. 누수 게이트(panel_feature_screen, h1·q0.3): 누수 의심(|AUC−0.5|>0.25) 0개 · 종목상수 8 · 시장레벨 22 · 무정보 126/169 · 커버리지 미달 55 (최고 피처 rank_volatility_20d 0.4543 = 전부 0.5 근처 = 조정축 신호 없음, 이전 스크린과 일치). 이전 '판정불가 — 행수 미상'은 파서 결함이었다: ① npz dates/codes 가 object 배열이라 allow_pickle=False 실패 ② 사이드카 build_meta.json 이 mkstemp 0600(root 전용)이라 호스트 파서가 못 읽음. 수리: parse_panel_build npz폴백(allow_pickle=True·멤버단위) + panel_meta 0644 + wf_wave 유니코드 저장·실제 말일 기록. 자체점검 _panel_build_judge_test 17/17 PASS · _panel_meta_test 39/39 PASS."
     },
     {
       "id": "CG552",

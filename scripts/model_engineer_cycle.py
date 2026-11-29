@@ -751,6 +751,10 @@ def prereg_control_gap(item):
     원장 verdict='기준선없음'). 판정식은 (arm − 같은런 대조군) 또는 (arm − 기록 기준선) 둘 중
     하나만 인정하므로, 둘 다 없으면 결과가 나와도 무효다. **차단하지 않고 경고만** 한다
     (차단하면 ETA 가드처럼 큐를 굶긴다 — next_item 교훈).
+
+    `--control-tag` 로 기대값 단계가 같은 런 대조군을 짝지은 등록은 통과시킨다 —
+    `counterfactual` 산문의 첫 토큰('낡은 창 …')을 `--only` 태그와 글자로 비교하면
+    짝이 있는데도 '판정 불가 위험' 거짓 경보가 난다(실측 2026-11-29 CG571).
     """
     if not item:
         return None
@@ -780,6 +784,10 @@ def prereg_control_gap(item):
         return (f"{item.get('id')}: `--only {','.join(tags)}` 단일 arm — 같은 런 대조군도 "
                 f"기록 기준선도 없어 결과가 나와도 '기준선없음'(무효)으로 닫힌다. "
                 f"대조군 태그를 `--only` 에 함께 넣거나 baseline.value 를 등록하라")
+    import re as _re
+    mctl = _re.search(r"--control-tag\s+['\"]?([A-Za-z0-9_]+)", item.get("command") or "")
+    if mctl and mctl.group(1) in have and mctl.group(1) != arm:
+        return None
     return (f"{item.get('id')}: `--only {','.join(tags)}` 에 대조군({cf or '미지정'}) 태그가 없고 "
             f"기록 기준선도 없다 — 판정 불가 위험(같은 런 짝 Δ 를 못 만든다)")
 
@@ -1007,7 +1015,8 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
             cand = p
         else:
             host_p = os.path.join(PROJ, p)
-            cand = host_p if os.path.exists(host_p) else _container_path_to_host(p)
+            cand = host_p if (os.path.exists(host_p) or p.startswith("services/xgboost-ml/")) \
+                else _container_path_to_host(p)
         if os.path.exists(cand) or not str(command or "").strip():
             return cand
         if not quiet:
@@ -6498,6 +6507,16 @@ def parse_panel_build(item, spath=None, mtime_floor=0.0) -> dict:
 
     사이드카가 있으면 그것을, 없으면 npz 의 `dates`/`codes` 멤버만 읽는다(전체 X 행렬은 절대
     로드하지 않는다 — 호스트 4코어에서 수백 MB 역직렬화는 금지).
+
+    CG551 2차 실측(2026-11-29) 수리 3건:
+      ① 사이드카는 `tempfile.mkstemp`(0600)로 쓰여 **root 만 읽는다** → 호스트 파서가
+         PermissionError 를 '사이드카 없음(레거시)'으로 오독했다. 권한 실패는 meta_error 로 구분한다.
+      ② wf_wave 는 dates/codes 를 object 배열로 저장한다(.values) → allow_pickle=False 로는 항상
+         실패해 폴백이 '판정불가 — 행수 미상'으로 굳었다(40,140행). 멤버 단위 지연 로드 +
+         allow_pickle=True 로 읽는다(X 행렬은 역직렬화하지 않는다).
+      ③ npz 의 실제 행수·마지막 날짜가 사이드카보다 우선한다: end_date_actual 이 **요청 구간 끝**을
+         적어 미래 날짜(2026-12-05)를 주장하는데 실제 마지막 거래일은 2026-11-27 이었다 —
+         그 주장을 success_min_date 비교에 쓰면 낡은 창이 신선도 문턱을 통과한다.
     """
     path = _panel_host_path(item.get("command"))
     if not path:
@@ -6512,28 +6531,35 @@ def parse_panel_build(item, spath=None, mtime_floor=0.0) -> dict:
     try:
         with open(path + _PANEL_META_SUFFIX, encoding="utf-8") as f:
             meta = json.load(f)
+    except PermissionError as e:
+        out["meta_error"] = f"PermissionError: {e.strerror} — npz 로 대체"
+        meta = {}
     except Exception:                       # noqa: BLE001 — 사이드카 없음/깨짐은 npz 로 대체
         meta = {}
     out["build_meta"] = meta if isinstance(meta, dict) else {}
-    if out["build_meta"]:
-        m = out["build_meta"]
-        out["n_rows"] = m.get("n_rows")
-        out["n_codes"] = m.get("n_codes")
-        out["first_date"] = m.get("start_date")
-        out["last_date"] = m.get("end_date_actual")
-        out["code_sig"] = m.get("code_sig")
-    else:
-        try:
-            import numpy as np
-            with np.load(path, allow_pickle=False) as z:
-                ds = [str(x) for x in z["dates"]]
-                out["n_rows"] = len(ds)
-                out["first_date"] = min(ds) if ds else None
-                out["last_date"] = max(ds) if ds else None
-                if "codes" in z.files:
-                    out["n_codes"] = int(len({str(c) for c in z["codes"]}))
-        except Exception as e:              # noqa: BLE001
-            out["npz_error"] = f"{type(e).__name__}: {e}"
+
+    npz_facts = {}
+    try:
+        import numpy as np
+        with np.load(path, allow_pickle=True) as z:
+            ds = [str(x) for x in z["dates"]]
+            npz_facts["n_rows"] = len(ds)
+            npz_facts["first_date"] = min(ds) if ds else None
+            npz_facts["last_date"] = max(ds) if ds else None
+            if "codes" in z.files:
+                npz_facts["n_codes"] = int(len({str(c) for c in z["codes"]}))
+    except Exception as e:                  # noqa: BLE001
+        out["npz_error"] = f"{type(e).__name__}: {e}"
+
+    m = out["build_meta"]
+    out["n_rows"] = npz_facts.get("n_rows", m.get("n_rows"))
+    out["n_codes"] = npz_facts.get("n_codes", m.get("n_codes"))
+    out["first_date"] = npz_facts.get("first_date") or m.get("start_date")
+    out["last_date"] = npz_facts.get("last_date") or m.get("end_date_actual")
+    out["code_sig"] = m.get("code_sig")
+    if m.get("end_date_actual") and npz_facts.get("last_date") \
+            and str(m["end_date_actual"]) != str(npz_facts["last_date"]):
+        out["meta_claim_last_date"] = m.get("end_date_actual")
     return out
 
 
@@ -6559,6 +6585,10 @@ def judge_panel_build(item, parsed) -> tuple:
               f" · sidecar {'있음' if meta else '없음(레거시)'}"
               f" · universe {meta.get('universe')}/limit {meta.get('limit')}/days {meta.get('days')}"
               f"/end {meta.get('end_date')}")
+    if parsed.get("meta_error"):
+        detail += f" · {parsed['meta_error']}"
+    if parsed.get("meta_claim_last_date"):
+        detail += f" · ⚠ 사이드카 주장 말일 {parsed['meta_claim_last_date']} ≠ 실제 {nd}(실제값으로 판정)"
     if not parsed.get("fresh"):
         return ("패널 미갱신 — 옛 파일 재사용",
                 f"{detail}. mtime 이 실행 시작 이전이다(wf_wave 는 기존 npz 가 있으면 재빌드하지 않는다"
@@ -6764,8 +6794,10 @@ def rejudge_parser_gap() -> list:
         gap = None
         if isinstance(pe, dict) and "parser 없음" in str(pe.get("error", "")):
             gap = "parser"
+        elif isinstance(pe, dict) and ("npz_error" in pe
+                                      or str(r.get("verdict", "")).startswith("판정불가 — 행수 미상")):
+            gap = "panel_parse"
         elif isinstance(pe, dict) and "conditions.fillable.k 없음" in str(pe.get("error", "")):
-
 
 
 

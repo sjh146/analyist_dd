@@ -99,6 +99,29 @@ def main():
         check("⑥-2 실존 패널 판정 산출", v in ("패널 완성", "측정불가 — 창이 문턱보다 낡음"), f"{v} / {d}")
         print("   실측 판정:", v, "—", d[:160])
 
+        obj = os.path.join(td, "objpanel.npz")
+        np.savez_compressed(obj, X=np.zeros((3, 2), dtype=np.float32),
+                            feature_names=np.array(["a", "b"]),
+                            dates=np.array(["2025-10-13", "2026-11-27", "2026-11-26"], dtype=object),
+                            codes=np.array(["000150", "000150", "005930"], dtype=object),
+                            price=np.ones(3))
+        p = mec.parse_by_metric(item_for(obj), "", 0.0)
+        check("⑦-1 object npz 행수", p.get("n_rows") == 3, f"{p.get('n_rows')} / {p.get('npz_error')}")
+        check("⑦-2 object npz 마지막거래일", p.get("last_date") == "2026-11-27", str(p.get("last_date")))
+        v, d, _ = mec.judge_by_metric(item_for(obj, min_date="2026-11-09"), p)
+        check("⑦-3 object npz 문턱 충족 = 패널 완성", v == "패널 완성", f"{v} / {d}")
+
+        fut = make_panel(td, "futureclaim.npz", ["2026-09-01", "2026-09-23"], ["000150", "000150"],
+                         meta={"n_rows": 2, "n_codes": 1, "start_date": "2026-09-01",
+                               "end_date_actual": "2026-12-05", "end_date": "2026-12-05",
+                               "universe": "prod", "limit": 150, "days": 420})
+        p = mec.parse_by_metric(item_for(fut), "", 0.0)
+        check("⑧-1 npz 실제값 우선", p.get("last_date") == "2026-09-23", str(p.get("last_date")))
+        check("⑧-2 주장 불일치 기록", p.get("meta_claim_last_date") == "2026-12-05",
+              str(p.get("meta_claim_last_date")))
+        v, d, _ = mec.judge_by_metric(item_for(fut, min_date="2026-11-09"), p)
+        check("⑧-3 미래 주장으로 문턱 통과 금지", v.startswith("측정불가"), f"{v} / {d}")
+
     print(f"\n{len(fails)} FAIL" if fails else "\n전부 PASS")
     return 1 if fails else 0
 

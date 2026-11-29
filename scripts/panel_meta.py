@@ -67,6 +67,10 @@ def write_meta(cache, fields):
     """사이드카를 원자적으로(tmp → os.replace) 쓴다. 반환: 기록된 경로.
 
     실패하면 예외를 올리되(호출부가 try 로 감싼다) tmp 파일은 남기지 않는다.
+
+    mkstemp 는 0600 으로 만든다 — 그대로 replace 하면 사이드카가 root 전용이 되어 호스트
+    사용자 파서가 못 읽는다(실측 2026-11-29 CG551: PermissionError → '사이드카 없음' 오독).
+    쓰기 전에 0644 로 낮춘다.
     """
     path = meta_path(cache)
     payload = dict(fields)
@@ -77,6 +81,7 @@ def write_meta(cache, fields):
         os.makedirs(d, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=d or ".", prefix=".pmeta-", suffix=".tmp")
     try:
+        os.chmod(tmp, 0o644)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")

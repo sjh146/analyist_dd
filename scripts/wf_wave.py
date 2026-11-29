@@ -402,15 +402,18 @@ def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="
             f"저장하지 않음. 피처 작업이 멈춘 뒤 다시 실행하라.")
 
     os.makedirs(os.path.dirname(cache), exist_ok=True)
+    _dates = np.array([str(x) for x in df["date"].tolist()], dtype="U10")
+    _codes = np.array([str(x) for x in df["stock_code"].tolist()], dtype="U6")
     np.savez_compressed(
         cache, X=df[available].values.astype(np.float32),
         feature_names=np.array(available),
-        dates=df["date"].astype(str).values,
-        codes=df["stock_code"].astype(str).values,
+        dates=_dates,
+        codes=_codes,
         price=df["price"].values.astype(np.float64))
     log(f"panel cache 저장: {cache}")
     # RB2/F3 — 사이드카에 '빌드 조건'을 남긴다. 다음 실행이 이 npz 를 재사용할 때
     # 요청 조건(유니버스·구간·종목수)과 현재 피처 코드 서명을 대조해 불일치를 경고한다.
+    _last = str(max(_dates)) if len(_dates) else end.strftime("%Y-%m-%d")
     try:
         panel_meta.write_meta(cache, {
             "code_sig": sig_at_start,
@@ -421,7 +424,7 @@ def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="
             "days": days,
             "end_date": end_date,
             "start_date": start.strftime("%Y-%m-%d"),
-            "end_date_actual": end.strftime("%Y-%m-%d"),
+            "end_date_actual": _last,
             "n_rows": int(len(df)),
             "n_codes": int(df["stock_code"].nunique()),
             "n_features": int(len(available)),
