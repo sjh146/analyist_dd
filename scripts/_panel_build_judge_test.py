@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""metric 'panel_build' 파서·판정기 자체점검.
+
+왜: wf_wave.build_panel 은 요약 JSON 을 남기지 않아, 구동기가 rc=0 완주를 '판정불가
+(parser 없음)'로 닫고 needs_setup 으로 되돌렸다(2026-11-29 CG551: 40,140페어 빌드가 원장에서
+결론 없이 사라지고 CG571 depends_on 이 영구 차단). 파서를 배선했으니 **실제 파일 상태**로
+판정이 나오는지 고정한다 — 로그 문구(자기신고)가 아니라 산출물이 근거여야 한다.
+
+검증: python3 scripts/_panel_build_judge_test.py  (전부 PASS 여야 한다)
+"""
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("mec", os.path.join(HERE, "model_engineer_cycle.py"))
+mec = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mec)
+
+import numpy as np
+
+fails = []
+
+
+def check(name, cond, extra=""):
+    print(f"{'PASS' if cond else 'FAIL'} {name}{(' — ' + extra) if (extra and not cond) else ''}")
+    if not cond:
+        fails.append(name)
+
+
+def make_panel(dirpath, name, dates, codes, meta=None):
+    path = os.path.join(dirpath, name)
+    np.savez_compressed(path, X=np.zeros((len(dates), 2), dtype=np.float32),
+                        feature_names=np.array(["a", "b"]), dates=np.array(dates),
+                        codes=np.array(codes), price=np.ones(len(dates)))
+    if meta is not None:
+        with open(path + mec._PANEL_META_SUFFIX, "w", encoding="utf-8") as f:
+            json.dump(meta, f)
+    return path
+
+
+def item_for(path, min_date=None):
+    it = {"id": "T1", "metric": "panel_build",
+          "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/wf_wave.py "
+                     f"--days 420 --limit 150 --panel {path}'"}
+    if min_date:
+        it["success_min_date"] = min_date
+    return it
+
+
+def main():
+    with tempfile.TemporaryDirectory() as td:
+        missing = os.path.join(td, "nope.npz")
+        p = mec.parse_by_metric(item_for(missing), "", 0.0)
+        v, d, _ = mec.judge_by_metric(item_for(missing), p)
+        check("① 파일 없음 = 실행실패", v == "실행실패", f"{v} / {d}")
+
+        ds = ["2025-10-13", "2026-11-27", "2026-11-28"]
+        p2_path = make_panel(td, "legacy.npz", ds, ["000150", "000150", "005930"])
+        p = mec.parse_by_metric(item_for(p2_path), "", 0.0)
+        check("②-1 npz 폴백 행수", p.get("n_rows") == 3, str(p.get("n_rows")))
+        check("②-2 npz 폴백 마지막거래일", p.get("last_date") == "2026-11-28", str(p.get("last_date")))
+        check("②-3 npz 폴백 종목수", p.get("n_codes") == 2, str(p.get("n_codes")))
+        v, d, _ = mec.judge_by_metric(item_for(p2_path, min_date="2026-11-09"), p)
+        check("②-4 문턱 충족 = 패널 완성", v == "패널 완성", f"{v} / {d}")
+
+        stale_win = make_panel(td, "oldwin.npz", ["2026-09-01", "2026-09-23"], ["000150", "000150"],
+                               meta={"n_rows": 2, "n_codes": 1, "start_date": "2026-09-01",
+                                     "end_date_actual": "2026-09-23", "universe": "prod",
+                                     "limit": 150, "days": 420, "end_date": "2026-12-05"})
+        p = mec.parse_by_metric(item_for(stale_win), "", 0.0)
+        check("③-1 사이드카 우선", p.get("last_date") == "2026-09-23", str(p.get("last_date")))
+        v, d, _ = mec.judge_by_metric(item_for(stale_win, min_date="2026-11-09"), p)
+        check("③-2 창이 낡음 = 측정불가", v.startswith("측정불가"), f"{v} / {d}")
+
+        p_path = make_panel(td, "reuse.npz", ["2026-11-27"], ["000150"],
+                            meta={"n_rows": 1, "n_codes": 1, "end_date_actual": "2026-11-27"})
+        future_floor = time.time() + 60
+        p = mec.parse_by_metric(item_for(p_path), "", future_floor)
+        v, d, _ = mec.judge_by_metric(item_for(p_path), p)
+        check("④ 옛 파일 재사용 검출", v.startswith("패널 미갱신"), f"{v} / {d}")
+
+        it5 = {"id": "T5", "metric": "panel_build", "command": "docker exec x sh -c 'echo hi'"}
+        p = mec.parse_by_metric(it5, "", 0.0)
+        v, d, _ = mec.judge_by_metric(it5, p)
+        check("⑤ --panel 없음 = 판정불가", v == "판정불가", f"{v} / {d}")
+
+        it6 = {"id": "T6", "metric": "panel_build",
+               "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/wf_wave.py "
+                          "--days 420 --limit 150 --universe prod --panel /app/app/models/wf/panel_prod200_v6o.npz "
+                          "--end-date 2026-12-05'"}
+        p = mec.parse_by_metric(it6, "", 0.0)
+        check("⑥ /app → 호스트 경로 사상",
+              "panel_prod200_v6o.npz" in str(p.get("panel_path")), str(p.get("panel_path")))
+        v, d, _ = mec.judge_by_metric(it6, p)
+        check("⑥-2 실존 패널 판정 산출", v in ("패널 완성", "측정불가 — 창이 문턱보다 낡음"), f"{v} / {d}")
+        print("   실측 판정:", v, "—", d[:160])
+
+    print(f"\n{len(fails)} FAIL" if fails else "\n전부 PASS")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

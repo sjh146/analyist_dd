@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-29T16:16:26+09:00",
+  "updated_at": "2026-11-29T18:11:29+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -29708,7 +29708,7 @@
       "expected": "150u 를 최신 창으로 재빌드하면 CG549 의 '넓은 유니버스 우위'가 최근 국면에서도 유지되는지 바로 판정할 수 있다.",
       "cost": "4시간(est 240분) — 장외 창에서만. 체크포인트 재개 + --end-date 고정 필수",
       "created_at": "2026-11-29T01:25:00+09:00",
-      "note": "2026-11-29 01:2x 엔지니어 자율. wf_wave.build_panel 은 end=now 라서 --end-date 를 고정하지 않으면 체크포인트가 매일 폐기된다(교훈 2026-09-28). status=needs_setup: 선행은 CG464(prod200_v7)와 같은 장시간 빌드 창이며, 컨테이너 timeout(21600s)을 est 와 함께 맞췄다. 실행 착수는 런처/수동.",
+      "note": "2026-11-29 01:2x 엔지니어 자율. wf_wave.build_panel 은 end=now 라서 --end-date 를 고정하지 않으면 체크포인트가 매일 폐기된다(교훈 2026-09-28). status=needs_setup: 선행은 CG464(prod200_v7)와 같은 장시간 빌드 창이며, 컨테이너 timeout(21600s)을 est 와 함께 맞췄다. 실행 착수는 런처/수동. | 2026-11-29 18:2x 엔지니어: metric 'panel_build' 파서·판정기 배선(scripts/_panel_build_judge_test.py 11/11 PASS) + success_min_date 사전 등록. 수정 전에는 rc=0 완주가 'parser 없음'으로 닫혀 이 항목이 needs_setup 에 갇히고 CG571 depends_on 이 영구 차단되는 구조였다.",
       "status": "needs_setup",
       "reported": false,
       "attempts": [
@@ -29729,7 +29729,8 @@
         "rc": 0
       },
       "my_verdict": "신호있음(단, 게이트 자체는 150u 에서 무효 — 남는 신호는 라벨 arm k=4 의 비용 강건성)",
-      "depends_on": []
+      "depends_on": [],
+      "success_min_date": "2026-11-09"
     },
     {
       "id": "CG552",
@@ -30236,19 +30237,20 @@
       "affects_model": true,
       "arm": "LBL_overnight_h1",
       "metric": "fillable_topk_expectancy",
-      "summary_out": "data/reports/overnight/cg571_150u2_k4_gate5_recent.json",
+      "summary_out": "services/xgboost-ml/reports/overnight/cg571_150u2_k4_gate5_recent.json",
       "hypothesis": "CG549 '게이트가 넓은 유니버스에서도 작동'의 표본(cg535_150u_po.jsonl)은 panel_150u_o.npz(2026-11-27 19:08 빌드지만 원본 창이 2026-09-23 에서 끝남 · 행 41,893)에서 나왔다 → 최근 2개월이 표본에 없다. 같은 조건 200종목 덤프로 잰 최근 3개월 k=4 는 −0.474%p(t −1.59, CG555)다. 신선 패널(11-27 까지)로 같은 규칙을 재면 '창 아티팩트'인지 '구조'인지 분리된다.",
       "counterfactual": "낡은 창 CG549: 게이트 ON k=4 Δ+0.482(t 2.99) both_positive n230 · 200종목 최근 3개월 k=4 무게이트 CG555: −0.474%p(t −1.59) · 무필터 전구간 +0.157%p(Δctl +0.273 t 2.66, CG547)",
       "success": "사전등록(변경 금지): ① 최근 슬라이스(--date-from 2026-09-24)에서 게이트 ON arm 절대 순기대 > +0.1%p & 앞/뒤 절반 both >0 & paired_vs_pool t≥2 → '넓은 유니버스 우위가 최근 국면에도 유지' ② 전구간 부호 유지(Δ>0) ③ 최근 슬라이스 arm ≤0 또는 Δctl 부호 뒤집힘 → 'CG549 는 낡은 창 아티팩트'로 기록하고 150u 축 종결 ④ 최근 게이트 ON 세션 < 40 이면 표본부족 유보(노이즈로 쓰지 않는다)",
       "expected": "150u 축의 생사 결정 — 살면 유니버스 폭 레버, 죽으면 조정 축 폐쇄 근거가 하나 더 쌓인다(승격 아님).",
       "cost": "라벨 스윕 5폴드×5시드×2arm(≈41k행) + 기대값 2회",
-      "est_minutes": 60,
+      "est_minutes": 90,
       "depends_on": [
         "CG551"
       ],
       "created_at": "2026-11-29T17:12:45+09:00",
       "status": "pending",
-      "note": "2026-11-29 17:1x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 근거 실측: panel_150u.npz·panel_150u_o.npz 둘 다 마지막 거래일 2026-09-23(n_dates 41,893) · prod200_v6o 는 2026-11-17(61,640행). 선행 CG551(panel_150u_v2·end-date 2026-12-05 고정)은 17:08 백그라운드 시작(pid 1328221). CG551 metric 'panel_build' 는 구동기 파서가 없어 완료 시 판정불가(needs_setup)로 닫힌다 → 파서 배선은 다음 틱 과제."
+      "note": "2026-11-29 17:1x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 근거 실측: panel_150u.npz·panel_150u_o.npz 둘 다 마지막 거래일 2026-09-23(n_dates 41,893) · prod200_v6o 는 2026-11-17(61,640행). 선행 CG551(panel_150u_v2·end-date 2026-12-05 고정)은 17:08 백그라운드 시작(pid 1328221). CG551 metric 'panel_build' 는 구동기 파서가 없어 완료 시 판정불가(needs_setup)로 닫힌다 → 파서 배선은 다음 틱 과제. | 2026-11-29 18:2x 명령 배선(CG535/CG549 패턴 복제: panel_add_open → wf_label_sweep → fillable_topk_expectancy). fee 왕복 0.2%p+세금 0.2%로 **보수적 단일 런**만 돌린다(0.0005 확인 런은 ① 통과 시 추가). ⚠ 컨테이너 /app/reports = services/xgboost-ml/reports, /app/data/reports 와 다른 트리 — summary_out 을 services/... 로 고쳐 파일 미검출(요약 미갱신 오판)을 막았다. 고정: sweep timeout 3600 / expectancy timeout 1500 (est 90분 벽시계 상한). est 90분 기준 요구 timeout 8400s 로 등록값 정합(sweep 캡).",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/panel_add_open.py --in app/models/wf/panel_150u_v2.npz --out app/models/wf/panel_150u_v2_o.npz --report reports/overnight/panel_open_150u_v2.json >/dev/null 2>&1; OMP_NUM_THREADS=2 timeout 8400 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_150u_v2_o.npz --days 420 --folds 5 --seeds 5 --only LS_quant_q30_h5,LBL_overnight_h1 --dump-preds /app/reports/overnight/cg571_150u2_po.jsonl --dump-all-codes --out /app/reports/overnight/cg571_150u2_wf.jsonl --summary-out /app/reports/overnight/cg571_150u2_summary.json && OMP_NUM_THREADS=2 timeout 1500 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg571_150u2_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg571_150u2_po.jsonl --control-tag LS_quant_q30_h5 --stride 1 --exit next_open --entry close --horizon 1 --k 4 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --date-from 2026-09-24 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg571_150u2_k4_gate5_recent.json'"
     }
   ],
   "updated": "2026-11-29"

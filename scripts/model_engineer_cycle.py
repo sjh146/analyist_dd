@@ -2881,6 +2881,8 @@ def _metric_alias(kind):
 def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
     """metric 이름으로 파서를 고른다(모르는 metric 은 예외 없이 오류 dict)."""
     kind = _metric_alias(item.get("metric"))
+    if kind == "panel_build":
+        return parse_panel_build(item, spath, mtime_floor)
     if kind == "reproducibility_overlap":
         return parse_repro_overlap(spath, mtime_floor)
     if kind in ("wf_sweep_summary", "wf_wave_summary"):
@@ -6460,9 +6462,124 @@ def judge_robust_auc_se(item, parsed) -> tuple:
     return (parsed.get("verdict") or "측정완료"), (parsed.get("detail") or ""), None
 
 
+_PANEL_META_SUFFIX = ".build_meta.json"
+
+
+def _panel_host_path(cmd):
+    """명령의 `--panel <경로>` 를 호스트 경로로 사상한다.
+
+    컨테이너 `/app` = `<repo>/services/xgboost-ml`, `/app/scripts` = `<repo>/scripts`
+    (docker inspect 실측 2026-11-29). 존재하는 후보를 고르고, 전부 없으면(신규 생성 예정)
+    services/xgboost-ml 쪽 경로를 돌려준다 — 판정기가 '없음'을 정확히 말할 수 있어야 한다.
+    """
+    import re
+    m = re.search(r"--panel\s+(\S+)", cmd or "")
+    if not m:
+        return None
+    p = m.group(1).strip("'\"")
+    if not p.startswith("/app/"):
+        return p if os.path.isabs(p) else None
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    rel = p[len("/app/"):]
+    cands = [os.path.join(repo, "services/xgboost-ml", rel), os.path.join(repo, rel)]
+    for c in cands:
+        if os.path.exists(c):
+            return c
+    return cands[0]
+
+
+def parse_panel_build(item, spath=None, mtime_floor=0.0) -> dict:
+    """패널 산출물 **파일 자체**의 사실만 수집한다(판정은 judge_panel_build).
+
+    왜(2026-11-29 CG551): `wf_wave.build_panel` 은 요약 JSON 계약이 없다 — 콘솔 print 와
+    `panel_*.npz.build_meta.json` 사이드카가 전부다(scripts/wf_wave.py L375-433). 그래서 rc=0
+    완주가 '판정불가(parser 없음)'로 닫혀 needs_setup 에 갇히고, 후속 항목(depends_on)까지
+    영구 차단됐다(40,140페어·2시간 빌드가 원장에서 결론 없이 사라짐). 로그 문구는 믿지 않는다.
+
+    사이드카가 있으면 그것을, 없으면 npz 의 `dates`/`codes` 멤버만 읽는다(전체 X 행렬은 절대
+    로드하지 않는다 — 호스트 4코어에서 수백 MB 역직렬화는 금지).
+    """
+    path = _panel_host_path(item.get("command"))
+    if not path:
+        return {"error": "명령에 --panel 이 없어 패널 산출물을 특정할 수 없다"}
+    out = {"panel_path": path, "panel_name": os.path.basename(path)}
+    if not os.path.exists(path):
+        return out
+    out["mtime"] = os.path.getmtime(path)
+    out["size_mb"] = round(os.path.getsize(path) / 1e6, 1)
+    out["fresh"] = bool(not mtime_floor or out["mtime"] > mtime_floor)
+    meta = {}
+    try:
+        with open(path + _PANEL_META_SUFFIX, encoding="utf-8") as f:
+            meta = json.load(f)
+    except Exception:                       # noqa: BLE001 — 사이드카 없음/깨짐은 npz 로 대체
+        meta = {}
+    out["build_meta"] = meta if isinstance(meta, dict) else {}
+    if out["build_meta"]:
+        m = out["build_meta"]
+        out["n_rows"] = m.get("n_rows")
+        out["n_codes"] = m.get("n_codes")
+        out["first_date"] = m.get("start_date")
+        out["last_date"] = m.get("end_date_actual")
+        out["code_sig"] = m.get("code_sig")
+    else:
+        try:
+            import numpy as np
+            with np.load(path, allow_pickle=False) as z:
+                ds = [str(x) for x in z["dates"]]
+                out["n_rows"] = len(ds)
+                out["first_date"] = min(ds) if ds else None
+                out["last_date"] = max(ds) if ds else None
+                if "codes" in z.files:
+                    out["n_codes"] = int(len({str(c) for c in z["codes"]}))
+        except Exception as e:              # noqa: BLE001
+            out["npz_error"] = f"{type(e).__name__}: {e}"
+    return out
+
+
+def judge_panel_build(item, parsed) -> tuple:
+    """패널 빌드 판정 — 파일 실재·신선도·마지막 거래일 문턱만 본다(**성능 판정 아님**).
+
+    문턱은 항목 필드 `success_min_date`(YYYY-MM-DD)로 사전 등록한다. 없으면 사실만 적고
+    '판정불가'로 남기지 않는다 — 산출물 실재 자체가 rc=0 완주의 증거이므로 '패널 완성'으로 닫는다.
+    파일 유무는 `size_mb` **키의 존재**로 본다: 값으로 비교하면 작은 패널(0.0MB 반올림)이
+    '파일 없음'으로 오판된다(자체점검 ②-4 실측).
+    """
+    if parsed.get("error"):
+        return "판정불가", parsed["error"], None
+    name = parsed.get("panel_name") or "panel"
+    if "size_mb" not in parsed:
+        return ("실행실패",
+                f"{name} 없음({parsed.get('panel_path')}) — 빌드가 산출물을 남기지 않았다. "
+                f"체크포인트 {name}.meta.json 의 processed/total_pairs 로 중단 지점을 확인하라",
+                None)
+    rows, nd, nc = parsed.get("n_rows"), parsed.get("last_date"), parsed.get("n_codes")
+    meta = parsed.get("build_meta") or {}
+    detail = (f"{name} {parsed['size_mb']}MB · 행 {rows} · 종목 {nc} · 창 {parsed.get('first_date')}~{nd}"
+              f" · sidecar {'있음' if meta else '없음(레거시)'}"
+              f" · universe {meta.get('universe')}/limit {meta.get('limit')}/days {meta.get('days')}"
+              f"/end {meta.get('end_date')}")
+    if not parsed.get("fresh"):
+        return ("패널 미갱신 — 옛 파일 재사용",
+                f"{detail}. mtime 이 실행 시작 이전이다(wf_wave 는 기존 npz 가 있으면 재빌드하지 않는다"
+                f" → 요청한 유니버스·구간의 스냅샷이 아니다). 경로를 바꿔 다시 빌드하라", None)
+    min_date = item.get("success_min_date")
+    if min_date and nd and str(nd) < str(min_date):
+        return ("측정불가 — 창이 문턱보다 낡음",
+                f"{detail}. 사전 문턱 마지막 거래일 {min_date} 미달 — 이 패널로 잰 값은 최근 국면을 포함하지 않는다",
+                None)
+    if not rows:
+        return "판정불가 — 행수 미상", f"{detail}. npz_error={parsed.get('npz_error')}", None
+    return ("패널 완성",
+            f"{detail}. 다음: 같은 패널로 k4·50억 동일 프로토콜 재측정(후속 항목) — 이 판정은 성능이 아니다",
+            None)
+
+
 def judge_by_metric(item, parsed, per=None) -> tuple:
     """metric 이름으로 판정기를 고른다(arm 실험은 judge_per, 기준선·게이트는 전용 판정)."""
     kind = _metric_alias(item.get("metric"))
+    if kind == "panel_build":
+        return judge_panel_build(item, parsed)
     if kind == "reproducibility_overlap":
         return judge_repro_overlap(item, parsed)
     if kind == "scale_regime_audit":
@@ -6705,6 +6822,12 @@ def rejudge_parser_gap() -> list:
             for iid, v, d in fixed:
                 if it.get("id") == iid and isinstance(it.get("result"), dict):
                     it["result"].update({"verdict": v, "detail": d})
+                    _gap_stuck = (it.get("status") == "needs_setup"
+                                  and "구동기 파서가 없다" in str(it.get("retry_note") or ""))
+                    if _gap_stuck and str(v) not in ("판정불가", "실행실패") and not str(v).startswith("판정불가"):
+                        it["status"] = "done"
+                        it["retry_note"] = (f"{now_kst().isoformat(timespec='seconds')} 파서 사후 배선"
+                                            f"(metric={it.get('metric')!r}) → 판정 교정으로 done 전환. {d[:180]}")
         save_backlog(b)
         for iid, v, d in fixed:
             log(f"재판정(파서 사후 배선) {iid}: {v} — {d}")
@@ -7257,7 +7380,9 @@ def execute(item, force=False):
 
 
     _BUILD_TOKENS = ("retrain_champion", "wf_wave", "rebuild_panel", "build_training_features")
-    if any(t in eff_command for t in _BUILD_TOKENS) and "--checkpoint" not in eff_command:
+    _auto_ck = ("wf_wave" in eff_command and "--panel" in eff_command)
+    if (any(t in eff_command for t in _BUILD_TOKENS) and "--checkpoint" not in eff_command
+            and not _auto_ck):
         log("⚠ 체크포인트 없음: 빌드형 명령에 --checkpoint-path 가 없다 — 컨테이너 재생성·timeout 으로 "
             "끊기면 진행분이 전량 소실되고 재시도가 0%부터 시작한다(실측 CG346: 23.7% 지점 58분 소실)")
 
