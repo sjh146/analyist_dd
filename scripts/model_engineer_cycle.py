@@ -1201,6 +1201,13 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
                 if cand:
                     return max(cand, key=os.path.getmtime)
             return _container_path_to_host(p)
+        _so = str(summary_out or "").strip("'\"")
+        if _so:
+            if _so.startswith("/app/"):
+                return _container_path_to_host(_so)
+            if os.path.isabs(_so):
+                return _so
+            return os.path.join(PROJ, _so)
         log("경고: fillable_topk_expectancy 인데 커맨드에 --json-out 이 없다 → 요약 없음(판정불가)")
         return ""
     if kind == "fillable_topk_spread":

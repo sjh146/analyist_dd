@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-30T04:14:48+09:00",
+ "updated_at": "2026-11-30T05:14:53+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -31042,6 +31042,120 @@
     "per_exp": null,
     "rc": 0
    }
+  },
+  {
+   "id": "CG588",
+   "title": "[돈 지표·널 기준선] k/백필 축의 +0.35%/세션은 모델 알파인가 시장 베타인가 — 익일시가 h1 top-k 의 폴드별 널(그날 체결가능 풀평균) 초과를 5폴드로 측정",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_vs_pool",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg588_full_null.json",
+   "hypothesis": "CG585~587 은 자본·k·청산경로만 바꿔 계좌 기대를 봤고, 그 숫자가 '모델 선별'인지 '시장 베타'인지 분리하지 않았다. 같은 덤프에서 top-k 와 그날 체결가능 풀평균(무작위 k 기대)을 짝지으면 베타 초과분이 남는다 — 이것이 0 이면 24.7만 계좌의 양수는 전부 베타이고 선별 축은 닫힌다.",
+   "counterfactual": "널 = 같은 세션의 체결가능 풀평균(무작위 k 기대). k=3·5 두 바스켓을 함께 본다(한 k 만 양수인 것은 우연).",
+   "success": "사전문턱(judge_fillable_topk_vs_pool 과 동일): k=3·5 각각 arm>0 & Δ(arm−풀)≥+0.1%p & 짝 t≥2 & 분할표본 both_positive → '모델이 베타를 넘는다'. 미달이면 '베타 초과 미검출'로 기록(축 종결 근거).",
+   "expected": "최근 국면 손실의 정체를 확정해 남은 레버(선별 vs 노출/자본)를 하나로 좁힌다.",
+   "cost": "덤프 재채점만(재학습 0) — 폴드 5회 × 40초",
+   "est_minutes": 5,
+   "depends_on": [
+    "CG586"
+   ],
+   "created_at": "2026-11-30T05:2x+09:00",
+   "status": "done",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --control-tag LBL_overnight_h1 --k 3,5 --stride 1 --entry close --exit next_open --horizon 1 --min-value 5e9 --date-from 2026-08-28 --date-to 2026-11-12 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg588_fold5_null.json\"",
+   "note": "2026-11-30 05:2x 엔지니어 자율(장외 틱). 재학습 0 — 기존 덤프(_cg576_LBL_overnight_h1.jsonl, 51,000행) 재채점. 수수료 왕복 0.400%p · exit next_open · 5e9 유동성. 폴드 구분은 CG586 과 동일 창.\n실측(폴드별, fillable): fold(n) 풀평균 | k3 arm Δ3(t) | k5 arm Δ5(t) · f1(47) -0.177 | +0.111 +0.288(t+1.41) | +0.154 +0.331(t+2.29) · f2(47) +0.022 | +0.053 +0.030(t+0.17) | +0.200 +0.177(t+1.02) · f3(46) +0.148 | +0.568 +0.420(t+1.41) | +0.623 +0.475(t+2.10) · f4(41) -0.217 | +0.211 +0.427(t+1.54) | +0.093 +0.309(t+1.39) · f5(51) -0.717 | -0.752 -0.034(t-0.20) | -0.875 -0.158(t-1.04)\n집계: Δ3 평균 +0.226±0.194(양 4/5, min -0.034·max +0.427) · Δ5 평균 +0.227±0.214(양 4/5).\n판정: 전기간(260세션) k3 Δ+0.241(t 2.54)·k5 Δ+0.221(t 2.87) = 베타 초과는 존재하나 절대 arm +0.071/+0.051 로 0 근처(분할 unstable) → 사전문턱 미충족(노이즈). 최근 폴드5(51세션): 풀 −0.717(t −2.89)·k3 −0.752(Δ −0.034 t −0.20)·k5 −0.875(Δ −0.158 t −1.04) → **최근 손실은 베타, 선별 초과는 0**. → k·백필·가격상한 축 종결 근거(CG585 +0.0751%p < 사전문턱 +0.10, CG586 폴드 3/5, CG587 익일종가 악화와 일관)."
+  },
+  {
+   "id": "CG589",
+   "title": "[돈 지표·복제] CG588 의 베타 초과(+0.23%p)가 독립 런(신선 150u 패널·5시드)에서 재현되는가 — 6 arm 덤프로 5폴드 널 초과 재측정",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "arm": "LBL_overnight_h1",
+   "metric": "fillable_topk_vs_pool",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg589_fold5_null.json",
+   "hypothesis": "CG588 은 panel_420_asofpatch 덤프 하나에서 나온 결론이다. 스킬의 경고대로 유니버스/패널이 바뀌면 부호가 뒤집힌 전례가 있다 — 신선 150u 패널(CG572 덤프, 2025-12~2026-11, 5시드)에서 같은 프로토콜로 재측정해 초과 엣지가 이전되는지 본다.",
+   "counterfactual": "CG588 실측: Δ3 +0.226±0.194(4/5) · Δ5 +0.227±0.214(4/5). 다른 패널·다른 시드·다른 창(폴드 경계 46세션씩)의 같은 지표.",
+   "success": "사전등록: 폴드 평균 Δ3 ≥ +0.10%p & 양(+) 폴드 ≥4/5 & 최근 폴드 Δ>0 → 재현(다음은 자본 환산). 미달 → '패널 특이/미확정'으로 기록하고 선별 축 종결.",
+   "expected": "선별 초과 엣지가 실제로 이전되는지 판정 — 이전되지 않으면 모델 축은 데이터 축(인트라데이 12-09·패널 v7 12-14) 대기로만 남는다.",
+   "cost": "덤프 재채점 5회 × 40초",
+   "est_minutes": 5,
+   "depends_on": [
+    "CG588",
+    "CG572"
+   ],
+   "created_at": "2026-11-30T05:2x+09:00",
+   "status": "done",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --arm-tag LBL_overnight_h1 --control-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --control-tag LS_quant_q30_h5 --k 3,5 --stride 1 --entry close --exit next_open --horizon 1 --min-value 5e9 --date-from 2026-09-17 --date-to 2026-11-25 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg589_fold5_null.json\"",
+   "note": "2026-11-30 05:3x 엔지니어 자율. 덤프 = cg572_fresh_po.jsonl(33,167행 · 2025-12-16~2026-11-25 · 231세션 · 패널 panel_150u_v2_o). 폴드 경계는 덤프 fold 컬럼에서 직접 뽑음(46세션씩).\n실측(폴드별, fillable): fold(n) 풀평균 | k3 arm Δ3(t) | k5 arm Δ5(t) · f1(46) +0.038 | -0.059 -0.096(t-0.22) | +0.002 -0.035(t-0.14) · f2(46) +0.081 | +0.480 +0.399(t+2.28) | +0.643 +0.561(t+3.20) · f3(46) -0.308 | -0.097 +0.211(t+0.83) | -0.066 +0.242(t+1.45) · f4(46) -0.264 | -0.026 +0.238(t+1.16) | -0.214 +0.050(t+0.31) · f5(46) -0.653 | -0.743 -0.089(t-0.37) | -0.694 -0.040(t-0.25)\n집계: Δ3 +0.133±0.195(양 3/5) · Δ5 +0.156±0.227(양 3/5) · arm 절대 k3 -0.089(양 1/5) · k5 -0.066(양 2/5).\n판정: 방향은 재현(Δ>0, +0.13~+0.16%p)되나 **폴드 승률 3/5·개별 t<2** 로 사전문턱 미달 → '약한 양의 초과, 확정 불가(노이즈)'. 절대 기대는 k3 −0.089/k5 −0.066(양 폴드 1~2/5) = 이 런에서도 0 이하. → 두 독립 런 합치: 모델의 베타 초과는 +0.13~+0.23%p 로 방향 일관, 그러나 절대 순기대를 양(+)으로 만들지 못한다(풀 평균이 음수인 국면)."
+  },
+  {
+   "id": "CG590",
+   "title": "[돈 지표·arm 스크린] 최근 2폴드에서 배포가능 h5 arm 중 널 초과 엣지가 살아 있는 것이 있는가 — CO_smooth/CO_rank_smooth/HP_d1 세 arm + h1 대조",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "arm": "CO_smooth_d1_h5",
+   "metric": "fillable_topk_vs_pool",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg590_CO_smooth_d1_h5_fold5.json",
+   "hypothesis": "CG588/589 는 LBL_overnight_h1 한 arm 만 봤다. 스윕 덤프에는 배포가능 h5 arm 이 함께 들어 있으므로(재학습 0), 최근 두 폴드(2026-07-13~09-16 · 09-17~11-25)에서 어느 arm 이 풀평균을 넘는지 같은 프로토콜로 채점한다. 살아 있는 arm 이 있으면 그것이 다음 자본·승격 실험의 대조군이 된다.",
+   "counterfactual": "같은 덤프·같은 폴드의 LBL_overnight_h1(h1·CG589 실측: f4 Δ3 +0.238/f5 Δ3 −0.089) — 같은 기간의 무작위 기대(풀평균) 대비.",
+   "success": "사전등록: (a) 판정 arm(CO_smooth_d1_h5) fold5 에서 arm>0 & Δ≥+0.1 & t≥2 & 분할 both_positive → '최근 국면 생존 arm'으로 기록하고 자본 환산 실험을 다음으로 등록 (b) 미달 → h5 arm 스크린 전체를 '최근 국면 초과 엣지 없음'으로 기록하고 돈 축을 데이터 축 대기로 넘긴다 (c) rc≠0 → 실행실패.",
+   "expected": "선별 축을 완전히 닫을지, 살아남은 arm 으로 좁힐지 결정한다.",
+   "cost": "덤프 재채점 8회(h5 3arm×2폴드 + h1 2폴드) ≈ 9분",
+   "est_minutes": 15,
+   "depends_on": [
+    "CG589"
+   ],
+   "created_at": "2026-11-30T05:3x+09:00",
+   "status": "done",
+   "command": "cd /home/jhshi/analyist_dd && bash scripts/cg590_screen.sh",
+   "note": "2026-11-30 05:3x 엔지니어 자율 신설(CG589 후속·규칙 4). 스크립트 scripts/cg590_screen.sh — h5 arm 은 --horizon 5 --stride 5(중첩 보정), h1 대조는 --horizon 1 --stride 1. 판정 파일은 CO_smooth_d1_h5 fold5. 나머지 arm/폴드 JSON 은 진단값으로 함께 기록한다.\n2026-11-30 05:14 실행(rc=0, 0.8분) → **판정불가**: stride 5 로 폴드가 46→8세션으로 줄어 짝 세션 8 < 20. 진단값(h5, fold4/fold5, n=10/8): CO_smooth k5 Δ +0.110(t 0.63)/+0.327(t 1.07) · CO_rank k5 Δ −0.098/−0.632(t −2.91) · HP_d1 k5 Δ −0.207/+0.078 · 같은 폴드 풀평균 +0.314/−1.126. → stride 5 폴드는 판정력 부족. 창을 합친 재측정은 CG591(92세션·stride 1).",
+   "attempts": [
+    {
+     "ts": "2026-11-30T05:14:53+09:00",
+     "rc": 0,
+     "verdict": "판정불가",
+     "detail": "표본부족 — 짝 세션 8 < 20 (stride 5 · 필터 후 풀 중앙값 17종목 · 채점 날짜 40) → 노이즈로 닫지 말고 창(--window-mode post_train)·stride 를 키워 재측정하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG590_20261130-051403.log",
+     "elapsed_min": 0.8
+    }
+   ],
+   "result": {
+    "verdict": "판정불가",
+    "detail": "표본부족 — 짝 세션 8 < 20 (stride 5 · 필터 후 풀 중앙값 17종목 · 채점 날짜 40) → 노이즈로 닫지 말고 창(--window-mode post_train)·stride 를 키워 재측정하라",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG591",
+   "title": "[돈 지표·arm 재측정] h5 배포 arm(CO_smooth_d1_h5)이 최근 4.5개월(92세션)에서 풀평균을 넘는가 — CG590 표본부족 수리판",
+   "kind": "experiment",
+   "owner": "engineer",
+   "priority": "1",
+   "affects_model": false,
+   "arm": "CO_smooth_d1_h5",
+   "metric": "fillable_topk_vs_pool",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg591_CO_smooth_recent92.json",
+   "hypothesis": "CG590 은 stride 5 로 폴드가 8세션까지 줄어 판정불가였다. 창을 2026-07-13~11-25(92세션)로 합치고 stride 1(중첩 감수)로 채점하면 표본이 86세션이 되어 최근 국면의 베타 초과 엣지를 판정할 수 있다.",
+   "counterfactual": "같은 덤프·같은 창의 널(그날 체결가능 풀평균). LBL_overnight_h1 h1 실측(CG589): fold4 Δ3 +0.238 / fold5 −0.089.",
+   "success": "사전등록: k=3·5 각각 arm>0 & Δ≥+0.1 & t≥2 & 분할 both_positive → '최근 국면 생존 arm'. 미달 → h5 배포 arm 의 최근 초과 엣지 없음으로 종결. t 는 중첩(h5) 때문에 낙관적임을 병기.",
+   "expected": "선별 축을 닫을지 결정. 절대 기대가 음수면 남은 레버는 노출/자본(사람 결정)뿐임을 확정.",
+   "cost": "덤프 재채점 1회 ≈ 90초",
+   "est_minutes": 3,
+   "depends_on": [
+    "CG590"
+   ],
+   "created_at": "2026-11-30T05:2x+09:00",
+   "status": "done",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --arm-tag CO_smooth_d1_h5 --control-jsonl /app/reports/overnight/cg572_fresh_po.jsonl --control-tag LS_quant_q30_h5 --k 3,5 --stride 1 --entry close --exit next_open --horizon 5 --min-value 5e9 --date-from 2026-07-13 --date-to 2026-11-25 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg591_CO_smooth_recent92.json\"",
+   "note": "2026-11-30 05:2x 엔지니어 자율(장외 틱). CG590 판정불가 수리. 실측: 풀평균 −0.305%p(n=86 · t −2.98 · 양세션 40.7%) · k3 arm −0.204(Δ vs 풀 +0.101 t 0.62 · 36/50) · k5 arm −0.294(Δ +0.011 t 0.11 · 35/51). 판정: k=3·5 모두 사전문턱(arm>0·Δ≥0.1·t≥2·분할 both_positive) 미충족 → **최근 4.5개월 배포 h5 arm 초과 엣지 없음**. CG588/589(LBL h1)와 합치면: 모델 초과 엣지는 전기간 +0.13~+0.23%p 이나 최근 창에서 0~+0.10, 절대 기대는 전부 음수. → 선별 축 종결 후보. 남은 레버 = 시장 노출 축소(사람)·데이터 축(인트라데이 12-09·패널 v7 12-14)."
   }
  ],
  "updated": "2026-11-30T02:30:25+09:00"
