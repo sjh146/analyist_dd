@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-30T00:10:48+09:00",
+  "updated_at": "2026-11-30T00:18:09+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -30402,7 +30402,7 @@
       "kind": "experiment",
       "owner": "engineer",
       "priority": 2,
-      "status": "pending",
+      "status": "failed",
       "affects_model": true,
       "arm": "CG574_noshort_h5",
       "metric": "baseline_protocol_gap",
@@ -30416,7 +30416,31 @@
       "cost": "2 arm × 5폴드 × 5시드(200종목·6.2만행) + 예측 덤프 ≈ 15분",
       "est_minutes": 20,
       "created_at": "2026-11-30T00:25:00+09:00",
-      "note": "2026-11-30T00:2x 엔지니어 자율(장외 틱·규칙 4 — 실행가능 pending 0건: CG464 not_before 12-14·CG466 19:30·FAC-03 12-01 rearm). 근거: 이번 틱 신선도 경보(krx_short_selling ×0.055) + 패널 실측 결측/상수. config 는 scripts/wf_label_sweep.py CONFIGS 에 추가(호스트·컨테이너 md5 일치 확인)."
+      "note": "2026-11-30T00:2x 엔지니어 자율(장외 틱·규칙 4 — 실행가능 pending 0건: CG464 not_before 12-14·CG466 19:30·FAC-03 12-01 rearm). 근거: 이번 틱 신선도 경보(krx_short_selling ×0.055) + 패널 실측 결측/상수. config 는 scripts/wf_label_sweep.py CONFIGS 에 추가(호스트·컨테이너 md5 일치 확인). | 2026-11-30T00:18 판정: 실행실패(가드) 이지만 가설은 기각 — 세 열은 선별 후보에 들지 않는다(증거: CG573 폴드 선별목록 grep 0건). 이 축은 닫음.",
+      "attempts": [
+        {
+          "ts": "2026-11-30T00:18:09+09:00",
+          "rc": 0,
+          "verdict": "기준선없음",
+          "detail": "같은 런 기준선 LS_quant_q30_h5 0.5470±0.0097 | 후보 arm 미측정(측정: LS_quant_q30_h5) → 후보 arm 없음(기준선 재측정 기록)",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG574_20261130-001342.log",
+          "elapsed_min": 4.4
+        },
+        {
+          "ts": "2026-11-30T00:18:08+09:00",
+          "rc": 0,
+          "verdict": "실행실패(가설 무효 — 대상 열이 후보 풀에 없음)",
+          "detail": "exclude_names=['short_selling_ratio','short_interest_ratio','days_to_cover'] 가 아무 컬럼도 제외하지 않아 wf_label_sweep.py:2629 가드가 측정 전 중단(n_ex=0). 대조 확인: 같은 패널 CG573 요약의 선별 피처 10개 폴드모델(2arm×5폴드) 어디에도 'short*'·days_to_cover 가 없다 → 죽은/부분화 열은 pre-filter 단계에서 이미 후보가 아니므로 '위생 제외' 자체가 no-op. 기준선 arm 은 같은 런에서 정상 측정(0.5470±0.0097). 따라서 위(衛)생 축은 AUC 레버가 아니다(비용 4분으로 확인).",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG574_20261130-001342.log"
+        }
+      ],
+      "result": {
+        "verdict": "기준선없음",
+        "detail": "같은 런 기준선 LS_quant_q30_h5 0.5470±0.0097 | 후보 arm 미측정(측정: LS_quant_q30_h5) → 후보 arm 없음(기준선 재측정 기록)",
+        "delta": null,
+        "per_exp": null,
+        "rc": 0
+      }
     }
   ],
   "updated": "2026-11-29"
