@@ -22,11 +22,12 @@ run () {  # $1=tag $2=gate(on|off) $3=stride
 }
 
 echo "[$(date '+%F %T')] CG583 계열A stride=1(관행) 게이트 OFF/ON"
-run off_s1 off 1
-run on_s1  on  1
+# 주의: $1 에 _s$3 를 또 붙이면 cg583_h5_off_s1_s1.json 이 되어 아래 cp 가 실패한다(실측 03:07 rc=1).
+run off off 1
+run on  on  1
 echo "[$(date '+%F %T')] CG583 계열B stride=5(엄격·겹침 제거) 게이트 OFF/ON"
-run off_s5 off 5
-run on_s5  on  5
+run off off 5
+run on  on  5
 cp -f services/xgboost-ml/reports/overnight/cg583_h5_on_s1.json \
       services/xgboost-ml/reports/overnight/cg583_h5_gate_s1.json
 echo "[$(date '+%F %T')] CG583 완료"

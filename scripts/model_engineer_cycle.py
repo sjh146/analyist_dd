@@ -1493,6 +1493,9 @@ def summary_path(kind, command=None, summary_out=None, quiet=False):
             log("경고: money_pair 인데 summary_out·--json-out 이 없다 → 요약 없음(판정불가)")
         return ""
 
+    if kind == "capital_topk_sim":
+        return summary_path("money_pair", command, summary_out, quiet)
+
     if kind == "baseline_ranking_money":
         out = _arg(command or "", "--json-out")
         if out:
@@ -2933,6 +2936,8 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
         return parse_date_paired_auc(spath, mtime_floor)
     if kind == "money_pair":
         return parse_money_pair(spath, mtime_floor)
+    if kind == "capital_topk_sim":
+        return parse_capital_topk_sim(spath, mtime_floor)
     if kind == "money_seed_family":
 
         return parse_money_seed_family(spath, mtime_floor)
@@ -6677,6 +6682,8 @@ def judge_by_metric(item, parsed, per=None) -> tuple:
         return judge_date_paired_auc(item, parsed)
     if kind == "money_pair":
         return judge_money_pair(item, parsed)
+    if kind == "capital_topk_sim":
+        return judge_capital_topk_sim(item, parsed)
     if kind == "money_seed_family":
         return judge_money_seed_family(item, parsed)
     if kind == "insample_gap":
@@ -7284,11 +7291,18 @@ def parse_money_pair(path, mtime_floor) -> dict:
         return {"error": "conditions.fillable.k 없음(스키마 불일치 또는 돈 측정 실패)",
                 "summary_mtime": mt}
     per = {}
-    for k, blk in kblocks.items():
-        p = ((blk or {}).get("paired") or {})
+
+    def _block(blk, pkey):
+        """k 블록 하나 → 판정 필드. 게이트 밴드는 짝 키가 `pair_vs_control` 이다.
+
+        게이트 항목은 **ON 밴드**가 판정 대상인데, ON/OFF 는 같은 덤프를 조건만 바꿔 두 번
+        채점한 것이라 상위 k 블록(무게이트)은 게이트와 무관하게 CG579 와 비트 동일한 값이 나온다.
+        그것을 읽으면 CG581 처럼 '서로 다른 실험이 같은 숫자'를 신호로 오독한다(2026-11-30 03:07 틱).
+        """
+        p = ((blk or {}).get(pkey) or {})
         delta = p.get("delta_mean")
         if not isinstance(delta, (int, float)):
-            continue
+            return None
         folds = p.get("folds") or {}
         wins = 0
         for v in folds.values():
@@ -7298,28 +7312,57 @@ def parse_money_pair(path, mtime_floor) -> dict:
                     wins += 1
         ah = (blk.get("arm_halves") or {})
         ch = (blk.get("control_halves") or {})
+
         def _hd(side):
             a_side = ah.get(side) or {}
             c_side = ch.get(side) or {}
             if isinstance(a_side.get("mean"), (int, float)) and isinstance(c_side.get("mean"), (int, float)):
                 return float(a_side["mean"]) - float(c_side["mean"])
             return None
-        per[str(k)] = {
+
+        arm = blk.get("arm") or {}
+        ctl = blk.get("control") or {}
+        return {
             "delta": float(delta), "t": p.get("t"), "n_dates": p.get("n_dates"),
             "pos": p.get("pos"), "neg": p.get("neg"), "ties": p.get("ties"),
-            "arm_mean": (blk.get("arm") or {}).get("mean"),
-            "control_mean": (blk.get("control") or {}).get("mean"),
-            "arm_pos_pct": (blk.get("arm") or {}).get("pos_pct"),
+            "arm_mean": arm.get("mean"), "control_mean": ctl.get("mean"),
+            "arm_pos_pct": arm.get("pos_pct"), "arm_sd": arm.get("sd"), "arm_n": arm.get("n"),
+            "arm_half_front": (ah.get("front") or {}).get("mean"),
+            "arm_half_back": (ah.get("back") or {}).get("mean"),
             "fold_wins": wins, "n_folds": len(folds), "folds": folds,
             "front_delta": _hd("front"), "back_delta": _hd("back"),
             "boot": p.get("overlap_boot"),
         }
+
+    for k, blk in kblocks.items():
+        got = _block(blk, "paired")
+        if got:
+            per[str(k)] = got
     if not per:
         return {"error": "어느 k 에도 paired.delta_mean 이 없다", "summary_mtime": mt}
+    gated = None
+    gate = (fill.get("gate") or {})
+    bands = gate.get("bands") or {}
+    if isinstance(bands, dict) and bands:
+        gated = {"rule": gate.get("rule"), "days": gate.get("days"), "min_pct": gate.get("min_pct"),
+                 "n_scored": gate.get("n_scored"), "n_on": gate.get("n_on"),
+                 "n_off": gate.get("n_off_sessions"), "n_unscored": gate.get("n_unscored"),
+                 "bands": {}}
+        for side in ("on", "off"):
+            band = bands.get(side) or {}
+            per_side = {}
+            for k, blk in (band.get("k") or {}).items():
+                got = _block(blk, "pair_vs_control")
+                if got:
+                    per_side[str(k)] = got
+            gated["bands"][side] = {"n_sessions": band.get("n_sessions"),
+                                    "pool_mean": ((band.get("pool") or {}).get("mean")),
+                                    "per_k": per_side}
     best = max(per, key=lambda k: per[k]["delta"])
     return {
         "per_k": per, "ks": list(per), "best_k": best,
         "best_delta": per[best]["delta"],
+        "gated": gated,
         "exit": d.get("exit"), "entry": d.get("entry"), "horizon": d.get("horizon"),
         "arm_tag": d.get("arm_tag"), "control_tag": d.get("control_tag"),
         "fee_roundtrip_pct": d.get("fee_roundtrip_pct"),
@@ -7342,25 +7385,77 @@ def judge_money_pair(item, parsed) -> tuple:
     if not per:
         return "판정불가", "per_k 없음", None
     k = str(item.get("judge_k") or parsed.get("best_k"))
-    b = per.get(k) or per[parsed["best_k"]]
+    gated = parsed.get("gated") or {}
+    contrast = bool(item.get("judge_gate_contrast"))
+    on_gate = bool(item.get("judge_on_gate")) or contrast
+    off_pk = {}
+    if on_gate and gated:
+        on_pk = (((gated.get("bands") or {}).get("on") or {}).get("per_k") or {})
+        off_pk = (((gated.get("bands") or {}).get("off") or {}).get("per_k") or {})
+        if not on_pk:
+            return "판정불가", "게이트 ON 밴드에 짝 Δ 없음 — --gate-rule 배선을 확인하라", None
+        per = on_pk
+        if k not in per:
+            k = max(per, key=lambda kk: per[kk]["delta"])
+    b = per.get(k) or per[max(per, key=lambda kk: per[kk]["delta"])]
+    if contrast:
+        ob = off_pk.get(k)
+        if not ob or not all(isinstance(x, (int, float)) for x in
+                             (b.get("arm_mean"), ob.get("arm_mean"), b.get("arm_sd"), ob.get("arm_sd"),
+                              b.get("arm_n"), ob.get("arm_n"))):
+            return "판정불가", f"게이트 ON/OFF 대비에 필요한 arm 통계가 없다(k={k})", None
+        d = float(b["arm_mean"]) - float(ob["arm_mean"])
+        se = math.sqrt(b["arm_sd"] ** 2 / max(1, b["arm_n"]) + ob["arm_sd"] ** 2 / max(1, ob["arm_n"]))
+        tw = d / se if se > 0 else 0.0
+        hf, hb = b.get("arm_half_front"), b.get("arm_half_back")
+        halves_ok = isinstance(hf, (int, float)) and isinstance(hb, (int, float)) and hf > 0 and hb > 0
+        n_on = int(gated.get("n_on") or 0)
+        detail = (f"게이트 ON k={k} 절대 {b['arm_mean']:+.4f}%p (n {b['arm_n']} · 분할 "
+                  + (f"{hf:+.3f}/{hb:+.3f}" if isinstance(hf, (int, float)) and isinstance(hb, (int, float)) else "?")
+                  + f") vs OFF(게이트 미적용 시절 동일조건) {ob['arm_mean']:+.4f}%p (n {ob['arm_n']})"
+                  + f" → Δ{d:+.4f}%p Welch t {tw:+.2f} · ON 세션 {n_on}/{gated.get('n_scored')}")
+        if d >= 0.10 and tw >= 2 and halves_ok and n_on >= 60:
+            return "신호있음", detail + " → 문턱 충족(승격은 dry-run 뒤 별도 판단)", d
+        why = []
+        if d < 0.10:
+            why.append(f"Δ {d:+.4f} < +0.10%p")
+        if tw < 2:
+            why.append(f"t {tw:+.2f} < 2")
+        if not halves_ok:
+            why.append("ON 절대 분할 부호 불일치")
+        if n_on < 60:
+            why.append(f"ON 세션 {n_on} < 60")
+        return "노이즈", detail + " → " + " · ".join(why), d
     delta = b.get("delta")
     t = b.get("t")
     need_folds = max(1, ((b.get("n_folds") or 0) + 1) // 2)
-    detail = (f"k={k} 짝 Δ{delta:+.4f}%p (t {t:+.2f} · n_sessions {b.get('n_dates')} "
+    gate_mode = bool(on_gate and gated)
+    if gate_mode:
+        """게이트 밴드에는 control_halves 가 없다(세션 짝 Δ만 있다) → 사전등록 문구대로
+        arm 절대 분할로 부호를 본다(CG581: "뒤 절반 arm 절대 > 0")."""
+        hf, hb = b.get("arm_half_front"), b.get("arm_half_back")
+        halves_txt = ("arm 분할 " + f"{hf:+.3f}/{hb:+.3f}"
+                      if isinstance(hf, (int, float)) and isinstance(hb, (int, float)) else "arm 분할 ?")
+        same_sign = (isinstance(hf, (int, float)) and isinstance(hb, (int, float))
+                     and hf > 0 and hb > 0)
+    else:
+        halves_txt = ("앞/뒤 절반 Δ "
+                      + (f"{b['front_delta']:+.3f}" if isinstance(b.get("front_delta"), (int, float)) else "?")
+                      + "/"
+                      + (f"{b['back_delta']:+.3f}" if isinstance(b.get("back_delta"), (int, float)) else "?"))
+        same_sign = (isinstance(b.get("front_delta"), (int, float))
+                     and isinstance(b.get("back_delta"), (int, float))
+                     and (b["front_delta"] > 0) == (b["back_delta"] > 0))
+    detail = (("게이트 ON " if gate_mode else "")
+              + f"k={k} 짝 Δ{delta:+.4f}%p (t {t:+.2f} · n_sessions {b.get('n_dates')} "
               f"· pos/neg {b.get('pos')}/{b.get('neg')}) · 폴드 Δ>0 {b.get('fold_wins')}/{b.get('n_folds')} "
-              f"· 앞/뒤 절반 Δ "
-              + (f"{b['front_delta']:+.3f}" if isinstance(b.get("front_delta"), (int, float)) else "?")
-              + "/"
-              + (f"{b['back_delta']:+.3f}" if isinstance(b.get("back_delta"), (int, float)) else "?")
+              f"· {halves_txt}"
               + (f" · arm 절대 {b['arm_mean']:+.4f}%p vs 대조 {b['control_mean']:+.4f}%p"
                  if isinstance(b.get("arm_mean"), (int, float))
                  and isinstance(b.get("control_mean"), (int, float)) else ""))
     others = [f"k={kk} {per[kk]['delta']:+.4f}" for kk in per if kk != k]
     if others:
         detail += " · 다른 k [" + ", ".join(others) + "]"
-    same_sign = (isinstance(b.get("front_delta"), (int, float))
-                 and isinstance(b.get("back_delta"), (int, float))
-                 and (b["front_delta"] > 0) == (b["back_delta"] > 0))
     ok = (isinstance(delta, (int, float)) and delta >= 0.10
           and isinstance(t, (int, float)) and t >= 2
           and b.get("fold_wins", 0) >= need_folds and same_sign)
@@ -7378,6 +7473,96 @@ def judge_money_pair(item, parsed) -> tuple:
     if not same_sign:
         why.append("앞/뒤 절반 부호 불일치")
     return "노이즈", detail + " → " + " · ".join(why), delta
+
+
+def parse_capital_topk_sim(path, mtime_floor) -> dict:
+    """capital_topk_sim.py 요약(정수주 계좌 시뮬)을 읽는다 — CG582/CG584.
+
+    WHY: fractional 지표(fillable_topk_expectancy)는 '세션 top-k 동일비중 %p 평균'이라
+    살 수 없는 종목도 산 것으로 친다. 실계좌 24.7만원·k=5 면 슬롯 4.94만원인데 진입가
+    중앙값이 6.3만원이라 슬롯 충전율 0.434 — fractional +0.4015%p 가 계좌 +0.268%/세션으로 준다
+    (CG582 실측). 이 파서가 없으면 자본 항목이 전부 '판정불가(parser 없음)'로 닫힌다.
+    """
+    if not os.path.exists(path):
+        return {"error": "요약 파일 없음"}
+    mt = os.path.getmtime(path)
+    if mtime_floor and mt <= mtime_floor:
+        return {"error": "요약 미갱신(mtime <= 실행 시작 시각) — 옛 결과를 새 결과로 오독 방지",
+                "summary_mtime": mt, "floor": mtime_floor}
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except json.JSONDecodeError as e:
+        return {"error": f"요약 JSON 파싱 실패: {e}", "summary_mtime": mt}
+    bc = d.get("by_capital") or {}
+    if not isinstance(bc, dict) or not bc:
+        return {"error": "by_capital 없음(자본 시뮬 실패 또는 스키마 불일치)", "summary_mtime": mt}
+    out = {}
+    for cap, v in bc.items():
+        if not isinstance(v, dict):
+            continue
+        out[str(cap)] = {
+            "avg_pct": v.get("avg_pct"), "t": v.get("t_stat"), "sd": v.get("sd_pct"),
+            "pos_sessions_pct": v.get("pos_sessions_pct"), "n_sessions": v.get("n_sessions"),
+            "worst": v.get("worst_session_pct"), "best": v.get("best_session_pct"),
+            "fill": v.get("slots_filled_frac_mean"), "deployed": v.get("deployed_frac_mean"),
+            "unaffordable_pct": v.get("sessions_with_unaffordable_pct"),
+            "halves": v.get("halves"), "slot_budget": v.get("slot_budget"),
+            "delta_vs_fractional": v.get("delta_vs_fractional_pct"),
+        }
+    return {"k": d.get("k"), "entry": d.get("entry"), "exit": d.get("exit"),
+            "horizon": d.get("horizon"), "fee": d.get("fee_roundtrip_pct"),
+            "min_value": d.get("min_value"), "n_sessions": d.get("n_sessions"),
+            "pick_price_median": d.get("pick_price_median"),
+            "fractional": d.get("fractional"), "gate": d.get("gate"),
+            "by_capital": out, "summary_mtime": mt}
+
+
+def judge_capital_topk_sim(item, parsed) -> tuple:
+    """정수주 계좌 판정 — 계좌 순수익 > 0 · 슬롯 충전율 ≥ 문턱 · 분할 두 절반 > 0.
+
+    충전율을 같이 보는 이유: 계좌 수익률은 '매수한 세션만' 좋아도 0 에 수렴한다.
+    24.7만원에서 슬롯에 못 들어가는 종목이 대부분이면 그 신호는 집을 수 없다(CG582: 충전 0.434).
+    """
+    if parsed.get("error"):
+        return "판정불가", parsed["error"], None
+    cap = str(item.get("capital") or "247000")
+    by = parsed.get("by_capital") or {}
+    b = by.get(cap) or by.get(_num_str(cap)) or (list(by.values())[0] if by else None)
+    if not b:
+        return "판정불가", f"자본 {cap} 결과 없음(by_capital 키: {list(by)})", None
+    avg, t, fill = b.get("avg_pct"), b.get("t"), b.get("fill")
+    h = b.get("halves") or {}
+    f, bk = h.get("front"), h.get("back")
+    frac = (parsed.get("fractional") or {}).get("avg_pct")
+    need = float(item.get("min_fill") or 0.5)
+    detail = (f"k={parsed.get('k')} · 자본 {cap}원 · 게이트 {((parsed.get('gate') or {}).get('rule'))} "
+              f"→ 계좌 {avg:+.4f}%/세션 (t {t:+.2f}) · 슬롯충전 {fill:.3f} (문턱 {need}) "
+              f"· 분할 " + (f"{f:+.3f}/{bk:+.3f}" if isinstance(f, (int, float)) and isinstance(bk, (int, float)) else "?")
+              + f" · n {b.get('n_sessions')} · fractional {frac:+.4f}%p (계좌/분수 {avg/frac*100 if frac else 0:.0f}%)")
+    ok = (isinstance(avg, (int, float)) and avg > 0
+          and isinstance(fill, (int, float)) and fill >= need
+          and isinstance(f, (int, float)) and isinstance(bk, (int, float)) and f > 0 and bk > 0)
+    if ok:
+        return "신호있음", detail + " → 문턱 충족(승격은 dry-run 뒤 별도 판단)", avg
+    why = []
+    if not isinstance(avg, (int, float)) or avg <= 0:
+        why.append(f"계좌 {avg} ≤ 0")
+    if not isinstance(fill, (int, float)) or fill < need:
+        why.append(f"슬롯충전 {fill} < {need} — 자본이 병목")
+    if not (isinstance(f, (int, float)) and f > 0):
+        why.append("앞 절반 ≤ 0")
+    if not (isinstance(bk, (int, float)) and bk > 0):
+        why.append("뒤 절반 ≤ 0")
+    return "노이즈", detail + " → " + " · ".join(why), avg
+
+
+def _num_str(s: str) -> str:
+    """'247000' ↔ '247000.0' 키 표기 차이를 흡수한다."""
+    try:
+        return str(int(float(s)))
+    except (TypeError, ValueError):
+        return s
 
 
 def parse_money_seed_family(path, mtime_floor) -> dict:

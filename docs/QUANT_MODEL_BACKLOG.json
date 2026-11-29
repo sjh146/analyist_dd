@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-30T02:30:25+09:00",
+ "updated_at": "2026-11-30T03:13:29+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -30736,7 +30736,7 @@
     "CG580"
    ],
    "created_at": "2026-11-30T02:20:30+09:00",
-   "note": "2026-11-30T02:20 엔지니어 자율 신설(CG580 후속). 게이트는 scripts/fillable_topk_expectancy.py --gate-rule trailing_pool(--gate-days 5 --gate-min-pct 0) 기존 구현 재사용 — 코드 변경 없음. | 2026-11-30 02:20 1차 실행은 게이트 블록에 대조·짝Δ 가 없어(측정기 한계) 판정 불가였고, 구동기는 ungated k 섹션을 읽어 '신호있음'(CG579 와 동일 숫자)으로 오판했다. 수리: fillable_topk_expectancy.py 게이트 밴드에 control·pair_vs_control 추가(JSON 키 추가·기존 키 불변) + 로그에 짝Δ 출력. 회귀 _fillable_entry_test·_fillable_topk_judge_test ALL PASS. | 2026-11-30 02:23 재실행 판정(사전등록 ①): 게이트 ON k=10 뒤 절반 +0.233>0 · 짝Δ +0.312≥+0.10 · t 3.51≥2 · ON 168≥60 → '국면 게이트 후보'. ⚠ 단 ① 여전히 entry=close(시간외 종가매매) 전제 = 실행계약 변경 필요 ② in-sample 게이트 선택 ③ 자본 24.7만원 정수주·수수료 반영 계좌 수익률 미측정 → CG582 로 이관.",
+   "note": "2026-11-30T02:20 엔지니어 자율 신설(CG580 후속). 게이트는 scripts/fillable_topk_expectancy.py --gate-rule trailing_pool(--gate-days 5 --gate-min-pct 0) 기존 구현 재사용 — 코드 변경 없음. | 2026-11-30 02:20 1차 실행은 게이트 블록에 대조·짝Δ 가 없어(측정기 한계) 판정 불가였고, 구동기는 ungated k 섹션을 읽어 '신호있음'(CG579 와 동일 숫자)으로 오판했다. 수리: fillable_topk_expectancy.py 게이트 밴드에 control·pair_vs_control 추가(JSON 키 추가·기존 키 불변) + 로그에 짝Δ 출력. 회귀 _fillable_entry_test·_fillable_topk_judge_test ALL PASS. | 2026-11-30 02:23 재실행 판정(사전등록 ①): 게이트 ON k=10 뒤 절반 +0.233>0 · 짝Δ +0.312≥+0.10 · t 3.51≥2 · ON 168≥60 → '국면 게이트 후보'. ⚠ 단 ① 여전히 entry=close(시간외 종가매매) 전제 = 실행계약 변경 필요 ② in-sample 게이트 선택 ③ 자본 24.7만원 정수주·수수료 반영 계좌 수익률 미측정 → CG582 로 이관. | 2026-11-30 03:3x 구동기 파서 수리: parse_money_pair 가 게이트 밴드(conditions.fillable.gate.bands.on.k[*].pair_vs_control)를 읽도록 확장 + judge_on_gate/judge_gate_contrast 플래그. 종전에는 무게이트 k 블록을 읽어 CG579 와 같은 숫자로 판정했다(회귀 scripts/_money_pair_gate_test.py 전부 PASS). ⚠ ON−OFF 절대 대비는 Δ+0.3924 Welch t 0.48 = 유의하지 않다 — 'ON 밴드 안에서 대조를 이긴다'만 확인된 것이고 '게이트가 OFF 보다 낫다'는 입증되지 않았다.",
    "attempts": [
     {
      "ts": "2026-11-30T02:20:45+09:00",
@@ -30759,7 +30759,8 @@
     "verdict": "신호있음(국면 게이트 후보) — 사전등록 ① 충족",
     "detail": "50억 tier·trailing_pool(5세션·문턱 0)·entry=close·exit=next_open: ON 168세션 / OFF 67세션(채점 235). 게이트 ON k=10 arm 절대 +0.293%p(t 2.12) · 대조 −0.019 · 짝Δ +0.312(t 3.51) · 분할 both_positive [+0.354/+0.233]. k=5 +0.351(t 2.43) 짝Δ +0.383(t 3.63) 분할 [+0.346/+0.356] · k=3 +0.301(t 1.90) 짝Δ +0.325(t 2.64) [+0.300/+0.303]. 게이트 OFF k=10 −0.099 · 짝Δ +0.163 (분할 +0.165/−0.355). 10억 tier ON k=10 +0.293 / 짝Δ +0.334 (동일 패턴). → 게이트가 최근 절반의 음수를 +0.233 으로 되돌렸다.",
     "rc": 0
-   }
+   },
+   "judge_on_gate": true
   },
   {
    "id": "CG582",
@@ -30807,7 +30808,7 @@
   {
    "id": "CG583",
    "title": "[돈 지표·라이브 경로] 국면 게이트(trailing_pool 5세션)를 현행 h5 챔피언 계열 경로에 적용하면 절대 순기대가 오르는가 — 실행계약 변경 없는 유일한 레버",
-   "status": "pending",
+   "status": "done",
    "priority": 1,
    "kind": "experiment",
    "owner": "engineer",
@@ -30830,7 +30831,95 @@
     "CG582"
    ],
    "created_at": "2026-11-30T02:30:25+09:00",
-   "note": "2026-11-30T02:30 엔지니어 자율 신설. ⚠ h5 는 보유창 중첩이라 stride 1 의 t 는 낙관적 — stride 5 값을 반드시 병기해 판정하라(전례: CG568/569 의 stride 경고)."
+   "note": "2026-11-30T02:30 엔지니어 자율 신설. ⚠ h5 는 보유창 중첩이라 stride 1 의 t 는 낙관적 — stride 5 값을 반드시 병기해 판정하라(전례: CG568/569 의 stride 경고). | 2026-11-30 03:3x 판정: h5 라이브 경로에서 게이트 ON 절대 −0.006%p(분할 +1.680/−1.692) · ON−OFF Δ−0.4075(Welch t −0.48) → 게이트는 익일시가 라벨 특이. 러너 cp 경로 버그 수리(--json-out 중복 접미).",
+   "attempts": [
+    {
+     "ts": "2026-11-30T03:07:43+09:00",
+     "rc": 1,
+     "verdict": "실행실패",
+     "detail": "측정값 없음 — 종료코드 1(로그 꼬리에서 예외 줄 미발견)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG583_20261130-030705.log",
+     "elapsed_min": 0.6
+    }
+   ],
+   "result": {
+    "verdict": "노이즈 — 게이트는 익일시가 라벨 특이, 라이브 h5 경로 개선 없음(사전등록 ②)",
+    "detail": "h5(현행 챔피언 계열: 종가→5일 뒤 종가)·50억 tier·fillable·게이트 trailing_pool(5세션·문턱0). stride1(판정파일): 게이트 ON 166세션 arm 절대 −0.0060%p(t −0.01 · 분할 +1.680/−1.692 = 부호 불일치) vs OFF 64세션 +0.4015(t 0.57) → ON−OFF Δ−0.4075%p Welch t −0.48. ON 밴드의 짝Δ +1.2966(t 4.90)은 대조(LBL_close_h1) 대비일 뿐 절대값은 0 이다 — 대조도 −1.303 인 '같이 나쁜' 국면. stride5(엄격): ON 24세션 −0.3125(분할 +1.735/−2.360) vs OFF 6세션 +3.270 → ON 세션 24<60 표본 부족. → CG581/582 의 국면 게이트 이득(익일시가·종가매수 경로)은 h5 라이브 경로로 이전되지 않는다. 라벨·게이트 축 종결.",
+    "delta": -0.4075,
+    "per_exp": null,
+    "rc": 1,
+    "note": "측정 파일은 03:07 실행이 이미 생성(cg583_h5_{on,off}_s{1,5}_s{1,5}.json)했고, 실패 원인은 러너의 cp 경로 버그($1 에 _s$3 중복 → cg583_h5_on_s1_s1.json vs 기대 cg583_h5_on_s1.json)였다. scripts/cg583_run.sh 수리 후 재실행 없이 생성 파일로 판정했다."
+   },
+   "judge_gate_contrast": true
+  },
+  {
+   "id": "CG584",
+   "title": "[돈 지표·자본 제약] 자본 24.7만원이 병목이라면 남은 무비용 레버는 슬롯 크기다 — k=1·2·3(슬롯 24.7·12.35·8.2만원)에서 게이트 ON 계좌 순기대가 충전율 ≥0.5·두 절반 양(+)을 회복하는가",
+   "status": "done",
+   "priority": 1,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "capital_topk_sim",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg584_cap_gate.json",
+   "capital": 247000,
+   "min_fill": 0.5,
+   "hypothesis": "CG582 실측(2026-11-30): 24.7만원·게이트 ON·k=5 충전 0.434·k=10 충전 0.275 (진입가 중앙값 6.3만원 > 슬롯 4.94만원). fractional +0.4015%p 가 계좌 +0.268%/세션까지 준다 — 실질 병목은 모델이 아니라 '슬롯 예산으로 1주도 못 사는 종목'이다. k 를 줄이면 슬롯이 커져(1→24.7만·2→12.35만·3→8.2만) 충전율이 회복될 수 있지만 분산이 줄어 세션 분산이 커진다. 둘 중 무엇이 이기는지가 이 항목의 질문이다.",
+   "command": "cd /home/jhshi/analyist_dd && for k in 1 2 3; do for g in off on; do gg=\"\"; [ $g = on ] && gg=\"--gate-rule trailing_pool --gate-days 5 --gate-min-pct 0\"; docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k $k --entry close --exit next_open --horizon 1 --min-value 5e9 $gg --capitals 247000 --json-out /app/reports/overnight/cg584_cap_k${k}_$g.json\"; done; done; cp -f services/xgboost-ml/reports/overnight/cg584_cap_k2_on.json services/xgboost-ml/reports/overnight/cg584_cap_gate.json",
+   "counterfactual": "k=5 게이트 ON 24.7만원 = CG582 기록: 계좌 +0.2682%/세션(t 3.43) · 충전 0.434 · 분할 +0.366/+0.172 (문턱 미달). 같은 덤프·같은 청산경로에서 k 만 바꾼다. 판정 파일 = k=2 게이트 ON(슬롯 12.35만), k=1·3 은 진단값으로 함께 보고.",
+   "success": "사전등록(변경 금지, 자본 24.7만·문턱 충전 0.5): ① k∈{1,2,3} 중 하나라도 계좌 순수익 >0 & 충전 ≥0.5 & 분할 두 절반 >0 → '자본 제약 하 배포 후보'(다음은 champion_promote --require-expectancy dry-run + 실행계약(시간외 종가 진입) 승인 요청) ② 전부 충전 <0.5 또는 뒤 절반 ≤0 → '모델·k 조정으로는 24.7만원에서 집을 수 없다'로 축 종결하고 자본 증액(사람 승인) 단일 항목으로 넘긴다 ③ rc≠0 → 실행실패",
+   "expected": "자본이 진짜 병목인지 k 격자로 확정한다. 실패하면 '개선은 자본 증액 없이는 돈이 안 된다'가 수치로 남아 승인 요청 근거가 된다.",
+   "cost": "재학습 없음 — 계좌 시뮬 6회 ≈ 5분",
+   "est_minutes": 10,
+   "depends_on": [
+    "CG582"
+   ],
+   "created_at": "2026-11-30T03:30:00+09:00",
+   "note": "2026-11-30 03:3x 엔지니어 자율 신설(CG582 후속). 코드 변경 없음 — capital_topk_sim.py 기존 --k/--capitals 재사용. 구동기 파서 capital_topk_sim 신설로 자동 판정 가능(회귀 _money_pair_gate_test 4-x PASS).",
+   "attempts": [
+    {
+     "ts": "2026-11-30T03:13:29+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "k=2 · 자본 247000원 · 게이트 trailing_pool → 계좌 +0.2746%/세션 (t +1.96) · 슬롯충전 0.695 (문턱 0.5) · 분할 +0.322/+0.228 · n 169 · fractional +0.3777%p (계좌/분수 73%) → 문턱 충족(승격은 dry-run 뒤 별도 판단) · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg584_cap_k${k}_$g.json\";)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG584_20261130-031256.log",
+     "elapsed_min": 0.6
+    }
+   ],
+   "result": {
+    "verdict": "신호있음",
+    "detail": "k=2 · 자본 247000원 · 게이트 trailing_pool → 계좌 +0.2746%/세션 (t +1.96) · 슬롯충전 0.695 (문턱 0.5) · 분할 +0.322/+0.228 · n 169 · fractional +0.3777%p (계좌/분수 73%) → 문턱 충족(승격은 dry-run 뒤 별도 판단) · ⚠ 다중 산출 루프 — 산출 파일이 루프 변수(/app/reports/overnight/cg584_cap_k${k}_$g.json\";)로 여러 개다 — 판정은 마지막 파일 하나만 반영했다. 오프셋/조건별 집계를 따로 확인하라",
+    "delta": 0.2746,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG585",
+   "title": "[돈 지표·자본 제약] 슬롯예산 초과 종목을 후보에서 아예 제외(--max-price)하면 24.7만원 계좌 기대가 오르는가 — '못 사는 종목'을 고르는 대신 '살 수 있는 최선'을 고르게 한다",
+   "status": "needs_setup",
+   "priority": 2,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "capital_topk_sim",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg585_cap_pricefilter.json",
+   "capital": 247000,
+   "min_fill": 0.5,
+   "hypothesis": "현행 capital_topk_sim 은 top-k 를 먼저 고른 뒤 살 수 있는 것만 산다 → 슬롯보다 비싼 종목이 뽑히면 그 세션은 부분 투입(충전 0.43~0.28)이다. 선택 단계에서 가격 상한(슬롯예산)을 걸면 모델 순위 하위라도 살 수 있는 종목으로 채워져 충전율과 계좌 기대가 함께 오를 수 있다. 반대로 '비싼 종목이 곧 신호'라면 상한 필터가 알파를 죽인다.",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 5 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --max-price-from-capital --json-out /app/reports/overnight/cg585_cap_pricefilter.json\"",
+   "counterfactual": "같은 k=5·게이트 ON·24.7만원의 가격 상한 없음 = CG582 k5 ON: 계좌 +0.2682% · 충전 0.434 · 분할 +0.366/+0.172",
+   "success": "사전등록: ① 계좌 순수익 ≥ +0.3682%p(=CG582 +0.2682 + 0.10) & 충전 ≥0.5 & 분할 두 절반 >0 → '선택 단계 가격 상한' 레버 채택(CG584 와 조합) ② 개선 < +0.10%p 또는 충전 미달 → 상한 필터 무효로 기록하고 자본 증액 단일 항목으로 종결 ③ rc≠0 → 실행실패",
+   "expected": "자본 24.7만원에서 집을 수 있는 최선의 선택 규칙을 확정한다.",
+   "cost": "코드 1회 추가(--max-price-from-capital: 슬롯예산 = 자본/k 필터) + 시뮬 2회 ≈ 10분",
+   "est_minutes": 15,
+   "depends_on": [
+    "CG582"
+   ],
+   "created_at": "2026-11-30T03:30:00+09:00",
+   "note": "2026-11-30 03:3x 엔지니어 자율 신설. **needs_setup 사유**: capital_topk_sim.py 에 --max-price-from-capital 플래그가 없다(현재는 --min-value 만). 구현: 후보 정렬 전에 price ≤ capital/k 인 행만 남기고 k 를 그 안에서 다시 뽑는다(모자라면 있는 만큼). 슬롯예산이 자본별로 달라지므로 자본 루프 안에서 필터. 회귀: 플래그 미지정 시 기존 결과가 비트 동일한지 확인."
   }
  ],
  "updated": "2026-11-30T02:30:25+09:00"
