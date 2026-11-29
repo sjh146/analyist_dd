@@ -7515,7 +7515,7 @@ def parse_capital_topk_sim(path, mtime_floor) -> dict:
             "min_value": d.get("min_value"), "n_sessions": d.get("n_sessions"),
             "pick_price_median": d.get("pick_price_median"),
             "fractional": d.get("fractional"), "gate": d.get("gate"),
-            "by_capital": out, "summary_mtime": mt}
+            "by_capital": out, "by_fold": d.get("by_fold"), "summary_mtime": mt}
 
 
 def judge_capital_topk_sim(item, parsed) -> tuple:
@@ -7543,6 +7543,15 @@ def judge_capital_topk_sim(item, parsed) -> tuple:
     ok = (isinstance(avg, (int, float)) and avg > 0
           and isinstance(fill, (int, float)) and fill >= need
           and isinstance(f, (int, float)) and isinstance(bk, (int, float)) and f > 0 and bk > 0)
+    folds = ((parsed.get("by_fold") or {}).get(cap) or {})
+    need_folds = None
+    if folds:
+        pos = [k for k, v in folds.items()
+               if isinstance(v.get("avg_pct"), (int, float)) and v["avg_pct"] > 0]
+        need_folds = (4 * len(folds) + 4) // 5
+        detail += (f" · 폴드 양(+) {len(pos)}/{len(folds)} (문턱 {need_folds}) "
+                   + " ".join(f"{k}:{(v.get('avg_pct') or 0):+.3f}" for k, v in sorted(folds.items())))
+        ok = ok and len(pos) >= need_folds
     if ok:
         return "신호있음", detail + " → 문턱 충족(승격은 dry-run 뒤 별도 판단)", avg
     why = []
@@ -7554,6 +7563,11 @@ def judge_capital_topk_sim(item, parsed) -> tuple:
         why.append("앞 절반 ≤ 0")
     if not (isinstance(bk, (int, float)) and bk > 0):
         why.append("뒤 절반 ≤ 0")
+    if folds and need_folds is not None:
+        pos_n = sum(1 for v in folds.values()
+                    if isinstance(v.get("avg_pct"), (int, float)) and v["avg_pct"] > 0)
+        if pos_n < need_folds:
+            why.append(f"폴드 양(+) {pos_n}/{len(folds)} < {need_folds} — 구간 특이")
     return "노이즈", detail + " → " + " · ".join(why), avg
 
 

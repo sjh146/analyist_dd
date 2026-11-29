@@ -109,6 +109,8 @@ def main(argv=None) -> int:
                          "기본 none = 기존 동작 비트 동일")
     ap.add_argument("--gate-days", type=int, default=5)
     ap.add_argument("--gate-min-pct", type=float, default=0.0)
+    ap.add_argument("--by-fold", action="store_true",
+                    help="폴드별 계좌 통계를 by_fold 로 함께 낸다(CG586). 기본 OFF = 기존 산출 비트 동일")
     ap.add_argument("--date-from", default=None)
     ap.add_argument("--date-to", default=None)
     ap.add_argument("--json-out", default="data/reports/capital_topk_sim.json")
@@ -160,6 +162,7 @@ def main(argv=None) -> int:
     frac, dates = [], []
     per_cap = {float(c): {"ret": [], "deployed": [], "unaff_fill": [], "unaff": []}
                for c in a.capitals.split(",")}
+    per_fold = defaultdict(lambda: {"ret": [], "deployed": [], "unaff_fill": [], "dates": []})
     pick_prices, unaff_prices = [], []
     for key in sess_keys:
         rs = sorted(by_sess[key], key=lambda x: -x["score"])
@@ -190,6 +193,12 @@ def main(argv=None) -> int:
             acc["deployed"].append(s["deployed_frac"])
             acc["unaff"].append(s["unaffordable"])
             acc["unaff_fill"].append(s["filled"] / float(a.k))
+            if a.by_fold:
+                pf = per_fold[(cap, key[0])]
+                pf["ret"].append(s["ret_pct"])
+                pf["deployed"].append(s["deployed_frac"])
+                pf["unaff_fill"].append(s["filled"] / float(a.k))
+                pf["dates"].append(key[1])
             if s["min_unaffordable_px"]:
                 unaff_prices.append(s["min_unaffordable_px"])
 
@@ -221,6 +230,16 @@ def main(argv=None) -> int:
         st["delta_vs_fractional_pct"] = round(st.get("avg_pct", 0) - base.get("avg_pct", 0), 4)
         out["by_capital"][str(int(cap))] = st
 
+    if a.by_fold:
+        out["by_fold"] = {}
+        for (cap, fold), pf in sorted(per_fold.items(), key=lambda x: (x[0][0], str(x[0][1]))):
+            st = session_stats(pf["ret"], pf["dates"])
+            st["halves"] = halves(pf["ret"])
+            st["slots_filled_frac_mean"] = round(sum(pf["unaff_fill"]) / len(pf["unaff_fill"]), 4)
+            st["deployed_frac_mean"] = round(sum(pf["deployed"]) / len(pf["deployed"]), 4)
+            st["date_range"] = [min(pf["dates"]), max(pf["dates"])] if pf["dates"] else None
+            out["by_fold"].setdefault(str(int(cap)), {})[str(fold)] = st
+
     os.makedirs(os.path.dirname(a.json_out) or ".", exist_ok=True)
     with open(a.json_out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
@@ -237,6 +256,13 @@ def main(argv=None) -> int:
               f"투입 {s['deployed_frac_mean']:.3f} 미매수세션 {s['sessions_with_unaffordable_pct']}% "
               f"halves {s['halves']}")
     print(f"  top-k 진입가 중앙값 {out['pick_price_median']:,}원 → {a.json_out}")
+    if a.by_fold:
+        for cap, folds in out["by_fold"].items():
+            for fold, s in folds.items():
+                print(f"  [fold {fold}] 자본 {cap}: {s.get('avg_pct'):+.4f}%/세션 t {s.get('t_stat')} "
+                      f"n {s.get('n_sessions')} 충전 {s['slots_filled_frac_mean']:.3f} "
+                      f"분할 {s['halves']['front'] if s['halves'] else '?'}/{s['halves']['back'] if s['halves'] else '?'} "
+                      f"창 {s['date_range']}")
     return 0
 
 

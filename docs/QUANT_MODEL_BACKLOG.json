@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-30T03:13:29+09:00",
+ "updated_at": "2026-11-30T04:14:48+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -30898,28 +30898,141 @@
   {
    "id": "CG585",
    "title": "[돈 지표·자본 제약] 슬롯예산 초과 종목을 후보에서 아예 제외(--max-price)하면 24.7만원 계좌 기대가 오르는가 — '못 사는 종목'을 고르는 대신 '살 수 있는 최선'을 고르게 한다",
-   "status": "needs_setup",
-   "priority": 2,
+   "status": "done",
+   "priority": 1,
    "kind": "experiment",
    "owner": "engineer",
    "affects_model": true,
    "arm": "LBL_overnight_h1",
    "metric": "capital_topk_sim",
-   "summary_out": "services/xgboost-ml/reports/overnight/cg585_cap_pricefilter.json",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg585_cap_k2_backfill.json",
    "capital": 247000,
-   "min_fill": 0.5,
+   "min_fill": 0.9,
    "hypothesis": "현행 capital_topk_sim 은 top-k 를 먼저 고른 뒤 살 수 있는 것만 산다 → 슬롯보다 비싼 종목이 뽑히면 그 세션은 부분 투입(충전 0.43~0.28)이다. 선택 단계에서 가격 상한(슬롯예산)을 걸면 모델 순위 하위라도 살 수 있는 종목으로 채워져 충전율과 계좌 기대가 함께 오를 수 있다. 반대로 '비싼 종목이 곧 신호'라면 상한 필터가 알파를 죽인다.",
-   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 5 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --max-price-from-capital --json-out /app/reports/overnight/cg585_cap_pricefilter.json\"",
-   "counterfactual": "같은 k=5·게이트 ON·24.7만원의 가격 상한 없음 = CG582 k5 ON: 계좌 +0.2682% · 충전 0.434 · 분할 +0.366/+0.172",
-   "success": "사전등록: ① 계좌 순수익 ≥ +0.3682%p(=CG582 +0.2682 + 0.10) & 충전 ≥0.5 & 분할 두 절반 >0 → '선택 단계 가격 상한' 레버 채택(CG584 와 조합) ② 개선 < +0.10%p 또는 충전 미달 → 상한 필터 무효로 기록하고 자본 증액 단일 항목으로 종결 ③ rc≠0 → 실행실패",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 3 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --json-out /app/reports/overnight/cg585_cap_k3_backfill.json\" ; docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 5 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --json-out /app/reports/overnight/cg585_cap_k5_backfill.json\" ; docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 2 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --json-out /app/reports/overnight/cg585_cap_k2_backfill.json\"",
+   "counterfactual": "같은 덤프·같은 게이트에서 backfill 없음 = CG584 실측: k2 +0.2746%(t 1.96 · 충전 0.695 · 분할 +0.322/+0.228) · k3 +0.2775%(t 2.49 · 충전 0.552 · +0.302/+0.253) · k5 +0.2682%(CG582 · 충전 0.434 · +0.366/+0.172). 판정 파일 = k2 backfill.",
+   "success": "사전등록(변경 금지, 판정파일=k2 backfill·자본 24.7만·게이트 trailing_pool 5세션): ① 계좌 순수익 ≥ +0.3746%p(= k2 대조 +0.2746 + 0.10) & 슬롯충전 ≥0.9 & 분할 두 절반 >0 → '선택단계 가격상한(살 수 있는 최선)' 채택 ② 개선 < +0.10%p 또는 뒤 절반 ≤0 → 가격상한 무효로 기록하고 '알파가 고가주에 집중 = 자본 증액이 단일 레버' 결론 ③ k3/k5 backfill 이 k2 backfill 보다 높으면 분산효과로 별도 기록 ④ rc≠0 → 실행실패",
    "expected": "자본 24.7만원에서 집을 수 있는 최선의 선택 규칙을 확정한다.",
    "cost": "코드 1회 추가(--max-price-from-capital: 슬롯예산 = 자본/k 필터) + 시뮬 2회 ≈ 10분",
-   "est_minutes": 15,
+   "est_minutes": 12,
    "depends_on": [
     "CG582"
    ],
    "created_at": "2026-11-30T03:30:00+09:00",
-   "note": "2026-11-30 03:3x 엔지니어 자율 신설. **needs_setup 사유**: capital_topk_sim.py 에 --max-price-from-capital 플래그가 없다(현재는 --min-value 만). 구현: 후보 정렬 전에 price ≤ capital/k 인 행만 남기고 k 를 그 안에서 다시 뽑는다(모자라면 있는 만큼). 슬롯예산이 자본별로 달라지므로 자본 루프 안에서 필터. 회귀: 플래그 미지정 시 기존 결과가 비트 동일한지 확인."
+   "note": "2026-11-30 04:1x 셋업 해소: capital_topk_sim.py 에 이미 --backfill 플래그가 있고 그 구현이 곧 '가격상한 필터'(슬롯예산으로 1주도 못 사는 행을 건너뛰고 차순위로 k 슬롯을 채움)다 → 신규 플래그(--max-price-from-capital) 불필요, 코드 변경 없이 pending 승격. k3/k5 를 함께 돌려 분산 효과를 진단한다(판정은 k2). | 2026-11-30 04:12 판정(사전등록 ②): 판정파일 k=2 backfill 계좌 +0.3497%/세션(t 2.10·충전 1.000·투입 0.847·분할 +0.4149/+0.2853) = 대조 +0.2746 대비 **+0.0751%p < 사전문턱 +0.10** → 사전등록상 '가격상한 무효'. 진단셀(사후·판정 아님): k=3 backfill +0.4512%(t 2.62·분할 +0.486/+0.417·투입 0.852), k=5 backfill +0.5489%(t 3.53·분할 +0.717/+0.382·투입 0.844·미매수세션 98.2%) — 둘 다 대조(k3 +0.2775/k5 +0.2682)를 크게 상회하나 사전등록 셀이 아니므로 탐색값이다. k2 계좌/분수 = 93%(자본 손실 7%).",
+   "attempts": [
+    {
+     "ts": "2026-11-30T04:12:09+09:00",
+     "rc": 0,
+     "verdict": "판정불가",
+     "detail": "요약 파일 없음",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG585_20261130-041156.log",
+     "elapsed_min": 0.2
+    },
+    {
+     "ts": "2026-11-30T04:12:35+09:00",
+     "rc": 0,
+     "verdict": "신호있음",
+     "detail": "k=2 · 자본 247000원 · 게이트 trailing_pool → 계좌 +0.3497%/세션 (t +2.10) · 슬롯충전 1.000 (문턱 0.9) · 분할 +0.415/+0.285 · n 169 · fractional +0.3777%p (계좌/분수 93%) → 문턱 충족(승격은 dry-run 뒤 별도 판단)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG585_20261130-041156.log",
+     "elapsed_min": null,
+     "ingested": true
+    }
+   ],
+   "result": {
+    "verdict": "신호있음",
+    "detail": "k=2 · 자본 247000원 · 게이트 trailing_pool → 계좌 +0.3497%/세션 (t +2.10) · 슬롯충전 1.000 (문턱 0.9) · 분할 +0.415/+0.285 · n 169 · fractional +0.3777%p (계좌/분수 93%) → 문턱 충족(승격은 dry-run 뒤 별도 판단)",
+    "delta": 0.3497,
+    "per_exp": null,
+    "rc": 0,
+    "note": "구동기 기계 판정은 '신호있음'(avg>0·충전≥0.9·두 절반>0). 사전등록 문턱(+0.10%p)으로는 k2 +0.0751 로 미달 — k3/k5 는 사후 진단값이며 CG586(폴드 분해)에서 건전성을 먼저 본다."
+   }
+  },
+  {
+   "id": "CG586",
+   "title": "[돈 지표·자본 제약] k=2 백필 계좌 +0.27%p 는 특정 구간의 운인가 — 폴드·시간 3분할에서 부호가 유지되는가",
+   "status": "done",
+   "priority": 1,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "capital_topk_sim",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg586_cap_k2_fold.json",
+   "capital": 247000,
+   "min_fill": 0.9,
+   "hypothesis": "CG584 의 k=2 게이트 ON 계좌 +0.2746%/세션(t 1.96·분할 +0.322/+0.228)은 169세션 전체 평균과 앞/뒤 절반뿐이라 '한 폴드가 만든 값'인지 알 수 없다. 같은 설정을 워크포워드 폴드별로 쪼개 폴드 부호가 4/5 이상 유지되는지 본다 — 유지되지 않으면 승인 요청 근거로 쓸 수 없다.",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 5 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --by-fold --json-out /app/reports/overnight/cg586_cap_k5_fold.json\" ; docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 2 --entry close --exit next_open --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --by-fold --json-out /app/reports/overnight/cg586_cap_k2_fold.json\"",
+   "counterfactual": "같은 설정의 전체 집계 = CG585 k2 backfill 실측(이 항목은 전체값을 재현해야 한다: 전폴드 pooled 평균이 CG585 값과 ±0.01%p 이내)",
+   "success": "사전등록(변경 금지, 판정파일=k2 by-fold·자본 24.7만·게이트 trailing_pool 5세션): ① 계좌 >0 & 슬롯충전 ≥0.9 & 두 절반 >0 & **폴드 양(+) ≥ ceil(0.8×폴드수)** → 승인 요청 근거로 채택 ② 폴드 양(+) < 문턱 → 'k2 이득은 구간 특이'로 축 종결 ③ pooled 값이 CG585 k2(+0.3497%)와 ±0.01%p 밖 → 측정 불일치로 실행실패",
+   "expected": "승인 요청(실행계약·자본)에 붙일 강건성 근거를 확보하거나, 운값임을 조기에 판정한다.",
+   "cost": "코드 1회(--by-fold 집계) + 시뮬 1회 ≈ 15분",
+   "est_minutes": 8,
+   "depends_on": [
+    "CG585"
+   ],
+   "created_at": "2026-11-30T04:11:53+09:00",
+   "note": "2026-11-30 04:1x 엔지니어 자율 신설(CG585 후속). **선행 구현**: capital_topk_sim.py 에 --by-fold 추가(폴드별 avg/halves/충전 집계, 기본 OFF=비트 동일). 전체 pooled 값이 CG585 를 재현하는지가 측정 정합성 게이트다. | 2026-11-30 04:2x 셋업 해소: capital_topk_sim.py 에 --by-fold 추가(폴드별 avg/halves/충전/창, 기본 OFF=비트동일 회귀 확인). 구동기 judge_capital_topk_sim 이 by_fold 존재 시 '양(+) 폴드 ≥ ceil(0.8N)' 조건을 추가로 요구하도록 배선 — 없으면 pooled 평균만 보고 구간 특이를 신호로 오독한다. 같은 명령에 k=5 by-fold 도 함께 돌려 진단한다(판정은 k2). | 2026-11-30 04:13 판정: 폴드 양(+) 3/5 < 문턱 4 → 구간 특이(노이즈). 폴드3(2026-04-06~06-12) +1.226 이 pooled +0.3497 을 만들었고 fold4 −0.045·fold5 −0.126. 게이트 OFF 진단(같은 창·같은 k): fold5 k2 −0.492/k5 −0.429 로 **게이트 유무와 무관하게 최근 폴드가 음(−)** → 손실 원인은 게이트·k 선택이 아니라 최근 국면의 익일시가 축 자체. k5 by-fold: +0.454/+0.797/+1.394/+0.102/−0.266 (역시 4/5).",
+   "attempts": [
+    {
+     "ts": "2026-11-30T04:13:44+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "k=2 · 자본 247000원 · 게이트 trailing_pool → 계좌 +0.3497%/세션 (t +2.10) · 슬롯충전 1.000 (문턱 0.9) · 분할 +0.415/+0.285 · n 169 · fractional +0.3777%p (계좌/분수 93%) · 폴드 양(+) 3/5 (문턱 4) 1:+0.236 2:+0.318 3:+1.226 4:-0.045 5:-0.126 → 폴드 양(+) 3/5 < 4 — 구간 특이",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG586_20261130-041337.log",
+     "elapsed_min": 0.1
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "k=2 · 자본 247000원 · 게이트 trailing_pool → 계좌 +0.3497%/세션 (t +2.10) · 슬롯충전 1.000 (문턱 0.9) · 분할 +0.415/+0.285 · n 169 · fractional +0.3777%p (계좌/분수 93%) · 폴드 양(+) 3/5 (문턱 4) 1:+0.236 2:+0.318 3:+1.226 4:-0.045 5:-0.126 → 폴드 양(+) 3/5 < 4 — 구간 특이",
+    "delta": 0.3497,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG587",
+   "title": "[돈 지표·최근구간] 최근 2.5개월(fold5)에서 익일종가 청산·k=5 백필 계좌 순기대가 양(+)인가 — 익일시가 축이 죽은 뒤 남은 청산 경로가 있는가",
+   "status": "done",
+   "priority": 1,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": true,
+   "arm": "LBL_overnight_h1",
+   "metric": "capital_topk_sim",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg587_recent_k5_nextclose.json",
+   "capital": 247000,
+   "min_fill": 0.9,
+   "hypothesis": "CG586 실측(2026-11-30 04:13): k=2 백필 계좌 +0.3497%/세션은 폴드 3(+1.227)이 만든 값이고 최근 폴드5(2026-08-28~11-12)는 게이트 ON −0.126 / OFF −0.492, k=5 도 ON −0.266 / OFF −0.429 로 **모든 조합이 음(−)**이다. 즉 최근 구간 손실은 게이트·k 선택 탓이 아니라 익일시가(오버나이트 갭) 축 자체가 죽은 것일 수 있다. 청산을 익일 종가로 바꾸면 갭을 포기하는 대신 장중 드리프트를 얻는다 — 최근 구간에서 그 경로가 양(+)인지 본다.",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 2 --entry close --exit next_close --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --date-from 2026-08-28 --date-to 2026-11-12 --json-out /app/reports/overnight/cg587_recent_k2_nextclose.json\" ; docker exec stock_xgboost_ml sh -c \"cd /app && python scripts/capital_topk_sim.py --arm-jsonl /app/scripts/_cg576_LBL_overnight_h1.jsonl --arm-tag LBL_overnight_h1 --k 5 --entry close --exit next_close --horizon 1 --min-value 5e9 --gate-rule trailing_pool --gate-days 5 --gate-min-pct 0 --capitals 247000 --backfill --date-from 2026-08-28 --date-to 2026-11-12 --json-out /app/reports/overnight/cg587_recent_k5_nextclose.json\"",
+   "counterfactual": "같은 최근 창·같은 k·게이트의 익일시가 청산 = CG586 진단: k2 −0.126%(분할 +0.190/−0.419) · k5 −0.266%(+0.138/−0.640). 게이트 OFF 같은 창: k2 −0.492 · k5 −0.429.",
+   "success": "사전등록(변경 금지, 판정파일=k5 익일종가·최근창 59세션 이내): ① 계좌 >0 & 슬롯충전 ≥0.9 & 두 절반 >0 → '최근 구간 양(+) 청산 경로 존재'로 기록하고 다음 사이클에 전 기간 폴드 재검증 ② ≤0 또는 뒤 절반 ≤0 → 최근 구간에 양(+) 청산 경로 없음으로 축 종결 ③ rc≠0 → 실행실패",
+   "expected": "익일시가 축 종결 후 남은 청산 경로 유무를 확정한다. 없으면 승격 후보 없음이 수치로 남아 ② 승인 요청(데이터 축)의 근거가 된다.",
+   "cost": "재학습 없음 — 계좌 시뮬 2회 ≈ 2분",
+   "est_minutes": 8,
+   "depends_on": [
+    "CG586"
+   ],
+   "created_at": "2026-11-30T04:14:42+09:00",
+   "note": "2026-11-30 04:2x 엔지니어 자율 신설(CG586 후속). 사전등록 창 = fold5(2026-08-28~11-12, 51~59세션). 판정은 k5, k2 는 진단. ⚠ 51세션 단일 창이므로 '신호'가 나와도 전 기간 폴드 재검증 전에는 승격 근거로 쓰지 않는다. | 2026-11-30 04:14 판정: 최근창(fold5) 익일종가 청산 k=5 계좌 **−0.9888%/세션(t −2.16·분할 −0.184/−1.794·n 26)** vs 같은 창 익일시가 −0.2657 → 익일종가가 더 나쁘다(장중 드리프트가 갭보다 크게 음). 사전등록 ② 로 '최근 구간 양(+) 청산 경로 없음' 확정.",
+   "attempts": [
+    {
+     "ts": "2026-11-30T04:14:48+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "k=5 · 자본 247000원 · 게이트 trailing_pool → 계좌 -0.9888%/세션 (t -2.16) · 슬롯충전 1.000 (문턱 0.9) · 분할 -0.184/-1.794 · n 26 · fractional -1.2584%p (계좌/분수 79%) → 계좌 -0.9888 ≤ 0 · 앞 절반 ≤ 0 · 뒤 절반 ≤ 0",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG587_20261130-041445.log",
+     "elapsed_min": 0.0
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "k=5 · 자본 247000원 · 게이트 trailing_pool → 계좌 -0.9888%/세션 (t -2.16) · 슬롯충전 1.000 (문턱 0.9) · 분할 -0.184/-1.794 · n 26 · fractional -1.2584%p (계좌/분수 79%) → 계좌 -0.9888 ≤ 0 · 앞 절반 ≤ 0 · 뒤 절반 ≤ 0",
+    "delta": -0.9888,
+    "per_exp": null,
+    "rc": 0
+   }
   }
  ],
  "updated": "2026-11-30T02:30:25+09:00"
