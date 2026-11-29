@@ -1505,6 +1505,10 @@ CONFIGS = [
     {"id": "LBL_ovn_h1_s200", "kind": "quantile", "horizon": 1, "q": 0.30, "select": "top30",
      "exit_at": "next_open", "seed_offset": 200,
      "desc": "CG533 시드잡음 B — LBL_overnight_h1 과 동일, 시드 200~204"},
+
+    {"id": "CG574_noshort_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "exclude_names": ["short_selling_ratio", "short_interest_ratio", "days_to_cover"],
+     "desc": "CG574 arm — 원천 붕괴·상수 3열 제외(short_selling_ratio 결측 0.679·비영 0.283, short_interest_ratio·days_to_cover 상수)"},
 ]
 
 
