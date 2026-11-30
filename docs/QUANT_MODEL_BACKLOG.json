@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-30T07:07:52+09:00",
+  "updated_at": "2026-11-30T09:30:00+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -7260,7 +7260,7 @@
     {
       "id": "MT70",
       "title": "swing 확률 피드가 소비자 R1 문턱 아래 — 전략 경로 차단",
-      "status": "done",
+      "status": "pending",
       "priority": 4,
       "from_trader": "swing-r1-prob-below-threshold",
       "created_at": "2026-09-29T13:28:38+09:00",
@@ -7270,7 +7270,7 @@
       "command": "python3 scripts/_feed_consumer_probe.py",
       "metric": "wf_sweep_summary",
       "hypothesis": "2026-09-29 13:25 실측: 피드 swing 후보 20건 score_kind=calibrated_prob, 확률 0.5038~0.6245 (평균 0.550), ml_auc 0.551. 소비자(runner.config.r1_min_avg_prob=0.58)가 평균확률로 판정해 'R1 block swing: avg prob 0.550 < 0.58' 로 오늘 하루 swing 진입이 전면 차단됐다(decisions 600건 전부 차단). 문턱을 낮추는 것은 전략 파라미터라 사람 승인 사항이므로, 측면에서는 모델 확률 분포(보정 후 평균 0.550)가 문턱 위로 올라오는 것이 엔지니어 소유 해결책이다.",
-      "evidence": "트레이더 사이클 요구: 2026-09-29 13:25 실측: 피드 swing 후보 20건 score_kind=calibrated_prob, 확률 0.5038~0.6245 (평균 0.550), ml_auc 0.551. 소비자(runner.config.r1_min_avg_prob=0.58)가 평균확률로 판정해 'R1 block swing: avg prob 0.550 < 0.58' 로 오늘 하루 swing 진입이 전면 차단됐다(decisions 600건 전부 차단). 문턱을 낮추는 것은 전략 파라미터라 사람 승인 사항이므로, 측면에서는 모델 확률 분포(보정 후 평균 0.550)가 문턱 위로 올라오는 것이 엔지니어 소유 해결책이다.",
+      "evidence": "트레이더 사이클 요구: 2026-09-29 13:25 실측: 피드 swing 후보 20건 score_kind=calibrated_prob, 확률 0.5038~0.6245 (평균 0.550), ml_auc 0.551. 소비자(runner.config.r1_min_avg_prob=0.58)가 평균확률로 판정해 'R1 block swing: avg prob 0.550 < 0.58' 로 오늘 하루 swing 진입이 전면 차단됐다(decisions 600건 전부 차단). 문턱을 낮추는 것은 전략 파라미터라 사람 승인 사항이므로, 측면에서는 모델 확률 분포(보정 후 평균 0.550)가 문턱 위로 올라오는 것이 엔지니어 소유 해결책이다. | 2026-11-30 09:10 발행 피드 재발: swing 20건 calibrated_prob 53.12~57.08(top10평균 **0.5461**) → r1_min_avg_prob 0.58 **BLOCK**. 단 라이브 config_live.json screeners=['daytrading'] 이라 swing 경로는 설정상 꺼져 있어 금전 영향 0(경로 재개 시 즉시 차단).",
       "success": null,
       "expected": "미지",
       "cost": null,
@@ -7281,6 +7281,11 @@
           "ts": "2026-10-07T17:1x+09:00",
           "outcome": "done",
           "detail": "재현명령 저작 + 현행 실측 PASS(0.6191 >= 0.58)"
+        },
+        {
+          "ts": "2026-11-30T09:27+09:00",
+          "outcome": "recurrence",
+          "detail": "_feed_consumer_probe: swing top10avg 0.5461 < 0.58 = BLOCK"
         }
       ]
     },
@@ -31251,6 +31256,25 @@
       "est_minutes": 2,
       "note": "2026-11-30 07:1x 엔지니어 자율. 실측(panel_v8_sns_theme · 61,640행 · 222피처 · 2025-08-04~): 누수 의심 0개 · **무데이터(커버리지 미달) 62열** · 종목상수 8 · 시장레벨 21 · 무정보 115/160(커버 제외). sns_* 22열은 fill 0.039~0.040 로 희석 상태이고 |IC| 최고는 sns_post_count −0.1575(t −5.01) · sns_author_quality_score_best_lag +0.1347(t 4.33) 이지만 커버 4% 라 선별 기여 불가. as-of 확인(코드 근거): app/feature_engine/sns_feature_bundle.py L207-|248 — bundle.load(stock_code, date=…) 가 trade_date ≤ date 로 자르고 tail(LOOKBACK_ROWS=120) 만 교차상관에 쓴다 → 시차피처 룩어헤드 없음. 함의: 신 챔피언의 199피처 중 sns·칼만 26종은 대부분 결측 0-fill 이며, 이 패널에서 AUC 를 움직일 여지 없음(CG431 죽은 열 제거 A/B 가 이미 기각된 축과 같은 이유).",
       "registered_at": "2026-11-30T07:19:57+09:00"
+    },
+    {
+      "id": "MT190",
+      "title": "[측정정합] _feed_consumer_probe 결론문이 자기 측정과 모순 — swing 0.5461 BLOCK 을 'PASS'로, daytrading 평가 0 을 '결함'으로 고정 서술",
+      "status": "pending",
+      "priority": 2,
+      "owner": "engineer",
+      "from_trader": "probe-prose-contradicts-measurement",
+      "created_at": "2026-11-30T09:30:00+09:00",
+      "metric": "probe_prose_matches_measurement",
+      "check": {
+        "op": "<=",
+        "value": 0
+      },
+      "command": "python3 scripts/_feed_consumer_probe.py | sed -n '/## 4/,/## 6/p'",
+      "hypothesis": "결론문(§5)이 측정값을 읽지 않고 하드코딩된 문자열이라 측정과 반대로 말한다. 오늘 같은 실행에서 §4 는 swing top10avg 0.5461 < 0.58 → BLOCK 인데 §5 는 'MT70 PASS', §5 는 daytrading 평가 0 이라 하지만 라이브 결정 로그는 오늘 daytrading 1,077건(그중 1,051건 상한 차단) → 판정 도구를 신뢰할 수 없다.",
+      "evidence": "2026-11-30 09:27 실행: §4 'swing top10 avg prob 0.5461 vs 0.58 → BLOCK' vs §5 'MT70: swing R1 은 현재 문턱 위(PASS)'. 같은 실행 §5 'engine.py:319 순회 대상에서 daytrading 이 빠진다(평가 0)' vs 저널 decisions 2026-11-30 daytrading 1,077행.",
+      "success": "결론문이 같은 실행의 측정값에서 생성되거나, 상충 시 rc≠0 으로 실패한다.",
+      "note": "트레이더 틱에서 발견(읽기 전용). 수리 대상은 엔지니어 소유 스크립트."
     }
   ],
   "updated": "2026-11-30T07:19:57+09:00"
