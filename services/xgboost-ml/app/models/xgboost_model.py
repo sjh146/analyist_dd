@@ -41,7 +41,8 @@ class XGBoostModel:
               sample_weight: Optional[np.ndarray] = None,
               group: Optional[np.ndarray] = None,
               val_group: Optional[np.ndarray] = None,
-              objective: Optional[str] = None) -> Dict:
+              objective: Optional[str] = None,
+              quantile_alpha: Optional[float] = None) -> Dict:
         """
         Train the XGBoost model.
         
@@ -56,6 +57,8 @@ class XGBoostModel:
             val_group: 검증행의 날짜별 그룹 크기(랭킹 objective 전용).
             objective: 학습 목적함수 덮어쓰기(실험 전용). None(기본) 이면 self.params
                        의 objective 를 그대로 쓴다 → 프로덕션 경로 무변경.
+            quantile_alpha: 분위 회귀(reg:quantileerror)의 분위값. None(기본) 이면 params 를
+                       건드리지 않는다(프로덕션 무변경). 지정 시 params 사본에만 주입한다.
         
         Returns:
             Training metrics
@@ -71,6 +74,10 @@ class XGBoostModel:
                 params["eval_metric"] = "ndcg"
             elif str(objective).lower().startswith("reg:"):
                 params["eval_metric"] = "rmse"
+        if quantile_alpha is not None:
+            if params is self.params:
+                params = dict(params)
+            params["quantile_alpha"] = float(quantile_alpha)
         dkwargs = {}
         if group is not None:
             # 랭킹 그룹: 학습행을 날짜별 연속 블록으로 나눈다(합 == 행 수, 정렬 전제).

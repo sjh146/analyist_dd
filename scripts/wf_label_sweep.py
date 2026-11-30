@@ -57,6 +57,11 @@ CONFIGS = [
      "learner": "xgbreg", "ens": {"skip": ["lightgbm", "catboost"]},
      "recipe": {"lr": 0.05, "depth": 1, "n_estimators": 2000},
      "desc": "CG610 통제 — 같은 회귀 학습기, 라벨만 이진 분위(라벨 귀속 검정)"},
+    {"id": "CG611_q20_h5", "kind": "pct", "horizon": 5, "q": 0.30, "select": "top30",
+     "learner": "xgbreg", "ens": {"skip": ["lightgbm", "catboost"]},
+     "recipe": {"lr": 0.05, "depth": 1, "n_estimators": 2000},
+     "objective": "reg:quantileerror", "quantile_alpha": 0.2,
+     "desc": "CG611 처리군 — 하방 분위 회귀(alpha 0.2, pct 라벨) · 큰 손실 종목 예측 → top-k veto"},
     {"id": "LS_rel_h5",       "kind": "relative", "horizon": 5, "q": None, "select": "top30",
      "desc": "시장상대 이진(중앙값 초과=1) h5 top30 — 미측정 레버"},
     {"id": "LS_rel_h5_t40",   "kind": "relative", "horizon": 5, "q": None, "select": "top40",
@@ -1825,7 +1830,8 @@ def _rank_order_and_groups(dates, split=0.67):
 
 
 def train_seed_soft(X_train, X_test, y_train_cont, y_test, feature_names, out_dir,
-                    seed, lr, depth, n_estimators, train_dates):
+                    seed, lr, depth, n_estimators, train_dates,
+                    objective="reg:squarederror", quantile_alpha=None):
     """CG610(2026-12-01): **연속 목표** 학습기 — 라벨을 이진 분위가 아니라 당일 백분위(0~1)로
     두고 XGB 회귀(reg:squarederror)로 학습한다. 채점 AUC 는 호출자가 넘긴 **이진** y_test 로 계산.
 
@@ -1868,10 +1874,11 @@ def train_seed_soft(X_train, X_test, y_train_cont, y_test, feature_names, out_di
     _p = getattr(xm, "params", None)
     if isinstance(_p, dict):
         _p["scale_pos_weight"] = 1.0
+    _al = f" · alpha={float(quantile_alpha):.2f}" if quantile_alpha is not None else ""
     ml.log(f"    [soft] 학습 {len(Xc_t)}행(≤{_dbound}) / 검증 {len(Xc_v)}행 · "
            f"목표 분포 p10={np.nanpercentile(yc_t,10):.3f} p50={np.nanpercentile(yc_t,50):.3f} "
-           f"p90={np.nanpercentile(yc_t,90):.3f} · objective=reg:squarederror")
-    xm.train(Xc_t, yc_t, Xc_v, yc_v, objective="reg:squarederror")
+           f"p90={np.nanpercentile(yc_t,90):.3f} · objective={objective}{_al}")
+    xm.train(Xc_t, yc_t, Xc_v, yc_v, objective=objective, quantile_alpha=quantile_alpha)
     ensemble.val_weights = {n: 1.0 for n in ensemble.model_names}
 
     test_probs = np.asarray(ensemble.predict(Xte), dtype=float)
@@ -2837,7 +2844,9 @@ def main():
                             Xtr[:, idx], Xte[:, idx], ytr_cont, yte, sel,
                             f"/app/app/models/wf/labelsweep_{exp_id}", seed,
                             recipe["lr"], recipe["depth"],
-                            recipe["n_estimators"], trd)
+                            recipe["n_estimators"], trd,
+                            objective=(cfg.get("objective") or "reg:squarederror"),
+                            quantile_alpha=cfg.get("quantile_alpha"))
                     elif _obj:
 
                         a, _m, _c, _e = train_seed_rank(
