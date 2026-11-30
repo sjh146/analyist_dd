@@ -21,6 +21,7 @@ import pandas as pd
 import psycopg2
 
 OUT = "/home/jhshi/analyist_dd/data/state/market_probability.json"
+PRED_LEDGER = "/home/jhshi/analyist_dd/data/reports/market_prob_predictions.jsonl"
 FEATURES = ["us_ret"]
 
 
@@ -140,20 +141,30 @@ def main() -> int:
         gap_est = alpha + beta * us_last
         dir_match = float(((gx > 0) == (gy > 0)).mean())
 
+        asof_d = d["trade_date"].iloc[-1]
+        target = asof_d + pd.Timedelta(days=1)
+        while target.weekday() >= 5:
+            target += pd.Timedelta(days=1)
         out["index"][code] = {
+            "target_date": str(target.date()),
             "p_up": round(float(p_today), 4),
             "auc_oos": round(float(auc_score(truth, preds)), 4),
             "acc_oos": round(acc, 4),
             "n_oos": int(len(preds)),
             "gap_est_pct": round(float(gap_est) * 100, 3),
             "gap_dir_match": round(dir_match, 4),
-            "asof": str(d["trade_date"].iloc[-1].date()),
+            "asof": str(asof_d.date()),
             "us_ret": round(us_last * 100, 3),
             "us_date": us_date,
         }
         print(f"{code}: 다음 거래일 p_up {p_today:.1%} · OOS AUC {out['index'][code]['auc_oos']} "
               f"(n {len(preds)}) · 갭예상 {gap_est*100:+.2f}% · 미장 {us_date} {us_last*100:+.2f}%")
 
+    os.makedirs(os.path.dirname(PRED_LEDGER), exist_ok=True)
+    with open(PRED_LEDGER, "a", encoding="utf-8") as fh:
+        for code, row in out["index"].items():
+            fh.write(json.dumps({"generated_at": out["generated_at"], "code": code, **row},
+                                ensure_ascii=False) + "\n")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)

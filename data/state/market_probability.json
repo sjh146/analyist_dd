@@ -1,11 +1,12 @@
 {
-  "generated_at": "2026-11-30T12:51:25.557670+09:00",
+  "generated_at": "2026-11-30T13:13:07.135788+09:00",
   "model": "logistic_3f",
   "features": [
     "us_ret"
   ],
   "index": {
     "KOSDAQ": {
+      "target_date": "2026-11-30",
       "p_up": 0.6886,
       "auc_oos": 0.6074,
       "acc_oos": 0.5916,
@@ -17,6 +18,7 @@
       "us_date": "2026-11-27"
     },
     "KOSPI": {
+      "target_date": "2026-11-30",
       "p_up": 0.8408,
       "auc_oos": 0.691,
       "acc_oos": 0.6718,
