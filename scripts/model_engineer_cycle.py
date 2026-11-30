@@ -765,6 +765,9 @@ def prereg_control_gap(item):
     cf = ((item.get("counterfactual") or "").split(" ") or [""])[0]
     have = set(tags)
 
+    barm = item.get("baseline_arm")
+    if barm and barm in have and barm != arm:
+        return None
 
     if cf and cf in have and cf != arm:
         return None
@@ -1644,6 +1647,7 @@ def parse_baseline_protocol_gap(path, mtime_floor, item=None) -> dict:
       판정 입력은 `arms`(arm 별 폴드 통계) · `pairs`(같은 런 짝 Δ) 두 필드로만 싣는다.
 
     item 에서 읽는 필드: `paired_reference`(짝 기준 arm) · `arm_list`(후보 arm 목록) ·
+    `baseline_arm`(짝 기준 arm 의 별칭 — 같은 학습기 2-arm 런에서 이름 고정 목록을 못 쓸 때) ·
     `registered_baseline_value`(등록 기준선 AUC — 격차 보고용).
     """
     if not os.path.exists(path):
@@ -1680,7 +1684,7 @@ def parse_baseline_protocol_gap(path, mtime_floor, item=None) -> dict:
             "rows": r.get("n_rows_used"),
             "n_features": r.get("n_effective_features"),
         }
-    ref = item.get("paired_reference") or ""
+    ref = item.get("paired_reference") or item.get("baseline_arm") or ""
     if not ref:
         _cf = (item.get("counterfactual") or "").split(" ")[0]
         if _cf and _cf in arms and _cf != (item.get("arm") or ""):
