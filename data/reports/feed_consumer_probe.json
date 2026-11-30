@@ -1,0 +1,31 @@
+{
+ "feed_generated_at": "2026-11-30T15:25:45+09:00",
+ "feed_n": {
+  "close": 20,
+  "swing": 20,
+  "daytrading": 20
+ },
+ "swing_avg": 0.5461,
+ "swing_verdict": "BLOCK",
+ "journal_available": true,
+ "journal_error": null,
+ "journal_latest_date": "2026-11-30",
+ "journal_by_screener": {
+  "daytrading": 8452
+ },
+ "journal_daytrading_today": 8452,
+ "config_live_screeners": [
+  "daytrading"
+ ],
+ "runner_default_screeners": [
+  "close",
+  "swing"
+ ],
+ "launch_config_arg": "%~dp0config_live.json",
+ "trader_repo": "/mnt/c/Users/jhshi/trader-agent",
+ "trader_repo_source": "default_live",
+ "prose_mismatch": 0,
+ "mismatches": [],
+ "rc": 0,
+ "generated_at": "2026-11-30T16:16:03+09:00"
+}

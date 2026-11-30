@@ -3072,7 +3072,65 @@ def parse_by_metric(item, spath, mtime_floor=0.0) -> dict:
         return parse_metric_audit_pair(spath, mtime_floor,
                                        arm_label=item.get("arm_label"),
                                        control_label=item.get("control_label"))
+    if kind == "probe_prose_matches_measurement":
+        return parse_probe_prose_matches_measurement(spath, mtime_floor)
     return {"error": f"parser 없음 (metric={kind!r})"}
+
+
+def parse_probe_prose_matches_measurement(path, mtime_floor) -> dict:
+    """결론문 자기모순 계측(`_feed_consumer_probe.py --json-out`)을 파싱한다.
+
+    왜(실측 2026-11-30 16:07): MT190 이 rc=0 으로 3초 만에 끝났는데 이 metric 의 파서가 없어
+    원장에 '판정불가(parser 없음)'로 닫혔다 — 3초짜리 측정은 있는데 결론만 사라졌다. 같은 날
+    실측 근거: §4 는 swing 0.5461 < 0.58 → BLOCK 인데 §5 는 'PASS', §5 는 'daytrading 평가 0'
+    인데 라이브 저널은 8,452건을 평가했다. 판정은 **요약 JSON 의 prose_mismatch**(결론문을 측정과
+    다시 대조한 결과)로만 한다 — 로그 문구를 믿지 않는다.
+    """
+    if not path:
+        return {"error": "요약 경로 없음(summary_out 미지정)"}
+    if not os.path.exists(path):
+        return {"error": f"요약 파일 없음({path})"}
+    mt = os.path.getmtime(path)
+    if mtime_floor and mt <= mtime_floor:
+        return {"error": "요약 미갱신(mtime <= 실행 시작 시각) — 옛 결과를 새 결과로 오독 방지",
+                "summary_mtime": mt, "floor": mtime_floor}
+    with open(path, encoding="utf-8") as f:
+        try:
+            d = json.load(f)
+        except json.JSONDecodeError as e:
+            return {"error": f"요약 JSON 파싱 실패(쓰는 중일 수 있음): {e}", "summary_mtime": mt}
+    if d.get("error") and "prose_mismatch" not in d:
+        return {"error": d["error"], "summary_mtime": mt}
+    return {
+        "metric": "probe_prose_matches_measurement",
+        "prose_mismatch": d.get("prose_mismatch"),
+        "mismatches": d.get("mismatches") or [],
+        "swing_avg": d.get("swing_avg"),
+        "swing_verdict": d.get("swing_verdict"),
+        "journal_daytrading_today": d.get("journal_daytrading_today"),
+        "journal_latest_date": d.get("journal_latest_date"),
+        "config_live_screeners": d.get("config_live_screeners"),
+        "runner_default_screeners": d.get("runner_default_screeners"),
+        "trader_repo_source": d.get("trader_repo_source"),
+        "generated_at": d.get("generated_at"),
+        "summary_mtime": mt,
+    }
+
+
+def judge_probe_prose_matches_measurement(item, parsed) -> tuple:
+    """성공 = 결론문↔측정 불일치 0건(수리 후) — 불일치는 '판정 도구 신뢰 불가'이므로 실패로 닫는다."""
+    if parsed.get("error"):
+        return "판정불가", f"요약 없음/미갱신 — {parsed['error']}", None
+    pm = parsed.get("prose_mismatch")
+    if pm is None:
+        return "판정불가", "prose_mismatch 없음(계약 위반: 요약 JSON 스키마 확인)", None
+    detail = (f"prose_mismatch={pm} · swing {parsed.get('swing_avg')}→{parsed.get('swing_verdict')} · "
+              f"저널 {parsed.get('journal_latest_date')} daytrading {parsed.get('journal_daytrading_today')}건 · "
+              f"실행 screeners={parsed.get('config_live_screeners')}"
+              f"(코드 기본 {parsed.get('runner_default_screeners')}, repo={parsed.get('trader_repo_source')})")
+    if int(pm) > 0:
+        return ("실패 — 결론문이 측정과 모순", f"{detail} · 불일치 {parsed.get('mismatches')}", None)
+    return "정합 — 결론문=측정값", detail, None
 
 
 def parse_score_identity_decomp(path, mtime_floor, arm=None) -> dict:
@@ -6842,6 +6900,8 @@ def judge_by_metric(item, parsed, per=None) -> tuple:
         return judge_sns_money_control(item, parsed)
     if kind == "source_freshness":
         return judge_source_freshness(item, parsed)
+    if kind == "probe_prose_matches_measurement":
+        return judge_probe_prose_matches_measurement(item, parsed)
     p = per if per is not None else (parsed.get("per_exp") or {})
     return judge_per(item, p)
 

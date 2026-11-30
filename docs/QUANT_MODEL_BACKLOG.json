@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-30T09:30:00+09:00",
+  "updated_at": "2026-11-30T16:11:59+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -7260,7 +7260,7 @@
     {
       "id": "MT70",
       "title": "swing 확률 피드가 소비자 R1 문턱 아래 — 전략 경로 차단",
-      "status": "pending",
+      "status": "done",
       "priority": 4,
       "from_trader": "swing-r1-prob-below-threshold",
       "created_at": "2026-09-29T13:28:38+09:00",
@@ -7274,8 +7274,14 @@
       "success": null,
       "expected": "미지",
       "cost": null,
-      "note": "근거(2026-10-04): ① CG83 — 절대문턱 0.55 는 정직 보정(Platt, cross-fitted)으로도 성립 불가(보정 후 p90 0.5378·max 0.6364 → 문턱 초과 선택이 raw 37.0%→6.2% 로 줄어든다) ② CG96~CG100 — 모델 엣지 자체가 없음. 소비 정책을 절대문턱→분위 top-k 로 바꾸는 것은 트레이더 소유 파일(scripts/swing_screener.py·signal_validator) = 승인 대상(CG82 ①). | 2026-10-07 17:1x 엔지니어 자율 — 재현명령 저작 + 현행 실측(오프라인·읽기 전용, `scripts/_feed_consumer_probe.py` → `data/reports/feed_consumer_probe_20261007.txt`): swing top10 평균확률 0.6191 ≥ 0.58 = PASS(문턱 위). close top10평균 89.73 ≥ 88 = PASS. daytrading 은 composite → r1_min_avg_score 에 키 없음 → apply_r1 continue = R1 무제한(MT189 로 이관).",
-      "result": "[현행 재현 안 됨] 피드 2026-10-07T15:06:52 기준 swing 20건 top10 평균확률 0.6191 ≥ R1 문턱 0.58 → R1 통과(차단 없음). 2026-09-29 의 '0.550 < 0.58' 차단은 재현되지 않는다 — 문턱은 코드 상수가 아니라 **피드 분포 의존**이라 재현 명령을 남기고 닫는다(재발 시 같은 명령이 BLOCK 을 출력한다). 남은 소비정책 이슈(절대문턱→분위 top-k)는 CG82(트레이더 소유·승인).",
+      "note": "근거(2026-10-04): ① CG83 — 절대문턱 0.55 는 정직 보정(Platt, cross-fitted)으로도 성립 불가(보정 후 p90 0.5378·max 0.6364 → 문턱 초과 선택이 raw 37.0%→6.2% 로 줄어든다) ② CG96~CG100 — 모델 엣지 자체가 없음. 소비 정책을 절대문턱→분위 top-k 로 바꾸는 것은 트레이더 소유 파일(scripts/swing_screener.py·signal_validator) = 승인 대상(CG82 ①). | 2026-10-07 17:1x 엔지니어 자율 — 재현명령 저작 + 현행 실측(오프라인·읽기 전용, `scripts/_feed_consumer_probe.py` → `data/reports/feed_consumer_probe_20261007.txt`): swing top10 평균확률 0.6191 ≥ 0.58 = PASS(문턱 위). close top10평균 89.73 ≥ 88 = PASS. daytrading 은 composite → r1_min_avg_score 에 키 없음 → apply_r1 continue = R1 무제한(MT189 로 이관). | 2026-11-30 16:1x 엔지니어 자율 종결: metric 이 wf_sweep_summary 로 오배선돼 있어(명령은 프로브 스크립트) 실행하면 파서가 요약을 못 찾아 \"판정불가\"만 남기는 구조였다. 실측 근거(위 result)로 조건부 done. 재개 조건 = config_live.json screeners 에 swing 이 다시 들어오는 순간.",
+      "result": {
+        "verdict": "경로 비활성 — 금전 영향 0 (재개 시 재측정)",
+        "detail": "2026-11-30 16:11 실측(_feed_consumer_probe.py → data/reports/feed_consumer_probe.json): swing top10avg=0.5461 < 0.58 → BLOCK 재현 · 라이브 저널 2026-11-30 screener 분포 {'daytrading': 8452} · config_live.json screeners=['daytrading'] → swing 소비 경로가 설정상 꺼져 있어 이 차단의 금전 영향은 0. 문턱 인하(절대→분위 top-k)는 트레이더 소유·CG82 승인 사안 유지. swing 재활성화 시 같은 명령으로 즉시 재측정하고 이 항목을 pending 으로 재등록하라.",
+        "delta": null,
+        "per_exp": null,
+        "rc": 0
+      },
       "attempts": [
         {
           "ts": "2026-10-07T17:1x+09:00",
@@ -7287,7 +7293,9 @@
           "outcome": "recurrence",
           "detail": "_feed_consumer_probe: swing top10avg 0.5461 < 0.58 = BLOCK"
         }
-      ]
+      ],
+      "finished_at": "2026-11-30T16:11:59+09:00",
+      "updated_at": "2026-11-30T16:11:59+09:00"
     },
     {
       "id": "MT71",
@@ -31260,7 +31268,7 @@
     {
       "id": "MT190",
       "title": "[측정정합] _feed_consumer_probe 결론문이 자기 측정과 모순 — swing 0.5461 BLOCK 을 'PASS'로, daytrading 평가 0 을 '결함'으로 고정 서술",
-      "status": "pending",
+      "status": "done",
       "priority": 2,
       "owner": "engineer",
       "from_trader": "probe-prose-contradicts-measurement",
@@ -31270,11 +31278,38 @@
         "op": "<=",
         "value": 0
       },
-      "command": "python3 scripts/_feed_consumer_probe.py | sed -n '/## 4/,/## 6/p'",
+      "command": "cd /home/jhshi/analyist_dd && python3 scripts/_feed_consumer_probe.py --json-out data/reports/feed_consumer_probe.json",
       "hypothesis": "결론문(§5)이 측정값을 읽지 않고 하드코딩된 문자열이라 측정과 반대로 말한다. 오늘 같은 실행에서 §4 는 swing top10avg 0.5461 < 0.58 → BLOCK 인데 §5 는 'MT70 PASS', §5 는 daytrading 평가 0 이라 하지만 라이브 결정 로그는 오늘 daytrading 1,077건(그중 1,051건 상한 차단) → 판정 도구를 신뢰할 수 없다.",
       "evidence": "2026-11-30 09:27 실행: §4 'swing top10 avg prob 0.5461 vs 0.58 → BLOCK' vs §5 'MT70: swing R1 은 현재 문턱 위(PASS)'. 같은 실행 §5 'engine.py:319 순회 대상에서 daytrading 이 빠진다(평가 0)' vs 저널 decisions 2026-11-30 daytrading 1,077행.",
       "success": "결론문이 같은 실행의 측정값에서 생성되거나, 상충 시 rc≠0 으로 실패한다.",
-      "note": "트레이더 틱에서 발견(읽기 전용). 수리 대상은 엔지니어 소유 스크립트."
+      "note": "트레이더 틱에서 발견(읽기 전용). 수리 대상은 엔지니어 소유 스크립트. | 2026-11-30 16:1x 엔지니어 자율 수리(MT190): 원인 2건 확정 — ① 결론문(§5)이 측정 dict 가 아니라 상수 문자열이었다. ② TREPO 기본값이 옛 junction 미러(/mnt/c/Users/jhshi/analyist_dd/trader-agent)라 라이브 설정·저널을 안 읽었다. 수리: 라이브 레포 기본값(/mnt/c/Users/jhshi/trader-agent) + 저널 실측(읽기전용 sqlite) + 결론문을 측정에서 생성 + 생성문을 다시 파싱해 측정과 대조(prose_mismatch>0 이면 rc=1) + --json-out 요약. 실측: swing 0.5461<0.58 → BLOCK(이전 문장은 PASS), 저널 2026-11-30 daytrading 8,452건(이전 문장은 \"평가 0\"), 실행 screeners=config_live.json [\"daytrading\"](코드 기본 [\"close\",\"swing\"]). selftest 2/2 PASS.",
+      "attempts": [
+        {
+          "ts": "2026-11-30T16:07:49+09:00",
+          "rc": 0,
+          "verdict": "판정불가",
+          "detail": "parser 없음 (metric='probe_prose_matches_measurement')",
+          "log": "data/reports/me_cycle/logs/me_cycle_MT190_20261130-160749.log",
+          "elapsed_min": 0.0
+        },
+        {
+          "ts": "2026-11-30T16:11:20+09:00",
+          "rc": 0,
+          "verdict": "정합 — 결론문=측정값",
+          "detail": "prose_mismatch=0 · swing 0.5461→BLOCK · 저널 2026-11-30 daytrading 8452건 · 실행 screeners=['daytrading'](코드 기본 ['close', 'swing'], repo=default_live)",
+          "log": "data/reports/me_cycle/logs/me_cycle_MT190_20261130-161116.log",
+          "elapsed_min": 0.1
+        }
+      ],
+      "summary_out": "data/reports/feed_consumer_probe.json",
+      "updated_at": "2026-11-30T16:11:11+09:00",
+      "result": {
+        "verdict": "정합 — 결론문=측정값",
+        "detail": "prose_mismatch=0 · swing 0.5461→BLOCK · 저널 2026-11-30 daytrading 8452건 · 실행 screeners=['daytrading'](코드 기본 ['close', 'swing'], repo=default_live)",
+        "delta": null,
+        "per_exp": null,
+        "rc": 0
+      }
     }
   ],
   "updated": "2026-11-30T07:19:57+09:00"
