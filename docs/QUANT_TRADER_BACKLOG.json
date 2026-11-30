@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-30T10:30:29",
+  "updated_at": "2026-11-30T13:35:00",
   "owner": "quant-trader",
   "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
   "rules": [
@@ -503,13 +503,13 @@
       "cost": "저",
       "note": "즉시 조치(2026-11-17 08:32): 발행을 한 번 더 돌려 오늘 피드를 신선화했다. 항구 조치(크론 시각 08:20→08:40 이동 또는 발행 래퍼에 '파이프라인 완료 대기')는 크론 파일 수정이라 승인 항목으로 올린다.",
       "result": {
-        "ts": "2026-11-25T11:25:39+09:00",
+        "ts": "2026-11-30T13:25:13+09:00",
         "value": null,
         "check": null,
         "verdict": "수치 없음",
         "rc": 0,
         "stdout_tail": "",
-        "stderr_tail": "9,294 INFO [daytrading] 20건 | score min=73.6 median=80.3 max=87.9 spread=14.3\n2026-11-25 11:25:39,294 INFO [daytrading] edge_scored=20/20\n2026-11-25 11:25:39,298 INFO 발행 완료: /home/jhshi/analyist_dd/data/feed/screener_latest.json (44045 bytes, generated_at=2026-11-25T11:25:39+09:00) edge_scored=60/60"
+        "stderr_tail": "3,567 INFO [daytrading] 20건 | score min=71.9 median=78.8 max=83.4 spread=11.5\n2026-11-30 13:25:13,567 INFO [daytrading] edge_scored=20/20\n2026-11-30 13:25:13,569 INFO 발행 완료: /home/jhshi/analyist_dd/data/feed/screener_latest.json (45222 bytes, generated_at=2026-11-30T13:25:13+09:00) edge_scored=60/60"
       }
     },
     {
@@ -949,6 +949,26 @@
       "note": "원인 후보: 브리지 타임아웃(T62) 중 예외가 프로세스를 종료 / Windows 쪽 강제 종료 / OOM. 보유 중 재기동이면 청산 감시 공백이 생기므로, 원인 확정 전까지 '보유 0일 때만 안전'으로 본다. 라이브 코드·예약작업 수정은 사람 단계(승인).",
       "check": {
         "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "id": "T67",
+      "kind": "ops",
+      "owner": "trader",
+      "affects_model": false,
+      "priority": 1,
+      "status": "pending",
+      "metric": "config_vs_live_cap_diff",
+      "title": "[실행경로] config_live 상한 6(시장확률 동적 2~6)으로 13:16 변경됐지만 실행 중 루프는 max 3 유지 — 재기동 전까지 변경분 미적용",
+      "hypothesis": "runner 가 config 를 기동 시점에만 읽어(재기동 필요) 설정 변경이 장중에 반영되지 않는다. 그래서 상한을 3→6 으로 올려도 오후 사이클은 3건에서 계속 차단되고, 반대로 하향 변경도 즉시 반영되지 않아 의도와 다른 수량이 나갈 수 있다.",
+      "evidence": "2026-11-30 13:25 실측: config_live.json mtime 13:16:22 · daily_max_trades=6 · r2_max_entries_per_day=6 (커밋 b915c95) vs runner.log 13:2x 사이클 `G skip: daily trade count 3 >= max 3` · `r2: entries today 3 >= max 3` · loop_state daily.entries=3. 루프 pid 9832 는 11:10 기동(이후 재기동 0).",
+      "command": "cd /mnt/c/Users/jhshi/trader-agent && grep -c 'max 3' <(tail -n 400 runner.log) ; python3 -c \"import json;print(json.load(open('config_live.json'))['daily_max_trades'])\"",
+      "success": "설정 변경 후 1사이클 안에 runner 로그의 max 값이 설정과 일치(재기동 없이 반영 또는 재기동 절차 문서화)",
+      "cost": "낮음",
+      "note": "자금 규칙(상한) 변경 자체는 사람 승인 사안 — 이 항목은 '변경이 실행 경로에 반영됐는가'만 측정한다. 수정 방향은 ①사이클마다 config 재로드(위험: 장중 상한 변동) vs ②재기동 필수 명시+기동 시각 기록 중 선택. 트레이더 코드 변경은 페이퍼 선행.",
+      "check": {
+        "op": "==",
         "value": 0
       }
     }
