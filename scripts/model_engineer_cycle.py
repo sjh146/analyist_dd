@@ -7696,9 +7696,20 @@ def judge_capital_topk_sim(item, parsed) -> tuple:
         detail += (f" · 폴드 양(+) {len(pos)}/{len(folds)} (문턱 {need_folds}) "
                    + " ".join(f"{k}:{(v.get('avg_pct') or 0):+.3f}" for k, v in sorted(folds.items())))
         ok = ok and len(pos) >= need_folds
-    min_avg = item.get("min_avg_pct")
-    min_d = item.get("min_delta_pct")
-    cf = item.get("counterfactual_pct")
+    def _reg_float(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+    min_avg = _reg_float(item.get("min_avg_pct"))
+    min_d = _reg_float(item.get("min_delta_pct"))
+    cf = _reg_float(item.get("counterfactual_pct"))
+    if item.get("min_delta_pct") is not None and (min_d is None or cf is None):
+        detail += (" · ⚠ 사전등록 미적용(min_delta_pct="
+                   f"{item.get('min_delta_pct')!r}·counterfactual_pct={item.get('counterfactual_pct')!r})"
+                   " — 숫자 쌍이 아니면 Δ문턱을 판정에 못 쓴다")
+    if item.get("min_avg_pct") is not None and min_avg is None:
+        detail += f" · ⚠ 사전등록 미적용(min_avg_pct={item.get('min_avg_pct')!r} 숫자 아님)"
     if isinstance(min_avg, (int, float)):
         if isinstance(avg, (int, float)) and avg >= float(min_avg):
             detail += f" · 사전등록 절대문턱 충족({avg:+.4f} ≥ {min_avg})"

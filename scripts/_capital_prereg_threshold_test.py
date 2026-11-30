@@ -79,6 +79,20 @@ if os.path.exists(path):
 else:
     chk("5-0 산출물 없음(건너뜀)", True, path)
 
+print("6) 문자열로 등록된 문턱도 숫자로 해석한다")
+v6, d6, _ = m.judge_capital_topk_sim(
+    {"id": "T6", "capital": 247000, "min_avg_pct": "0.3746"}, PARSED)
+chk("6-1 문자열 문턱도 적용(노이즈)", v6 == "노이즈", v6)
+chk("6-2 '미적용' 경고 없음", "사전등록 미적용" not in d6, d6[-60:])
+
+print("7) 조용한 무시 금지 — 숫자가 아니거나 짝이 없으면 경고를 남긴다")
+v7, d7, _ = m.judge_capital_topk_sim(
+    {"id": "T7", "capital": 247000, "min_avg_pct": "abc"}, PARSED)
+chk("7-1 해석 불가 문턱은 판정을 바꾸지 않되 경고", v7 == "신호있음" and "숫자 아님" in d7, d7[-70:])
+v8, d8, _ = m.judge_capital_topk_sim(
+    {"id": "T8", "capital": 247000, "min_delta_pct": 0.10}, PARSED)
+chk("7-2 counterfactual_pct 없으면 경고", "사전등록 미적용" in d8, d8[-90:])
+
 print("-" * 60)
 print(f"{len(fails)} FAIL" if fails else "전부 PASS")
 sys.exit(1 if fails else 0)
