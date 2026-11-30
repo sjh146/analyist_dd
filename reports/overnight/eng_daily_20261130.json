@@ -1,0 +1,104 @@
+{
+ "role": "quant-model-engineer",
+ "cycle": "daily-2026-11-30T22:25",
+ "challenger": {
+  "dir": "app/models/champion_cand",
+  "retrained_at": "2026-11-30T11:45:11",
+  "n_rows": 11580,
+  "n_train": 9264,
+  "n_val": 2316,
+  "up_rate": 0.4133,
+  "n_features": 210,
+  "model_aucs": {
+   "xgboost": 0.4756,
+   "lightgbm": 0.5905,
+   "catboost": 0.5626
+  },
+  "ensemble_auc_single_split": 0.581,
+  "deployed_substance_auc": 0.5203,
+  "robust_oos": {
+   "robust_auc": 0.487,
+   "folds_requested": 5,
+   "folds_evaluated": 3,
+   "fold_aucs": [
+    0.5028,
+    0.4094,
+    0.5487
+   ],
+   "fold_std": 0.058,
+   "pooled": 0.4888,
+   "expectancy_pct": 0.0694,
+   "expectancy_t": 0.34,
+   "n_sessions": 113,
+   "n_trades": 1771,
+   "halves": {
+    "front": 0.2505,
+    "back": -0.1086,
+    "stable": "unstable"
+   }
+  },
+  "live_gate": {
+   "status": "blocked",
+   "candidate_signals": 0,
+   "champion_signals": 1,
+   "candidate_max_prob": 0.5324,
+   "threshold": 0.55
+  },
+  "gate_verdict": "kept_incumbent",
+  "gate_reason": "돈 기준 게이트 거부: 분할표본 불안정(앞 0.2505 / 뒤 -0.1086)",
+  "champion_auc_before": 0.5548,
+  "champion_baseline_source": "robust_auc.json"
+ },
+ "multifold_today": {
+  "note": "오늘 21:0x 틱이 최신 패널에서 5폴드×5시드를 이미 완주 — 금요일 프로토콜 재실행 불필요(직렬화)",
+  "same_run_baseline_LS_quant_q30_h5": {
+   "panel": "panel_prod200_v6o_mho.npz",
+   "mean": 0.547,
+   "std": 0.0097,
+   "source": "cg601_wf_summary.json"
+  },
+  "cg601_regime_block_forced": {
+   "mean": 0.5449,
+   "std": 0.0092,
+   "paired_delta": -0.0021,
+   "win_folds": "1/5",
+   "verdict": "노이즈(국면 블록 축 종결)"
+  },
+  "panel_level_spread": {
+   "panel_150u_v2_o_VS_registered": -0.0216,
+   "panel_prod200_v6o_mho_VS_registered": 0.0064,
+   "registered": 0.5406
+  }
+ },
+ "dq_leak_gate": {
+  "stock_constant_ratio": 0.4242,
+  "warn_threshold": 0.5,
+  "market_level_count": 18,
+  "market_level_warn": 45,
+  "null_ratio_high_count": 1,
+  "coverage_illusion_count": 61,
+  "coverage_illusion_max": 0.994,
+  "asof_violation_rows": 0,
+  "oldest_feature_age_days": 6.71,
+  "verdict": "통과"
+ },
+ "code_change": {
+  "commit": "b8114e9",
+  "what": "judge_capital_topk_sim 이 항목의 사전등록 문턱(min_avg_pct/min_delta_pct)을 판정에 포함",
+  "why": "CG585 사전등록 계좌>=+0.3746%p 인데 기계 판정이 +0.3497 을 '신호있음'으로 기록(원장 2회). 사전등록으로는 Δ+0.0751<+0.10=무효",
+  "backward_compat": "두 필드를 주지 않는 기존 항목은 종전과 동일(테스트 3-x)",
+  "tests": {
+   "_capital_prereg_threshold_test.py": "11/11 PASS",
+   "_money_pair_gate_test.py": "PASS",
+   "_cycle_refusal_test.py": "PASS",
+   "_next_item_eta_test.py": "PASS",
+   "_recover_dup_summary_test.py": "PASS"
+  }
+ },
+ "scoreboard": {
+  "robust": 0.5519,
+  "baseline": 0.5406,
+  "delta": 0.0113,
+  "no_improve_cycles": 23
+ }
+}
