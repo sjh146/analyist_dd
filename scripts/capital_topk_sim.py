@@ -53,8 +53,36 @@ def halves(vals):
             "front_t": f.get("t_stat"), "back_t": b.get("t_stat")}
 
 
-def sim_session(pick, capital, k, fees):
-    """한 세션. pick = enrich 된 행 리스트(점수 내림차순 상위 k)."""
+def index_trend_map(conn,code,ma_days,side,dmax):
+    """as-of 지수 추세 상태: index_daily 의 각 날짜 종가 vs 그 시점 MA(ma_days) → {date: bool}.
+
+    날짜 d 의 값은 d 종가까지 반영하므로 **d 이후 세션**에만 쓸 수 있다(룩어헤드 0).
+    """
+    import pandas as pd
+    q = ("select trade_date, close from index_daily where index_code = %s "
+         "and trade_date <= %s::date order by trade_date")
+    df = pd.read_sql(q, conn, params=[code, dmax])
+    ds = [str(x)[:10] for x in df["trade_date"]]
+    cs = [float(x) for x in df["close"]]
+    out = {}
+    for i in range(ma_days, len(ds)):
+        ma = sum(cs[i - ma_days + 1:i + 1]) / float(ma_days)
+        out[ds[i]] = (cs[i] > ma) if side == "above" else (cs[i] < ma)
+    return out
+
+
+def asof_gate(kv, d):
+    """kv = 정렬된 [(index_date, state)] → d 직전 index_date 의 state(없으면 None)."""
+    import bisect
+    i = bisect.bisect_left(kv, (d,))
+    return kv[i - 1][1] if i > 0 else None
+
+
+def sim_session(pick, capital, k, fees, contrib=None):
+    """한 세션. pick = enrich 된 행 리스트(점수 내림차순 상위 k).
+
+    contrib 를 주면 종목별 순손익을 누적한다(CG599 종목 귀속 — 상위 기여 종목 제외 반증 테스트).
+    """
     fb, fs, tx = fees
     budget = capital / float(k)
     pnl = 0.0
@@ -78,6 +106,11 @@ def sim_session(pick, capital, k, fees):
         pnl += net
         cost_sum += cost
         filled += 1
+        if contrib is not None:
+            c = contrib[r["code"]]
+            c["pnl"] += net
+            c["cost"] += cost
+            c["n"] += 1
     return {
         "ret_pct": pnl / capital * 100.0,
         "filled": filled,
@@ -104,15 +137,26 @@ def main(argv=None) -> int:
     ap.add_argument("--capitals", default="250000,1000000,10000000,100000000")
     ap.add_argument("--backfill", action="store_true",
                     help="1주도 못 사는 종목을 버리고 **순위 차순위**로 k 슬롯을 채운다(자본 인지 재배정)")
-    ap.add_argument("--gate-rule", choices=("none", "trailing_pool"), default="none",
+    ap.add_argument("--gate-rule", choices=("none", "trailing_pool", "index_trend"), default="none",
                     help="trailing_pool: 진입 시점에 알 수 있는 과거 N세션 풀수익>문턱 세션만 채점(CG582). "
+                         "index_trend: 직전 거래일 지수 종가가 MA 위(아래)인 세션만 채점(CG599). "
                          "기본 none = 기존 동작 비트 동일")
+    ap.add_argument("--gate-index", default="KOSPI",
+                    help="index_trend 게이트용 지수 코드(index_daily.index_code) — 기본 KOSPI")
+    ap.add_argument("--gate-index-ma", type=int, default=60,
+                    help="index_trend 게이트 MA 기간(거래일) — 기본 60")
+    ap.add_argument("--gate-index-side", choices=("above", "below"), default="above",
+                    help="above: 지수가 MA 위일 때만 진입, below: 아래일 때만")
     ap.add_argument("--gate-days", type=int, default=5)
     ap.add_argument("--gate-min-pct", type=float, default=0.0)
     ap.add_argument("--by-fold", action="store_true",
                     help="폴드별 계좌 통계를 by_fold 로 함께 낸다(CG586). 기본 OFF = 기존 산출 비트 동일")
     ap.add_argument("--date-from", default=None)
     ap.add_argument("--date-to", default=None)
+    ap.add_argument("--exclude-codes", default=None,
+                    help="제외할 종목코드(쉼표/공백 구분, 또는 코드 목록 파일 경로). 종목 귀속 반증(CG599)")
+    ap.add_argument("--contrib-out", default=None,
+                    help="자본별 종목 순손익 누적을 이 JSON 으로 덤프(CG599). 기본 OFF = 기존 산출 비트 동일")
     ap.add_argument("--json-out", default="data/reports/capital_topk_sim.json")
     a = ap.parse_args(argv)
 
@@ -129,6 +173,8 @@ def main(argv=None) -> int:
     conn = db_connect()
     try:
         series = price_series(conn, codes, dmin, dmax)
+        idx_state = (index_trend_map(conn, a.gate_index, a.gate_index_ma, a.gate_index_side, dmax)
+                     if a.gate_rule == "index_trend" else None)
     finally:
         conn.close()
 
@@ -139,6 +185,20 @@ def main(argv=None) -> int:
     if not rich:
         print("필터 후 행 0 — min-value 를 확인", file=sys.stderr)
         return 2
+    excluded = set()
+    if a.exclude_codes:
+        spec = a.exclude_codes
+        if os.path.exists(spec):
+            with open(spec, encoding="utf-8") as f:
+                excluded = {t.strip() for line in f for t in line.replace(",", " ").split() if t.strip()}
+        else:
+            excluded = {t for t in spec.replace(",", " ").split() if t}
+        before_ex = len(rich)
+        rich = [r for r in rich if r["code"] not in excluded]
+        print(f"종목 제외: {len(excluded)}개 코드 → 행 {before_ex}→{len(rich)}", file=sys.stderr)
+        if not rich:
+            print("제외 후 행 0 — 제외 목록 확인", file=sys.stderr)
+            return 2
 
     by_sess = defaultdict(list)
     for r in rich:
@@ -156,6 +216,16 @@ def main(argv=None) -> int:
         if not sess_keys:
             print("게이트 ON 세션 0 — 문턱/룩백 확인", file=sys.stderr)
             return 2
+    elif a.gate_rule == "index_trend":
+        kv = sorted(idx_state.items())
+        before = len(sess_keys)
+        sess_keys = [kk for kk in sess_keys if asof_gate(kv, kk[1])]
+        gate_info = {"rule": a.gate_rule, "index": a.gate_index, "ma": a.gate_index_ma,
+                     "side": a.gate_index_side, "n_sessions_before_gate": before,
+                     "n_sessions_on": len(sess_keys)}
+        if not sess_keys:
+            print("게이트 ON 세션 0 — MA 기간/지수 코드 확인", file=sys.stderr)
+            return 2
     fees = (a.fee_buy, a.fee_sell, a.tax_sell)
     rt_pct = sum(fees) * 100.0
 
@@ -164,6 +234,7 @@ def main(argv=None) -> int:
                for c in a.capitals.split(",")}
     per_fold = defaultdict(lambda: {"ret": [], "deployed": [], "unaff_fill": [], "dates": []})
     pick_prices, unaff_prices = [], []
+    contribs = {cap: defaultdict(lambda: {"pnl": 0.0, "cost": 0.0, "n": 0}) for cap in per_cap}
     for key in sess_keys:
         rs = sorted(by_sess[key], key=lambda x: -x["score"])
         if not rs:
@@ -185,10 +256,12 @@ def main(argv=None) -> int:
                         skipped += 1
                     if len(pick) >= a.k:
                         break
-                s = sim_session(pick, cap, a.k, fees)
+                s = sim_session(pick, cap, a.k, fees,
+                                contrib=contribs[cap] if a.contrib_out else None)
                 s["unaffordable"] = skipped
             else:
-                s = sim_session(frac_pick, cap, a.k, fees)
+                s = sim_session(frac_pick, cap, a.k, fees,
+                                contrib=contribs[cap] if a.contrib_out else None)
             acc["ret"].append(s["ret_pct"])
             acc["deployed"].append(s["deployed_frac"])
             acc["unaff"].append(s["unaffordable"])
@@ -243,6 +316,33 @@ def main(argv=None) -> int:
     os.makedirs(os.path.dirname(a.json_out) or ".", exist_ok=True)
     with open(a.json_out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
+
+    if a.contrib_out:
+        contrib_dump = {
+            "arm_jsonl": a.arm_jsonl, "arm_tag": a.arm_tag, "k": a.k,
+            "backfill": bool(a.backfill), "gate": gate_info,
+            "by_capital": {},
+        }
+        for cap, cs in sorted(contribs.items()):
+            tot = sum(v["pnl"] for v in cs.values()) or 0.0
+            ranked = sorted(cs.items(), key=lambda kv: -kv[1]["pnl"])
+            contrib_dump["by_capital"][str(int(cap))] = {
+                "total_pnl": round(tot, 1),
+                "n_codes": len(cs),
+                "top": [{"code": c, "pnl": round(v["pnl"], 1),
+                         "share_pct": round(100 * v["pnl"] / tot, 2) if tot else None,
+                         "n": v["n"]} for c, v in ranked[:15]],
+                "bottom": [{"code": c, "pnl": round(v["pnl"], 1),
+                            "share_pct": round(100 * v["pnl"] / tot, 2) if tot else None,
+                            "n": v["n"]} for c, v in ranked[-5:]],
+            }
+        os.makedirs(os.path.dirname(a.contrib_out) or ".", exist_ok=True)
+        with open(a.contrib_out, "w", encoding="utf-8") as f:
+            json.dump(contrib_dump, f, ensure_ascii=False, indent=2)
+        for cap, d in contrib_dump["by_capital"].items():
+            top = d["top"][:5]
+            print(f"  C) 종목귀속 자본 {int(cap):,}: 코드 {d['n_codes']} "
+                  f"상위5 {[(t['code'], t['share_pct']) for t in top]} → {a.contrib_out}")
 
     print(f"arm={a.arm_tag} k={a.k} entry={a.entry} exit={a.exit} 세션={len(frac)} "
           f"({dates[0]}~{dates[-1]}) 왕복비용 {rt_pct:.2f}%p")
