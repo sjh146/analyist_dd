@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-30T20:14:39+09:00",
+  "updated_at": "2026-11-30T21:18:23+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -31416,7 +31416,7 @@
     },
     {
       "id": "CG600",
-      "status": "backlog",
+      "status": "done",
       "priority": 1,
       "kind": "money_protocol",
       "owner": "engineer",
@@ -31430,7 +31430,36 @@
       "success": "사전 등록: 새 표본(11-13 이후 ≥15세션)에서 ① k5·MA60 계좌 > 0 & 두 절반 > 0 ② 폴드 양(+) ≥ 4/5 ③ t ≥ 2 → '게이트 실재'로 리뷰보드에 발행 계약 안건 상정(승격 아님). ② 실패 → 게이트 축 종결(모델·게이트로는 최근 국면을 못 산다)",
       "metric": "capital_topk_sim",
       "summary_out": "/app/reports/overnight/cg599_ma60_k5.json",
-      "est_minutes": 8
+      "est_minutes": 8,
+      "outcome": "k=5 · 자본 247000원 · 게이트 index_trend → 계좌 +0.5479%/세션 (t +3.11) · 슬롯충전 1.000 (문턱 0.5) · 분할 +0.681/+0.415 · n 182 · fractional +0.4824%p (계좌/분수 114%) · 폴드 양(+) 3/5 (문턱 4) 1:+0.537 2:+0.729 3:+0.856 4:-0.468 5:-0.049 → 폴드 양(+) 3/5 < 4 — 구간 특이",
+      "finished_at": "2026-11-30T21:07:59+09:00",
+      "attempts": [
+        {
+          "at": "2026-11-30T21:07:59+09:00",
+          "recovered": true
+        }
+      ]
+    },
+    {
+      "id": "CG601",
+      "kind": "experiment",
+      "owner": "engineer",
+      "priority": 2,
+      "status": "pending",
+      "affects_model": true,
+      "arm": "LS_quant_q30_h5__ff",
+      "metric": "baseline_protocol_gap",
+      "summary_out": "services/xgboost-ml/reports/overnight/cg601_wf_summary.json",
+      "title": "[모델 구조·국면] 배포 챔피언 gain 의 60~78%가 날짜 내 상수 시장레벨 27피처 — IC top30 선별에 '국면 블록'을 강제 포함하면 OOS AUC 가 오르는가",
+      "hypothesis": "측정(2026-11-30 21:2x, panel_prod200_v6o_mho): 배포 챔피언 199피처 중 27개가 날짜 내 상수(시장레벨: futures_premium·basis·basis_change_5d·fx_change_1m·credit_spread·krx_advance_decline_ratio·program_trading_ratio·oil·interest·yield_spread·cycle_*·event_*)이고 LGBM gain 59.8%·CAT 78.3%를 차지한다(죽은 25개는 gain 0.0%). 같은 패널 최근 55일에서 이 27개를 0.0 고정하면 날짜별 AUC 0.5296→0.4840(Δ−0.0456, 0-arm 우세 18/55) — 챔피언 랭킹이 국면 피처에 의존한다. 그러나 연구 루프의 선별은 날짜별 |IC| top30 이라 날짜 내 분산 0 인 시장레벨은 구조적으로 뽑히지 않는다(23사이클 무개선의 구조 후보). 국면 블록을 top30 에 강제 가산한 arm 이 OOS 다중폴드에서 살아남는가?",
+      "command": "docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=4 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mho.npz --folds 5 --seeds 5 --only LS_quant_q30_h5 --force-features 'futures_premium,basis_change_5d,basis,fx_change_1m,credit_spread,krx_advance_decline_ratio,fx_usd_krw,program_trading_ratio,oil_change_3m,derivatives_volume,krx_total_trading_value,yield_spread,fx_change_3m,economic_event_count_7d,cpi_yoy,ppi_yoy,interest_rate,interest_rate_change_1m,interest_rate_change_3m,oil_wti,oil_change_1m,cycle_up,cycle_down,event_market_liquidity_5d,event_macro_5d,event_patent_5d,event_recall_5d,event_regulation_5d,economic_event_impact' --force-paired --out /app/reports/overnight/cg601_wf.jsonl --summary-out /app/reports/overnight/cg601_wf_summary.json\"",
+      "counterfactual": "LS_quant_q30_h5 (같은 런·같은 패널·폴드·시드의 IC-top30 기준선). 스모크 실측(2폴드·1시드, 2026-11-30 21:19): 기준 0.5497±0.0063 vs ff 0.5494±0.0051 — 판정 아님(동작 확인용).",
+      "success": "사전등록(변경 금지): ① 짝 Δ(ff−LS_quant_q30_h5) 폴드평균 ≥+0.02 & 양(+) 폴드 ≥4/5 → 신호(다음은 돈 측정, 승격 아님) ② Δ<+0.02 → 노이즈로 쓰고 '국면 블록' 축 종결 ③ rc≠0·판정불가 → 실행실패(노이즈 아님)",
+      "expected": "연구 루프(시간가변 IC 선별)와 배포 챔피언(시장레벨 gain 지배)의 피처 공간 불일치를 직접 측정한다. 신호면 선별 규칙 후보로 올리고, 노이즈면 '시장레벨 gain 은 챔피언 특이(비이전)'로 기록한다.",
+      "cost": "2 arm × 5폴드 × 5시드(200종목·6.2만행, 스모크 2폴드×1시드 3.5분 실측 → 5×5 약 40분)",
+      "est_minutes": 40,
+      "created_at": "2026-11-30T21:18:23+09:00",
+      "note": "2026-11-30 21:2x 엔지니어 자율(장외 틱 · CG600 게이트 축 종결 후속). 명령은 스모크로 실동작 확인(rc=0, 두 arm 산출). 강제 목록에서 죽은 25개(sentiment_*·value_ncav·short_* 등, gain 0.0)는 제외했다 — 노이즈만 늘린다. 시장레벨 피처는 as-of(같은 날 종가까지) 값만 쓰며 라벨은 h5 상대분위(현행 프로토콜 동일)."
     }
   ],
   "updated": "2026-11-30T07:19:57+09:00"
