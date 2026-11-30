@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-01T04:14:47+09:00",
+ "updated_at": "2026-12-01T06:12:56+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -77,7 +77,7 @@
    "expected": "수집기 페이지네이션/엔드포인트 복구. 데이터 축 실험 전에 선행 수리 필요.",
    "created_at": "2026-11-29T00:12:05+09:00",
    "status": "needs_setup",
-   "note": "2026-11-29 00:2x 엔지니어 자율(틱 신선도 경보 ×0.055 실측 확인). 소유는 리서처(수집기) — 엔지니어는 수정하지 않는다. 이 붕괴 상태로 공매도 피처를 쓰는 실험은 '부분 커버리지를 완전일로 오독'한다.",
+   "note": "2026-11-29 00:2x 엔지니어 자율(틱 신선도 경보 ×0.055 실측 확인). 소유는 리서처(수집기) — 엔지니어는 수정하지 않는다. 이 붕괴 상태로 공매도 피처를 쓰는 실험은 '부분 커버리지를 완전일로 오독'한다. | 2026-12-01T05:21 엔지니어 진단: KRX-02 와 동일 원인(일일 잡 --limit 200 유니버스). '×0.055 붕괴'는 수집 실패가 아니라 범위 변경 — 신선도 경보 문구를 '범위 축소(패널 커버 16/200)'로 바꿔야 오탐을 막는다.",
    "reported": false
   },
   {
@@ -26451,7 +26451,7 @@
    "metric": null,
    "arm": null,
    "baseline": null,
-   "note": "2026-11-24 22:3x 엔지니어 자율 발견(틱 신선도 요약의 '수집량 붕괴' 경고를 DB 로 확증). 수집기·원천 API 는 리서처 소유 → 엔지니어는 실측 증거만 남긴다. ⚠ 이 항목은 arm 실험이 아니므로 AUC 판정 대상이 아니다(구동기 자동 실행 대상도 아님 — needs_setup). 같은 계열 선례: KRX-01(krx_trading 정지). | 2026-11-27 01:2x 엔지니어 실측(CG516): short_ratio 의 h5 횡단면 IC 평균 -0.0217(t -1.63, 100날짜) = 노이즈 → 이 붕괴는 모델 AUC 레버가 아니다. 백필은 데이터 정합성 목적(우선순위 하향 근거). | 2026-11-28 18:3x 엔지니어 진단(읽기전용, 수정 없음): 일일 201행의 정체는 /home/jhshi/cron/kis_short_program.sh → scripts/kis_short_selling_backfill.py 의 KIS_SHORT_LIMIT 기본값 200 이다(유니버스 = market_data 95일 평균거래대금 상위 200, universe() L161-193). 실측: 11-18 이후 커버 종목 204개 vs panel_prod200_v6o 200종목 중 커버 16개 = **8.0%** → 나머지 184종목은 공매도 피처가 0 으로 대체된다. 단 현 패널은 2026-11-17 에서 끝나므로 **지금 패널은 무손상**이고, 손상 대상은 11-18 이후 날짜를 포함하는 새 패널(panel_prod200_v7, CG464 12-14)과 CG443 전방창(11-18+)이다. 수리 방향: KIS_SHORT_LIMIT 을 유니버스 전체(약 2,700)로 올리고 러너 유니버스를 '거래대금 상위 + 패널 200 합집합'으로(CG451 과 동일 형태). 실측 호출속도 2.3초/종목 → 200종목 7.5분, 2,700종목 약 100분(19:30 시작 시 21:10 종료). 소유: 크론 파일 + 리서처 러너이므로 엔지니어가 직접 고치지 않는다(승인 항목으로 보고).",
+   "note": "2026-11-24 22:3x 엔지니어 자율 발견(틱 신선도 요약의 '수집량 붕괴' 경고를 DB 로 확증). 수집기·원천 API 는 리서처 소유 → 엔지니어는 실측 증거만 남긴다. ⚠ 이 항목은 arm 실험이 아니므로 AUC 판정 대상이 아니다(구동기 자동 실행 대상도 아님 — needs_setup). 같은 계열 선례: KRX-01(krx_trading 정지). | 2026-11-27 01:2x 엔지니어 실측(CG516): short_ratio 의 h5 횡단면 IC 평균 -0.0217(t -1.63, 100날짜) = 노이즈 → 이 붕괴는 모델 AUC 레버가 아니다. 백필은 데이터 정합성 목적(우선순위 하향 근거). | 2026-11-28 18:3x 엔지니어 진단(읽기전용, 수정 없음): 일일 201행의 정체는 /home/jhshi/cron/kis_short_program.sh → scripts/kis_short_selling_backfill.py 의 KIS_SHORT_LIMIT 기본값 200 이다(유니버스 = market_data 95일 평균거래대금 상위 200, universe() L161-193). 실측: 11-18 이후 커버 종목 204개 vs panel_prod200_v6o 200종목 중 커버 16개 = **8.0%** → 나머지 184종목은 공매도 피처가 0 으로 대체된다. 단 현 패널은 2026-11-17 에서 끝나므로 **지금 패널은 무손상**이고, 손상 대상은 11-18 이후 날짜를 포함하는 새 패널(panel_prod200_v7, CG464 12-14)과 CG443 전방창(11-18+)이다. 수리 방향: KIS_SHORT_LIMIT 을 유니버스 전체(약 2,700)로 올리고 러너 유니버스를 '거래대금 상위 + 패널 200 합집합'으로(CG451 과 동일 형태). 실측 호출속도 2.3초/종목 → 200종목 7.5분, 2,700종목 약 100분(19:30 시작 시 21:10 종료). 소유: 크론 파일 + 리서처 러너이므로 엔지니어가 직접 고치지 않는다(승인 항목으로 보고). | 2026-12-01T05:21 엔지니어 진단(읽기 전용, 자율): 원인 확정 — 고장이 아니라 **일일 잡의 유니버스 축소**. 11-19 1회성 백필은 1,331종목/133,100행을 채웠고(그래서 11-17까지 2,601행/일), 11-18 이후 호스트 크론 `reports/cron_kis_short_program.log` 의 일일 실행은 '진행 200종목 / 15,560행' = 유동성 상위 200종목만 적재한다. 패널(panel_prod200 200종목) 커버 실측: 11-17 199/200 → 11-27 **16/200**. 즉 패널 종목 184개가 11-18 이후 공매도 피처(short_selling_ratio·short_volume/total_volume) 결측이다. 영향: CG464(12-14) v7 패널 빌드가 최근 ~19세션을 결측으로 굳힌다. 수정안(수집기 소유): `scripts/kis_short_selling_backfill.py` 에 `--codes-file` 추가 후 패널 코드목록(200)을 매일 넘긴다(200콜×3s≈10분).",
    "created_at": "2026-11-24T22:35:00+09:00",
    "updated_at": "2026-11-26T00:14:05+09:00",
    "setup_needed": "수집기(krx-collector) 소유 권한 필요 — 2026-11-18 이후 일별 2,601→~200행 급락 원인 규명 + 백필.",
@@ -31871,7 +31871,7 @@
   {
    "id": "CG614",
    "title": "[모델 목표·가산성] 횡단면 rank 변환 × 하방분위(α0.2) 회귀 — 조정 축 두 (+)방향이 가산되는가 (CG611 예측 재사용)",
-   "status": "pending",
+   "status": "done",
    "priority": 2,
    "kind": "experiment",
    "owner": "engineer",
@@ -31888,8 +31888,145 @@
    "cost": "3 arm × 5폴드 × 5시드 ≈ 15~25분(CG611 3 arm 12분 실측) · 학습 외 비용 없음",
    "est_minutes": 30,
    "created_at": "2026-12-01T04:14:47+09:00",
-   "note": "2026-12-01 04:1x 엔지니어 자율 신설(장외 틱 · 실행가능 pending 0건 · 규칙 4). 코드 변경: scripts/wf_label_sweep.py CONFIGS 에 CG614_rank_q20_h5 추가(transform·learner=xgbreg·objective=reg:quantileerror 동시 사용 경로 L2599~2608/L2841~2849), 경로검증 smoke rc=0. ⚠ 패널이 panel_prod200_v6o_mho 라 스코어보드 등록 기준선(panel_420_asofpatch)과 대조 불가 — 북극성 카운터에 산입되지 않는다(CG519 승인 전). 지표 단일 진실원은 config/objective.json."
+   "note": "2026-12-01 04:1x 엔지니어 자율 신설(장외 틱 · 실행가능 pending 0건 · 규칙 4). 코드 변경: scripts/wf_label_sweep.py CONFIGS 에 CG614_rank_q20_h5 추가(transform·learner=xgbreg·objective=reg:quantileerror 동시 사용 경로 L2599~2608/L2841~2849), 경로검증 smoke rc=0. ⚠ 패널이 panel_prod200_v6o_mho 라 스코어보드 등록 기준선(panel_420_asofpatch)과 대조 불가 — 북극성 카운터에 산입되지 않는다(CG519 승인 전). 지표 단일 진실원은 config/objective.json. | 2026-12-01T05:11 판정 확정(엔지니어 자율): 짝Δ +0.0178 < 사전문턱 +0.02 → prereg ② 대로 '조정 축 가산성' 종결. 다만 이 런은 panel_prod200_v6o_mho 라 등록 기준 패널(panel_420_asofpatch) 대조 불가 → 같은 2×2 를 등록 패널에서 재측정하는 CG615 로 넘긴다. | 2026-12-01 06:3x CG616(돈 종결) 반영: 같은 덤프 체결가능 순기대에서 CG614 는 TR_rank_h5 대비 k5 Δ-0.325(t -0.48) · k10 Δ-0.382(t -1.67) · 겹침보정 k3 Δ-0.731(t -1.87) → AUC 노이즈에 이어 돈도 열위.",
+   "attempts": [
+    {
+     "ts": "2026-12-01T04:21:58+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "같은 런 기준선 TR_rank_h5 0.5517±0.0071 | LS_quant_q30_h5 0.5470±0.0097(폴드 0.5340~0.5635 · 승률 1.00) · 짝Δ vs TR_rank_h5 -0.0047(양(+) 1/5 [-0.0065, -0.0039, -0.0014, -0.0151, +0.0032]) ; CG614_rank_q20_h5 0.5694±0.0256(폴드 0.5385~0.6071 · 승률 1.00) · 짝Δ vs TR_rank_h5 +0.0178(양(+) 3/5 [+0.0419, -0.0101, -0.0077, +0.0491, +0.0156]) → 최고 후보 CG614_rank_q20_h5 짝Δ +0.0178",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG614_20261201-041453.log",
+     "elapsed_min": 7.1
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "같은 런 기준선 TR_rank_h5 0.5517±0.0071 | LS_quant_q30_h5 0.5470±0.0097(폴드 0.5340~0.5635 · 승률 1.00) · 짝Δ vs TR_rank_h5 -0.0047(양(+) 1/5 [-0.0065, -0.0039, -0.0014, -0.0151, +0.0032]) ; CG614_rank_q20_h5 0.5694±0.0256(폴드 0.5385~0.6071 · 승률 1.00) · 짝Δ vs TR_rank_h5 +0.0178(양(+) 3/5 [+0.0419, -0.0101, -0.0077, +0.0491, +0.0156]) → 최고 후보 CG614_rank_q20_h5 짝Δ +0.0178",
+    "delta": 0.0178,
+    "per_exp": null,
+    "rc": 0
+   },
+   "axis_closed_at": "2026-12-01T05:11:27+09:00"
+  },
+  {
+   "id": "CG615",
+   "title": "[모델 목표·가산성 2] rank×q20 결합을 등록 기준 패널(panel_420_asofpatch)에서 2×2 로 재측정 — 유니버스를 바꿔도 부호가 유지되는가",
+   "status": "done",
+   "priority": 2,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": false,
+   "metric": "baseline_protocol_gap",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg615_wf_summary.json",
+   "arm": "CG614_rank_q20_h5",
+   "baseline_arm": "TR_rank_h5",
+   "counterfactual": "TR_rank_h5 (같은 런 2×2 의 {평균라벨,raw} 셀) + LS_quant_q30_h5(등록 기준선) + CG611_q20_h5({q20,raw}) — 네 arm 이 같은 폴드·같은 시드",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=4 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_420_asofpatch.npz --days 420 --folds 5 --seeds 5 --limit 50 --only LS_quant_q30_h5,TR_rank_h5,CG611_q20_h5,CG614_rank_q20_h5 --dump-preds /app/reports/overnight/cg615_preds.jsonl --out /app/reports/overnight/cg615_wf.jsonl --summary-out /app/reports/overnight/cg615_wf_summary.json'",
+   "hypothesis": "CG614 는 prod200 패널에서 rank×q20 짝Δ +0.0178(3/5 폴드 양(+), 폴드 std 0.0256)으로 문턱 +0.02 에 근접했다. 스킬 규칙은 '조정 축 신호는 유니버스에서 부호가 뒤집힌다'이므로, 등록 기준 패널(panel_420_asofpatch, 스코어보드 0.5406 의 그 패널)에서 같은 2×2({평균라벨,q20}×{raw,rank})를 돌려 ① 결합 효과가 재현되는지 ② q20 단독 효과가 있는지 분해한다. prod200 결과는 스코어보드 대조 불가(패널 상이)라 북극성 카운터에 산입되지 않았다 — 이 런은 그 구멍을 메운다.",
+   "success": "사전 등록(변경 금지): ① 1차 = 짝Δ(CG614_rank_q20_h5 − TR_rank_h5) 폴드평균 ≥ +0.02 & 양(+) 폴드 ≥ 4/5 ② 2차 = 짝Δ(CG611_q20_h5 − LS_quant_q30_h5) ≥ +0.02 & ≥ 4/5 ③ ①·② 모두 성립 → '가산성 신호'(다음은 같은 덤프의 체결가능 순기대, 승격 아님) / ②만 성립 → 'q20 단독 축'으로 목표 축 재개 / ①만 성립 → rank 위에서만 유효한 상호작용으로 기록 / 둘 다 미달 → 조정 축을 두 패널 모두에서 영구 종결하고 ②(사용자 승인) 새 레버 요청만 남긴다 ④ rc≠0·판정불가 → 실행실패(노이즈 아님)",
+   "expected": "prod200 의 +0.0178 은 폴드 std 0.0256 대비 작다. 49종목 등록 패널에서도 0~+0.02 구간에 머물 가능성이 크고, 그 경우 조정 축은 완전히 닫힌다(데이터 축 대기: 12-08 분봉 20일·12-14 패널 v7).",
+   "cost": "4 arm × 5폴드 × 5시드 · 13.6k행(prod200 의 1/4) ≈ 5~15분 · 학습 외 비용 없음",
+   "est_minutes": 15,
+   "created_at": "2026-12-01T05:11:27+09:00",
+   "note": "2026-12-01T05:11 엔지니어 자율 신설(장외 틱 · 실행가능 pending 0건 · 규칙 4). 근거: CG614 실측 짝Δ +0.0178(3/5, std 0.0256) 는 문턱 미달이지만 등록 패널에서는 측정된 적이 없다 — '유니버스를 바꾼 같은 런' 없이 축을 닫으면 23사이클 무개선의 원인을 패널 특이성과 구분할 수 없다. 코드 변경 0(네 arm 모두 기존 CONFIGS 등록분) — 실행만 한다. | 2026-12-01T05:21 실행·판정(엔지니어 자율, 8.3분): prereg ①② 둘 다 미달 → ④③ 경로 = '조정 축 두 패널 종결'. 실측 panel_420_asofpatch(49종목·281일·5폴드×5시드): LS_quant 0.5414±0.0308(등록 기준선 0.5406 재현) · TR_rank 0.5495±0.0314 · CG611_q20 0.5585±0.0772 · CG614_rank_q20 0.5636±0.0786. 짝Δ: CG614−TR_rank +0.0141(3/5, t 0.60) · CG611−LS_quant +0.0171(4/5, t 0.74) · CG614−LS_quant +0.0222(4/5) 이지만 폴드4 한 개가 +0.1143 을 만들고 폴드2 는 −0.0474 — 폴드 std 0.0786 은 사전 가정(±0.03)의 2.6배라 점추정 +0.0222 를 신호로 쓸 수 없다. prod200(+0.0178)과 등록패널(+0.0141, 자기 대조군 기준) 모두 문턱 미달 → 조정 축(피처변환·HP·라벨·목표·가산성) 종결 확정. | 2026-12-01 06:3x CG616(돈 종결) 반영: 짝Δ +0.0141 은 사전문턱 +0.02 미달(폴드 std 0.0786)이고 같은 덤프의 체결가능 순기대도 대조군 대비 음수 → 조정 축 영구 종결 근거 확보.",
+   "attempts": [
+    {
+     "ts": "2026-12-01T05:19:51+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "같은 런 기준선 TR_rank_h5 0.5495±0.0314 | LS_quant_q30_h5 0.5414±0.0308(폴드 0.5103~0.5926 · 승률 1.00) · 짝Δ vs TR_rank_h5 -0.0081(양(+) 2/5 [+0.0036, -0.0169, +0.0054, -0.0152, -0.0176]) ; CG611_q20_h5 0.5585±0.0772(폴드 0.4596~0.6940 · 승률 0.80) · 짝Δ vs TR_rank_h5 +0.0090(양(+) 3/5 [+0.0320, -0.0774, +0.0123, +0.0862, -0.0083]) ; CG614_rank_q20_h5 0.5636±0.0786(폴드 0.4726~0.7069 · 승률 0.80) · 짝Δ vs TR_rank_h5 +0.0141(양(+) 3/5 [+0.0176, -0.0644, +0.0182, +0.0991, -0.0002]) → 최고 후보 CG614_rank_q20_h5 짝Δ +0.0141",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG615_20261201-051131.log",
+     "elapsed_min": 8.3
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "같은 런 기준선 TR_rank_h5 0.5495±0.0314 | LS_quant_q30_h5 0.5414±0.0308(폴드 0.5103~0.5926 · 승률 1.00) · 짝Δ vs TR_rank_h5 -0.0081(양(+) 2/5 [+0.0036, -0.0169, +0.0054, -0.0152, -0.0176]) ; CG611_q20_h5 0.5585±0.0772(폴드 0.4596~0.6940 · 승률 0.80) · 짝Δ vs TR_rank_h5 +0.0090(양(+) 3/5 [+0.0320, -0.0774, +0.0123, +0.0862, -0.0083]) ; CG614_rank_q20_h5 0.5636±0.0786(폴드 0.4726~0.7069 · 승률 0.80) · 짝Δ vs TR_rank_h5 +0.0141(양(+) 3/5 [+0.0176, -0.0644, +0.0182, +0.0991, -0.0002]) → 최고 후보 CG614_rank_q20_h5 짝Δ +0.0141",
+    "delta": 0.0141,
+    "per_exp": null,
+    "rc": 0
+   },
+   "axis_closed_at": "2026-12-01T05:21:41+09:00"
+  },
+  {
+   "id": "CG616",
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": false,
+   "priority": 2,
+   "status": "done",
+   "metric": "money_expectancy",
+   "title": "[모델 목표·돈 종결] rank×q20 결합이 '돈'에서도 대조군을 이기는가 — CG615 같은 덤프로 체결가능 순기대(k3/5/10 · h5 · 비중첩 + 겹침보정)",
+   "hypothesis": "CG614/CG615 의 AUC 짝Δ(+0.0178 / +0.0141)는 사전문턱 +0.02 미달(노이즈)이다. AUC 가 노이즈여도 돈이 다를 수 있으므로, 축을 닫으려면 같은 덤프에서 체결가능 순기대가 대조군(TR_rank_h5)과 등록 기준선(LS_quant_q30_h5)을 이기는지 봐야 한다.",
+   "counterfactual": "TR_rank_h5(같은 런·같은 폴드의 raw 피처 셀) + LS_quant_q30_h5(등록 기준선 arm) + 널 기준선=세션 풀평균(무작위 k 기대)",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && export PYTHONPATH=/app && python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg615_preds.jsonl --arm-tag CG614_rank_q20_h5 --control-jsonl /app/reports/overnight/cg615_preds.jsonl --control-tag TR_rank_h5 --k 3,5,10 --horizon 5 --stride 5 --exit close_h --entry close --min-value 1e9 --json-out /app/reports/overnight/cg616_money_vs_rank.json'",
+   "evidence": "실측 2026-12-01 06:1x~06:3x (container UTC-9h). 덤프 = panel_420_asofpatch 30종목/세션 · 230세션(2025-10-13~2026-09-16) · 4 arm × 6,804행 · 수수료 왕복 0.21%p · 상한가/당일+25%/거래대금 10억 필터 ON. ① 비중첩(stride 5, n=50): k3 CG614 1.699% vs TR_rank 1.852% → Δ-0.152(t -0.18) · k5 0.547 vs 0.872 → Δ-0.325(t -0.48) · k10 -0.053 vs 0.330 → Δ-0.382(t -1.67). ② 겹침보정(stride 1, n=230, block=5): k3 1.298 vs 2.029 → Δ-0.731(t -1.87 · 이동블록 t -1.23 · 폴드양 2/5) · k5 0.582 vs 1.104 → Δ-0.522(t -1.79 · block t -1.23). ③ 등록 기준선 대조(LS_quant_q30_h5, 비중첩 n=50): k3 Δ+0.991(t 1.14 · block 1.27) · k5 Δ-0.078 · k10 Δ-0.089 → k3 의 부호가 대조군 선택으로 뒤집힌다(TR_rank 대비 -0.731, LS_quant 대비 +0.991) = 대조군 아티팩트. ④ 널 기준선(풀평균) +0.194%p/5세션(n=230, t 0.39, 앞뒤 unstable) · 후보풀 중앙값 10종목(min-value 1e9).",
+   "success": "사전 등록(변경 금지): ① k5 또는 k10 에서 짝Δ(CG614 − TR_rank) ≥ +0.1%p & 짝 t ≥ 2 & 폴드 양 ≥ 3/5 ② 같은 방향이 등록 기준선 대조에서도 유지 ③ 앞/뒤 절반 both > 0 → ①~③ 전부면 'AUC 노이즈인데 돈은 있다'로 기록하고 배포경로 검토로 넘긴다. 하나라도 미달 → 조정 축(rank×q20)을 AUC·돈 양쪽에서 영구 종결.",
+   "result": {
+    "verdict": "노이즈 — 조정 축(rank×q20)을 AUC·돈 양쪽에서 종결",
+    "detail": "비중첩 k5 Δ-0.325(t -0.48) · k10 Δ-0.382(t -1.67) 로 사전문턱 ①(Δ≥+0.1 & t≥2) 미달. k3 만 Δ-0.152(대 TR_rank)·+0.991(대 LS_quant)로 대조군에 따라 부호가 뒤집혀 ②도 불성립. 겹침보정 전 표본(n=230)에서도 k3 Δ-0.731(t -1.87) = CG614 가 오히려 뒤진다. AUC 짝Δ(CG614 +0.0178 → CG615 +0.0141, 폴드 std 0.0071→0.0786) 와 같은 결론: 신호 없음.",
+    "k3_nonoverlap": {
+     "arm": 1.699,
+     "ctl_TR_rank": 1.852,
+     "delta": -0.152,
+     "t": -0.18,
+     "n": 50
+    },
+    "k5_nonoverlap": {
+     "arm": 0.547,
+     "ctl_TR_rank": 0.872,
+     "delta": -0.325,
+     "t": -0.48,
+     "n": 50
+    },
+    "k10_nonoverlap": {
+     "arm": -0.053,
+     "ctl_TR_rank": 0.33,
+     "delta": -0.382,
+     "t": -1.67,
+     "n": 50
+    },
+    "k3_overlap": {
+     "arm": 1.298,
+     "ctl_TR_rank": 2.029,
+     "delta": -0.731,
+     "t": -1.87,
+     "block_t": -1.23,
+     "folds_pos": "2/5",
+     "n": 230
+    },
+    "vs_registered_baseline": {
+     "k3": {
+      "delta": 0.991,
+      "t": 1.14
+     },
+     "k5": {
+      "delta": -0.078,
+      "t": -0.12
+     },
+     "k10": {
+      "delta": -0.089,
+      "t": -0.31
+     }
+    },
+    "null_pool": {
+     "mean_pct": 0.194,
+     "t": 0.39,
+     "n": 230,
+     "halves": "unstable",
+     "pool_median": 10
+    },
+    "universe_note": "49종목(asofpatch) 대형주 패널 · min-value 1e9 필터로 세션당 후보 중앙값 10종목 → k10 은 포화. 유니버스를 바꾼 재측정 아님(같은 런·같은 패널).",
+    "artifacts": [
+     "/app/reports/overnight/cg616_money_vs_rank.json",
+     "/app/reports/overnight/cg616_money_vs_base.json",
+     "/app/reports/overnight/cg616_money_overlap.json"
+    ]
+   },
+   "est_minutes": 12,
+   "created": "2026-12-01T06:35:00+09:00",
+   "reported": true
   }
  ],
- "updated": "2026-12-01T01:05:00+09:00"
+ "updated": "2026-12-01T05:21:41+09:00"
 }
