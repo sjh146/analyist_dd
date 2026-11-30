@@ -159,6 +159,19 @@ description: "Use when wiring KIS/KRX/Naver market-data APIs."
   ③ 이벤트 기대(전시회·신제품) 로 나누고, 각각에 매체·핵심 문장 인용을 붙인다. 마지막에 "우리 후보/규칙에 걸렸는지"(피드 종목 대조,
   상한가·급등 필터 여부)를 한 줄로 붙이면 보고가 행동으로 이어진다.
 
+### 3e. 미장 야간 지표 — FRED 무료 시리즈와 한국일 정렬
+
+한국장 방향·개장 갭을 설명하는 가장 강한 특징은 **직전 미국 세션**이다. 유료 벤더 없이 FRED CSV로 수년치를 받는다.
+
+- `https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM`(나스닥 종합), `id=VIXCLS`(VIX). **키 불필요**, 전체 이력.
+- 셸에 HTTP(S)_PROXY가 걸린 환경에서는 in-process `urllib` 이 프록시로 나가 타임아웃난다 → **`curl --noproxy '*'` 로
+  파일 캐시(`data/cache/fred_<SERIES>.csv`)에 내려받고 스크립트는 캐시를 읽는다.** 받은 파일이 비었으면 캐시를 교체하지 않는다.
+- 정렬: `merge_asof(left_on=한국일, right_on=미국일, direction="backward", allow_exact_matches=False)` → T 직전 미국 세션.
+  시리즈별 `dropna()` 후 `pct_change(fill_method=None)` — 기본값은 휴장일 NaN을 다음 세션까지 끌고 가 최신 세션을 지운다.
+- 산출물에 `asof`(한국일)·`us_date`·`us_ret` 을 남겨 어느 세션을 썼는지 검증 가능하게 한다. 미국 휴장·반휴장 주간에
+  최신 세션이 며칠 전이면 그 사실을 그대로 보고한다(값을 추정해 채우지 않는다).
+- SOX(필라델피아 반도체)는 FRED에 없다 — 있으면 보조 지표일 뿐이므로 없으면 NASDAQ으로 대체하고 대체했음을 명시한다.
+
 - 상세: `references/krx-openapi.md` — 4. KRX OpenAPI (진단 — 레포에 따라 미사용일 수 있음)
 
 - **공매도 "잔고"와 기관 보유비율은 국내 오픈API에 없다** — KIS 는 공매도 *체결* TR(`FHPST04830000`)만,

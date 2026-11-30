@@ -382,6 +382,16 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   high-ATR names at the flat 0.8 % trail). Grep for every reader of the knob before declaring the change done,
   call the same helper from both, and prove it from the exit reason line of a position closed by the *slower*
   path — not from the file you edited or from the fast path's log.
+- **An execution change (order type, price source) has to reach every order-placement site, and the journal says
+  which one you missed.** Measured: a new limit-exit helper was wired into the periodic monitor while the tick
+  watcher still built `order_type="market"` and called `execute()` directly — so the fastest and most frequent
+  exit kept filling 0.2–0.6 % below its trigger (a 0.75 % stop realised −0.96 % and −1.33 %) while the report said
+  the change was live. The tell is in the row itself: `algo_json.exit_order` and `algo_json.reference_price` are
+  null on exits that bypassed the helper. Grep every `order_type=` / `execute(` call site before calling it done,
+  route all of them through one method, and prove it from the next exit's own journal fields. A tick stop takes a
+  shorter bound than a monitor exit (≈5 s vs 20 s) because it is a risk exit, and bid1 is not chosen for a better
+  price (a market sell crosses to the same bid) but so the bid cannot drift in the seconds between decision and
+  fill — at 1–2 shares the bid size is never the binding constraint.
 - **An entry filter needs both bounds; the chase cap does not stop a falling knife.** A book whose only same-day bound
   is an upper one (`max_entry_day_change_pct` = +15%) still buys names already down 8–9% on the day — measured: an
   entry filled mid-crash several percent below the previous close and stopped out below that. Add a floor
@@ -405,6 +415,37 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   own log. While verifying, read the status header's `screeners` value too: a default-looking list means the
   status call ran without `--config` and did not load the live settings. Finish by grepping the repo for the
   old absolute path and fixing the diagnostic scripts that hardcode it.
+- **시장확률·갭 같은 '상위 레짐 신호'는 게이트가 아니라 사이징·진입시각에 배선한다.** 확률을 0.5로 잘라 진입을 막으면
+  측정된 이득이 사라지고(같은 모델에서 게이트 0.50은 보유보다 나빴다), 사이징 배율(예: p<0.45 ×0.5, p<0.55 ×0.75, 그 외 1.0)로
+  쓰면 단조 개선이다. 배율은 **기존 사이즈 스케일러(하락장 축소) 뒤에** 적용하고 최소 1주를 보장하며, 피드에 확률이
+  없으면 1.0(fail-open)으로 기존 동작을 그대로 둔다. 갭 지연은 `예상갭 ≤ 임계 && 현재시각 < 컷오프`일 때만 진입을 막고,
+  막힌 이유를 스크리너별 창 차단 사유와 같은 자리에 남긴다(조용히 0건이 되면 "후보 없음"과 구분되지 않는다).
+  둘 다 설정 플래그로 끌 수 있게 하고, 단위테스트는 경계값(0.44/0.50/0.70)과 컷오프 전후(09:15 vs 09:31)를 고정한다 —
+  확률·갭이 없는 피드에서도 1.0·통과가 유지되는 케이스를 반드시 포함한다.
+  **확률은 사이즈만이 아니라 그날의 진입 건수도 움직일 수 있다(예: p 0.45 미만 2건 → 0.65 이상 6건, 0.05 당 1건).**
+  그러면 두 곳을 같이 고쳐야 한다: 엔진의 일일 상한 게이트와 러너의 R2 상한. **같은 순수 함수 하나**로 계산해 양쪽이
+  그 함수를 호출하게 하고(두 곳에 식을 복사하면 반드시 어긋난다), 설정값은 그 함수의 **상한(ceiling)** 으로만 쓴다.
+  폴백은 두 경우를 분리한다: **피드에 확률 블록 자체가 없으면 설정값**(구 피드·백테스트·단위테스트가 2건으로 뭉개지지 않게),
+  **블록은 있는데 값이 없거나 기준일이 낡았으면 하한(가장 보수적인 값)으로 fail-closed** — 데이터가 죽은 상태에서
+  상한을 열어두는 것이 더 위험하다. 블록 부재까지 하한으로 묶으면 기존 스위트가 한꺼번에 red 가 되고(진입 예산·국면
+  테스트), 그 red 를 "테스트를 고칠 신호"로 오독하면 과거 실험 전체의 상한이 조용히 바뀐다. 로그에 그날의 유효 상한과 그 근거(p)를 한 줄 남기고, 경계값 표(p=0.30/0.45/0.50/0.60/0.65/0.90)와
+  "확률 없음 → 설정값" 케이스를 테스트로 고정한다. 확률이 낮아진 날 건수를 2로 조이면서 사이즈까지 곱하면 노출이
+  4분의 1이 되므로, 상한과 배율은 각각 따로 보고하고 승인 범위를 벗어나지 않는지 확인한다.
+
+- **새 규칙이 오늘 아무것도 바꾸지 못하는 상황이면 재기동을 마감 후로 미뤄라 — 보유 중 재기동은 감시 공백이다.**
+  일일 한도를 이미 소진했거나 진입창이 닫힌 뒤라면 새 사이징·필터·상한은 오늘 쓰이지 않으므로, 재기동의 유일한 효과는
+  보유 포지션의 틱 감시가 20~30초 끊기는 것이다. 커밋·테스트는 지금 끝내고, 재기동은 장 마감 후로 미루되
+  **미뤘다는 사실과 그 이유(보유 종목·소진된 한도)를 보고에 적는다** — 적지 않으면 "적용했다"는 말이 다음 세션에 잘못 전달된다.
+- **A per-cycle decision log is a disk leak, not observability.** Recording every candidate on every cycle (the natural
+  way to explain a blocked entry) grows the bookkeeping DB by hundreds of MB a month while carrying almost no
+  information — the same candidate, same reason, every 10 s (measured: ~8.4k rows/day, DB 45 MB, 22.9k rows older than
+  a week). Log **only changes**: key the decision by `(screener, code)` in memory, write when the block reason differs
+  from the last one for that key, and always write a row when a plan is actually produced (the audit trail is the
+  plan, not the re-block). Prune by age as a scheduled job (e.g. 14 days) and `VACUUM` afterwards, but only with the
+  loop stopped: take a copy of the DB first, then re-check `PRAGMA integrity_check` and the **trade** row count against
+  the known number, and leave the trades table untouched — diagnostic rows are disposable, fills are the money record.
+  Expect the dedupe to be invisible until the next session; verify it with a per-day row count query, not with the
+  code you added.
 - **Queue live-path defects as protected tasks, not as auto-merge candidates.** File the finding with
   its measured evidence (row, prices, timestamps) and mark it protected so the autonomous loop produces
   a proposal plus a human-review request rather than editing the order path unattended.
@@ -432,6 +473,27 @@ Four defects that look like "the strategy is bad" but are order-path mechanics, 
   price nobody chose. Cancel working buys after a short bound (order of a minute) and journal the cancel; a
   fill that arrives after the bound is a position with no plan behind it. Verify from the broker's own
   `/orders` list (`filled_qty`, `cancelable_qty`), not from the placement response.
+- **Cancelling it is only half the fix — the cancelled attempt must be invisible to three independent guards.**
+  An unfilled cancel leaves a journal row that is not a trade, and every downstream counter reads it as one.
+  Measured: a single 74-second cancel (a) held `trade_count_today` at the daily cap, (b) set `last_exit_ts` so the
+  whole path took its 30-minute post-exit cooldown, and (c) kept the path's capital budget consumed — each one
+  alone blocked the rest of the session, and together they looked like "no candidates". Exclude the no-fill rows
+  from **all three**: the daily count query, the last-exit read behind the cooldown, and any statistic that treats
+  an exit as a learning event. The marker to filter on is the reason string the cancel writes plus the shape of the
+  row (`exit_price == entry price`, `pnl == 0`); do not rely on `pnl IS NULL` alone, since a closed row is not open.
+  Also reconcile the loop's **state-file counter**: it is incremented at placement and the cancel does not
+  decrement it, while the effective cap is `max(state counter, broker/journal count)` — so the rollback must run
+  in the same branch that cancels, or editing the counter by hand just gets re-read from the other side.
+- **Filter already-entered codes before the engine plans, not after the loop skips them.** Plans built inside one
+  batch consume the per-path capital budget even when the loop later drops them as duplicates, so a single
+  duplicate plan starves every later candidate in the same cycle — measured: a 60,880 KRW plan for a code already
+  held today left 11,448 KRW of an 73,598 KRW budget and the top-ranked candidate was refused with "path capital
+  exhausted" while the book was flat. Pass the entered-today set into the planner as an exclusion and emit a
+  decision carrying the reason (`already entered today`) instead of skipping silently, because the loop's skip
+  reasons are the only thing the operator sees. Gate that exclusion on the same flag that governs the loop's own
+  one-entry-per-code guard: with the guard disabled, re-entry is legitimate and an unconditional engine-side
+  filter turns the flag into a no-op (its contract tests go red immediately — treat that as the signal you skipped
+  the flag, not as a test to update).
 - **The cycle's quote set must be candidates ∪ journal open codes.** Quotes are usually gathered from the current
   candidate list only; any holding that has dropped out of the feed (adopted at reconcile, or a path whose feed
   was cleared by a gate) then reads `no current quote; holding` in the monitor and **its stop can never fire**
@@ -531,7 +593,15 @@ convert — never present gross as the net number.
 **Reading the live journal from the other OS: copy first, query second.** A WAL-mode sqlite file owned by
 the running Windows process answers `sqlite3.OperationalError: disk I/O error` to a WSL reader (drvfs
 locking), which looks like a corrupt database. Copy the triple — `<db>`, `<db>-wal`, `<db>-shm` — into a
-temp dir and query the copy; never checkpoint or open the original read-write just to look. Label estimates as estimates. When something is blocked on a human step, say
+temp dir and query the copy; never checkpoint or open the original read-write just to look. When copying is
+inconvenient and the owning interpreter is reachable, run the query through it instead
+(`C:\...\python.exe -c "import sqlite3, json; ..."`) — it opens the file inside its own OS, so there is no
+cross-OS lock at all, and it prints the rows straight back to the shell. **Never hand a `C:\...` path to the WSL
+interpreter**: it is not a path there, so `sqlite3.connect("C:\\...\\journal.sqlite3")` silently *creates* a file
+literally named `C:\...` in the current directory, which then reads as an empty database (measured: a 24 KB stray
+file in the repo root and a `trade_count_today()` of 0 that looked like a data bug). Use the `/mnt/c/...` form from
+WSL or the Windows interpreter, and if a count comes back suspiciously low, check for a stray file whose name
+contains a drive letter before doubting the data. Label estimates as estimates. When something is blocked on a human step, say
 which step — an unattended agent that reports a stale or derived number as a live result is worse than
 one that reports "cannot read this right now, here is the last measurement and why".
 
