@@ -8,7 +8,9 @@ PY=/mnt/c/Users/jhshi/Python312-64/python.exe
 cd /mnt/c/Users/jhshi/trader-agent || exit 1
 
 # 루프가 돌고 있으면 손대지 않는다(잠금·손상 방지)
-if powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'run_market_loop' }) { exit 0 } else { exit 1 }" >/dev/null 2>&1; then
+# 주의: powershell 자기 자신의 -Command 문자열에도 'run_market_loop' 이 들어가므로
+# 반드시 Name='python.exe' 로 한정한다(2026-11-30 오탐 실측).
+if powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { \$_.CommandLine -match 'run_market_loop' }) { exit 0 } else { exit 1 }" >/dev/null 2>&1; then
   echo "SKIP: 루프 실행 중 — 저널 유지보수 생략"
   exit 0
 fi
