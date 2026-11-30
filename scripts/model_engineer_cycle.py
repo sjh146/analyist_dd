@@ -7696,6 +7696,23 @@ def judge_capital_topk_sim(item, parsed) -> tuple:
         detail += (f" · 폴드 양(+) {len(pos)}/{len(folds)} (문턱 {need_folds}) "
                    + " ".join(f"{k}:{(v.get('avg_pct') or 0):+.3f}" for k, v in sorted(folds.items())))
         ok = ok and len(pos) >= need_folds
+    min_avg = item.get("min_avg_pct")
+    min_d = item.get("min_delta_pct")
+    cf = item.get("counterfactual_pct")
+    if isinstance(min_avg, (int, float)):
+        if isinstance(avg, (int, float)) and avg >= float(min_avg):
+            detail += f" · 사전등록 절대문턱 충족({avg:+.4f} ≥ {min_avg})"
+        else:
+            ok = False
+            detail += f" · 사전등록 절대문턱 미달({avg} < {min_avg})"
+    if isinstance(min_d, (int, float)) and isinstance(cf, (int, float)):
+        if isinstance(avg, (int, float)):
+            delta_reg = avg - float(cf)
+            if delta_reg < float(min_d):
+                ok = False
+                detail += f" · 사전등록 Δ문턱 미달(Δ{delta_reg:+.4f}%p < +{min_d})"
+            else:
+                detail += f" · 사전등록 Δ문턱 충족(Δ{delta_reg:+.4f}%p)"
     if ok:
         return "신호있음", detail + " → 문턱 충족(승격은 dry-run 뒤 별도 판단)", avg
     why = []
@@ -7712,6 +7729,11 @@ def judge_capital_topk_sim(item, parsed) -> tuple:
                     if isinstance(v.get("avg_pct"), (int, float)) and v["avg_pct"] > 0)
         if pos_n < need_folds:
             why.append(f"폴드 양(+) {pos_n}/{len(folds)} < {need_folds} — 구간 특이")
+    if isinstance(min_avg, (int, float)) and not (isinstance(avg, (int, float)) and avg >= float(min_avg)):
+        why.append(f"사전등록 절대문턱 {min_avg} 미달")
+    if (isinstance(min_d, (int, float)) and isinstance(cf, (int, float))
+            and isinstance(avg, (int, float)) and (avg - float(cf)) < float(min_d)):
+        why.append(f"사전등록 Δ문턱 +{min_d} 미달(Δ{avg - float(cf):+.4f}%p)")
     return "노이즈", detail + " → " + " · ".join(why), avg
 
 
