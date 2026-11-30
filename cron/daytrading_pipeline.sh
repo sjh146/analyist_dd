@@ -1,4 +1,10 @@
 #!/bin/bash
+
+# --- 중복 실행 방지 (2026-11-30) -------------------------------------- #
+# 이전 실행이 끝나지 않았으면 이번 회차는 건너뛴다(요청 중복·DB 잠금 경합 방지).
+exec 9>"/tmp/cronguard_$(basename "$0").lock"
+flock -n 9 || { echo "[skip $(date '+%F %T')] 이전 실행이 아직 진행 중"; exit 0; }
+# ---------------------------------------------------------------------- #
 # daytrading_pipeline.sh — 단타(daytrading) 후보 생성 + 발행 (평일 3회)
 #
 # WHY (R31 승인 2026-11-21): daytrading 피드 원천 reports/daytrading_latest.json 을 만드는
