@@ -1,27 +1,27 @@
 {
-  "ts": "2026-11-24T22:49:36+09:00",
+  "ts": "2026-11-30T22:40:24+09:00",
   "goal": "최종 목표: 순손익(₩) — 리서처 데이터 → 엔지니어 AUC → 트레이더 돈",
   "trader": {
     "role": "trader",
     "north": "실현 순손익(₩)",
     "source": "/mnt/c/Users/jhshi/analyist_dd/trader-agent/journal/trade_journal.sqlite3",
-    "realized_krw": -36472,
-    "trades": 27,
-    "wins": 8,
-    "win_rate": 29.6,
-    "expectancy_krw": -1351,
-    "avg_return_pct": -1.97,
+    "realized_krw": -36937,
+    "trades": 41,
+    "wins": 12,
+    "win_rate": 29.3,
+    "expectancy_krw": -901,
+    "avg_return_pct": -1.08,
     "open_positions": 0,
-    "days_since_entry": 0.4,
+    "days_since_entry": 0.5,
     "alerts": [
-      "순손익 마이너스 -36,472원 — 기대값 -1,351원/건"
+      "순손익 마이너스 -36,937원 — 기대값 -901원/건"
     ],
     "error": null
   },
   "engineer": {
     "role": "engineer",
     "north": "로버스트 AUC (다중폴드 평균)",
-    "champion_single": 0.551318,
+    "champion_single": 0.554776,
     "best_robust": 0.5519,
     "best_robust_std": 0.0333,
     "best_exp": "TR_rank_h5",
@@ -32,7 +32,7 @@
     "baseline": 0.5406,
     "baseline_name": "LS_quant_q30_h5 (h5·분위0.3·top30)",
     "delta": 0.0113,
-    "last_verdict": "진행 — 완전일 +1 적재",
+    "last_verdict": "노이즈",
     "no_improve_cycles": 23,
     "no_improve_streak": 23,
     "last_improve": null,
@@ -53,7 +53,7 @@
         "horizon": 5
       },
       "arms_comparable": 50,
-      "arms_incomparable": 331,
+      "arms_incomparable": 344,
       "arms_unclassified": 13,
       "panels_comparable": [
         "panel_420_asofpatch.npz"
@@ -73,31 +73,31 @@
       "로버스트 AUC 가 23사이클 연속 기준선 (0.5406) 대비 +0.02 미달 — 새 레버 필요 (사람 승인 대상)"
     ],
     "measured_cycles": 23,
-    "invalid_cycles": 388
+    "invalid_cycles": 518
   },
   "researcher": {
     "role": "researcher",
     "north": "모델 학습 데이터의 품질·커버리지",
-    "sample": "dq_20261124-224731.json",
+    "sample": "dq_20261130-211257.json",
     "status": "warn",
     "warns": [
-      "계기판 실명: 모델 창(120일) 커버리지 행 0/209 — 착시 게이트 0 는 '착시 없음'이 아니라 '판정 인구 없음'(전 창 착시 40)"
+      "계기판 실명: 모델 창(120일) 커버리지 행 0/209 — 착시 게이트 0 는 '착시 없음'이 아니라 '판정 인구 없음'(전 창 착시 61)"
     ],
     "breaches": [],
-    "alive_features": 192.0,
-    "alive_xsec_features": 169.0,
-    "dead_features": 17.0,
-    "stock_constant_ratio": 0.4114583333333333,
-    "news_freshness_hours": 0.020502646111111113,
-    "rows_delivered": 2962912.0,
+    "alive_features": 198.0,
+    "alive_xsec_features": 180.0,
+    "dead_features": 11.0,
+    "stock_constant_ratio": 0.42424242424242425,
+    "news_freshness_hours": 0.1450981113888889,
+    "rows_delivered": 3000955.0,
     "source": "/home/jhshi/analyist_dd/data/reports/dq_snapshots/dq_*.json",
     "alerts": [
-      "DQ 경고: 계기판 실명: 모델 창(120일) 커버리지 행 0/209 — 착시 게이트 0 는 '착시 없음'이 아니라 '판정 인구 없음'(전 창 착시 40)"
+      "DQ 경고: 계기판 실명: 모델 창(120일) 커버리지 행 0/209 — 착시 게이트 0 는 '착시 없음'이 아니라 '판정 인구 없음'(전 창 착시 61)"
     ]
   },
   "needs_human": [
-    "[trader] 순손익 마이너스 -36,472원 — 기대값 -1,351원/건",
+    "[trader] 순손익 마이너스 -36,937원 — 기대값 -901원/건",
     "[engineer] 로버스트 AUC 가 23사이클 연속 기준선 (0.5406) 대비 +0.02 미달 — 새 레버 필요 (사람 승인 대상)",
-    "[researcher] DQ 경고: 계기판 실명: 모델 창(120일) 커버리지 행 0/209 — 착시 게이트 0 는 '착시 없음'이 아니라 '판정 인구 없음'(전 창 착시 40)"
+    "[researcher] DQ 경고: 계기판 실명: 모델 창(120일) 커버리지 행 0/209 — 착시 게이트 0 는 '착시 없음'이 아니라 '판정 인구 없음'(전 창 착시 61)"
   ]
 }
