@@ -759,6 +759,14 @@ def main(argv=None):
         feed["us_overnight"] = us_ctx
     except Exception:
         pass
+    # 시장 방향 확률(2026-11-30): 미장 야간 → 코스피/코스닥 방향. 실측 OOS AUC 0.607/0.691.
+    # scripts/market_probability.py 가 만든 상태를 그대로 싣는다(게이트가 아니라 노출 조절용).
+    try:
+        with open("/home/jhshi/analyist_dd/data/state/market_probability.json",
+                  encoding="utf-8") as fh:
+            feed["market_probability"] = json.load(fh)
+    except Exception:
+        pass
     stats = None if args.no_stats else load_stats()
     if stats:
         feed["scoring_summary"] = {"screener_stats": stats}

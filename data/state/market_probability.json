@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-11-30T12:51:25.557670+09:00",
+  "model": "logistic_3f",
+  "features": [
+    "us_ret"
+  ],
+  "index": {
+    "KOSDAQ": {
+      "p_up": 0.6886,
+      "auc_oos": 0.6074,
+      "acc_oos": 0.5916,
+      "n_oos": 262,
+      "gap_est_pct": 1.25,
+      "gap_dir_match": 0.7257,
+      "asof": "2026-11-27",
+      "us_ret": 2.305,
+      "us_date": "2026-11-27"
+    },
+    "KOSPI": {
+      "p_up": 0.8408,
+      "auc_oos": 0.691,
+      "acc_oos": 0.6718,
+      "n_oos": 262,
+      "gap_est_pct": 1.583,
+      "gap_dir_match": 0.7063,
+      "asof": "2026-11-27",
+      "us_ret": 2.305,
+      "us_date": "2026-11-27"
+    }
+  }
+}
