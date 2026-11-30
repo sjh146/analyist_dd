@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-01T03:20:09+09:00",
+ "updated_at": "2026-12-01T04:14:47+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -31867,6 +31867,28 @@
      "elapsed_min": 25
     }
    ]
+  },
+  {
+   "id": "CG614",
+   "title": "[모델 목표·가산성] 횡단면 rank 변환 × 하방분위(α0.2) 회귀 — 조정 축 두 (+)방향이 가산되는가 (CG611 예측 재사용)",
+   "status": "pending",
+   "priority": 2,
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": false,
+   "metric": "baseline_protocol_gap",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg614_wf_summary.json",
+   "arm": "CG614_rank_q20_h5",
+   "counterfactual": "TR_rank_h5 (같은 런·같은 폴드·같은 시드) + LS_quant_q30_h5(등록 기준선 arm) — 결합 없이 같은 실행에서 짝 Δ",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 5400 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mho.npz --days 420 --folds 5 --seeds 5 --only LS_quant_q30_h5,TR_rank_h5,CG614_rank_q20_h5 --dump-preds /app/reports/overnight/cg614_preds.jsonl --out /app/reports/overnight/cg614_wf.jsonl --summary-out /app/reports/overnight/cg614_wf_summary.json'",
+   "hypothesis": "rank 변환은 피처를 날짜별 횡단면 순위로 바꿔 시장레벨 성분을 지우고(TR_rank_h5 Δ+0.0107), 하방분위 회귀(α0.2)는 손실 꼬리에 학습 용량을 배분한다(같은 런 Δ+0.0089). 두 기제는 층이 다르므로(입력 표현 vs 목적함수) 가산될 수 있다. 각각 단독으로 사전문턱 +0.02 미달이므로 결합이 문턱을 넘는지가 질문이다.",
+   "evidence": "TR_rank_h5 0.5519±?(Δ+0.0107, 3시드, panel_420) · CG611_q20_h5 in-run 짝Δ +0.0089(양(+) 3/5, 범위 −0.0329~+0.0469, 폴드 std 2~3배) · 경로검증 smoke(1폴드×1시드, panel_prod200_v6o_mho): CG614 0.5718 vs TR_rank_h5 0.5452 (Δ+0.0266, 단일폴드 — 판정 아님)",
+   "success": "사전 등록(변경 금지): ① 짝 Δ(CG614 − TR_rank_h5) 폴드평균 ≥ +0.02 & 양(+) 폴드 ≥ 4/5 → 신호(다음은 같은 덤프의 체결가능 순기대, 승격 아님) ② 0 ≤ Δ < +0.02 → 노이즈로 쓰고 조정 축 가산성 최종 종결 ③ Δ < 0 → 음의 상호작용으로 기록하고 종결 ④ rc≠0·판정불가 → 실행실패(노이즈 아님)",
+   "expected": "단일폴드 스모크의 +0.0266 은 폴드 잡음(±0.03)과 같은 크기다 — 5폴드 평균이 +0.02 를 넘지 못할 가능성이 크고, 그 경우 조정 축은 닫힌다.",
+   "cost": "3 arm × 5폴드 × 5시드 ≈ 15~25분(CG611 3 arm 12분 실측) · 학습 외 비용 없음",
+   "est_minutes": 30,
+   "created_at": "2026-12-01T04:14:47+09:00",
+   "note": "2026-12-01 04:1x 엔지니어 자율 신설(장외 틱 · 실행가능 pending 0건 · 규칙 4). 코드 변경: scripts/wf_label_sweep.py CONFIGS 에 CG614_rank_q20_h5 추가(transform·learner=xgbreg·objective=reg:quantileerror 동시 사용 경로 L2599~2608/L2841~2849), 경로검증 smoke rc=0. ⚠ 패널이 panel_prod200_v6o_mho 라 스코어보드 등록 기준선(panel_420_asofpatch)과 대조 불가 — 북극성 카운터에 산입되지 않는다(CG519 승인 전). 지표 단일 진실원은 config/objective.json."
   }
  ],
  "updated": "2026-12-01T01:05:00+09:00"
