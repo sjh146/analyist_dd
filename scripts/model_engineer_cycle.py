@@ -9130,6 +9130,9 @@ def recover_unrecorded(backlog, max_age_h=12, dry_run=False):
          낡은 요약을 새 결과로 오독하지 않는다.
       ③ 요약 mtime 이 max_age_h 안이어야 한다.
       ④ 그 id 의 원장 기록이 요약 mtime 이후에 이미 있으면 건너뛴다.
+      ⑤ 그 id 의 **실행 로그 파일**이 존재해야 한다 — 로그가 없으면 그 항목은 한 번도 시작되지
+         않았고, 요약은 이전 사이클의 파일이다(실측 2026-11-30 CG600: 로그 없음·elapsed null 인데
+         CG599 와 비트동일한 parsed 로 '노이즈' 복구 → 다음 틱이 철회. 실행 흔적 없는 복구 금지).
     판정은 `parse_by_metric`+`judge_by_metric`(실행 경로와 **같은** 파서·판정기)을 쓴다.
     실행실패(rc≠0)로는 만들지 않는다 — 요약이 완주해 존재하는 것 자체가 rc=0 의 증거다.
     반환: 복구한 (id, verdict, detail) 목록.
@@ -9150,6 +9153,12 @@ def recover_unrecorded(backlog, max_age_h=12, dry_run=False):
         except Exception:
             continue
         if not spath or not os.path.exists(spath):
+            continue
+        _logs = [n for n in os.listdir(LOGDIR)
+                 if n.startswith(f"me_cycle_{it.get('id')}_") and n.endswith(".log")] \
+            if os.path.isdir(LOGDIR) else []
+        if not _logs:
+            log(f"복구 건너뜀 {it.get('id')}: 실행 로그 없음 — 실행 0회로 판단(요약 재사용 오복구 차단)")
             continue
         mt = os.path.getmtime(spath)
         if now.timestamp() - mt > max_age_h * 3600:
