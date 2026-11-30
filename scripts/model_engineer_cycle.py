@@ -9136,6 +9136,11 @@ def recover_unrecorded(backlog, max_age_h=12, dry_run=False):
             continue
         if any(r.get("id") == it.get("id") and _same_parsed(r, parsed) for r in led):
             continue
+        _dup = next((r.get("id") for r in led
+                     if r.get("id") != it.get("id") and _same_parsed(r, parsed)), None)
+        if _dup:
+            log(f"복구 건너뜀 {it.get('id')}: 같은 요약을 이미 {_dup} 이 판정 — 동일 표본 재채점 방지")
+            continue
         try:
             verdict, detail, delta = _judge3(judge_by_metric(it, parsed))
         except Exception as e:
