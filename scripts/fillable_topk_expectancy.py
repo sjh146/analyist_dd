@@ -649,7 +649,11 @@ def main(argv=None) -> int:
         keep = stride_keys(fa, a.stride)
         if keep is not None:
             fa = [r for r in fa if (r["fold"], r["date"]) in keep]
-            fc = [r for r in fc if (r["fold"], r["date"]) in keep]
+            if pair_mode == "date":
+                kept_dates = {d for (_f, d) in keep}
+                fc = [r for r in fc if r["date"] in kept_dates]
+            else:
+                fc = [r for r in fc if (r["fold"], r["date"]) in keep]
         ba = baskets(fa, ks, rt_pct, reverse=flip)
         bc = baskets(fc, ks, rt_pct, reverse=flip)
         block = {"filtered_out": {"arm": sk_a, "control": sk_c}, "k": {}}
