@@ -225,8 +225,8 @@ def main() -> int:
         final["veto"] = {"frac": a.veto_frac, "alpha_tag": a.alpha_tag,
                          "core_tag": a.core_tag, "mechanism": mech[str(a.veto_frac)],
                          "same_run": same_run, "missing_alpha_rows": missing_alpha,
-                         "secondary_fracs": {f: (outs[f]["money"] or {}).get("conditions", {})
-                                             .get("fillable", {}).get("k", {})
+                         "secondary_fracs": {str(f): ((outs[str(f)].get("money") or {})
+                                             .get("conditions", {}).get("fillable", {}).get("k", {}))
                                              for f in fracs[1:]}}
         out = a.json_out or os.path.join(a.out_dir, "cg611_veto_money.json")
         with open(out, "w", encoding="utf-8") as f:
