@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-24T09:38:11+09:00",
+ "generated_at": "2026-11-30T15:14:08+09:00",
  "source": "trader-agent/data/fills",
  "files": [
   "fills_2026-09-28.json",
@@ -25,18 +25,23 @@
   "fills_2026-11-19.json",
   "fills_2026-11-20.json",
   "fills_2026-11-22.json",
-  "fills_2026-11-23.json"
+  "fills_2026-11-23.json",
+  "fills_2026-11-24.json",
+  "fills_2026-11-25.json",
+  "fills_2026-11-26.json",
+  "fills_2026-11-27.json",
+  "fills_2026-11-30.json"
  ],
- "rows": 24,
+ "rows": 44,
  "all": {
-  "n": 24,
-  "net_pnl": -36586.5,
+  "n": 44,
+  "net_pnl": -33851.5,
   "fees": 458.5,
-  "win_rate": 25.0,
-  "avg_win": 1721.3,
-  "avg_loss": -2759.7,
-  "avg_ret_pct": -2.26,
-  "expectancy_krw": -1524.4
+  "win_rate": 31.8,
+  "avg_win": 1263.5,
+  "avg_loss": -2061.6,
+  "avg_ret_pct": -1.037,
+  "expectancy_krw": -769.4
  },
  "by_screener": {
   "close": {
@@ -50,34 +55,44 @@
    "expectancy_krw": -482.0
   },
   "daytrading": {
-   "n": 12,
-   "net_pnl": 2674.0,
+   "n": 27,
+   "net_pnl": 3140.0,
    "fees": 29.0,
    "win_rate": 33.3,
-   "avg_win": 2068.0,
-   "avg_loss": -699.8,
-   "avg_ret_pct": 0.274,
-   "expectancy_krw": 222.8
+   "avg_win": 1199.4,
+   "avg_loss": -546.8,
+   "avg_ret_pct": 0.081,
+   "expectancy_krw": 116.3
+  },
+  "reconcile": {
+   "n": 1,
+   "net_pnl": 1644.0,
+   "fees": 0.0,
+   "win_rate": 100.0,
+   "avg_win": 1644.0,
+   "avg_loss": null,
+   "avg_ret_pct": 7.055,
+   "expectancy_krw": 1644.0
   },
   "swing": {
-   "n": 8,
-   "net_pnl": -23194.5,
+   "n": 10,
+   "net_pnl": -20000.5,
    "fees": 429.5,
-   "win_rate": 12.5,
-   "avg_win": 1640.0,
+   "win_rate": 30.0,
+   "avg_win": 1611.3,
    "avg_loss": -4139.1,
-   "avg_ret_pct": -5.974,
-   "expectancy_krw": -2899.3
+   "avg_ret_pct": -3.43,
+   "expectancy_krw": -2000.0
   },
   "unknown": {
-   "n": 1,
-   "net_pnl": -14620.0,
+   "n": 3,
+   "net_pnl": -17189.0,
    "fees": 0.0,
    "win_rate": 0.0,
    "avg_win": null,
-   "avg_loss": -14620.0,
-   "avg_ret_pct": -5.184,
-   "expectancy_krw": -14620.0
+   "avg_loss": -5729.7,
+   "avg_ret_pct": -5.331,
+   "expectancy_krw": -5729.7
   }
  },
  "by_exit_kind": {
@@ -92,14 +107,14 @@
    "expectancy_krw": -14620.0
   },
   "signal": {
-   "n": 23,
-   "net_pnl": -21966.5,
+   "n": 43,
+   "net_pnl": -19231.5,
    "fees": 458.5,
-   "win_rate": 26.1,
-   "avg_win": 1721.3,
-   "avg_loss": -2018.4,
-   "avg_ret_pct": -2.133,
-   "expectancy_krw": -955.1
+   "win_rate": 32.6,
+   "avg_win": 1263.5,
+   "avg_loss": -1538.4,
+   "avg_ret_pct": -0.94,
+   "expectancy_krw": -447.2
   }
  },
  "by_date": {
@@ -212,8 +227,94 @@
    "avg_loss": -365.5,
    "avg_ret_pct": -0.185,
    "expectancy_krw": -114.0
+  },
+  "2026-11-24": {
+   "n": 3,
+   "net_pnl": 115.0,
+   "fees": 0.0,
+   "win_rate": 66.7,
+   "avg_win": 57.5,
+   "avg_loss": null,
+   "avg_ret_pct": 0.101,
+   "expectancy_krw": 38.3
+  },
+  "2026-11-25": {
+   "n": 7,
+   "net_pnl": -331.0,
+   "fees": 0.0,
+   "win_rate": 28.6,
+   "avg_win": 1597.0,
+   "avg_loss": -705.0,
+   "avg_ret_pct": -0.083,
+   "expectancy_krw": -47.3
+  },
+  "2026-11-26": {
+   "n": 2,
+   "net_pnl": -202.0,
+   "fees": 0.0,
+   "win_rate": 50.0,
+   "avg_win": 146.0,
+   "avg_loss": -348.0,
+   "avg_ret_pct": -0.701,
+   "expectancy_krw": -101.0
+  },
+  "2026-11-27": {
+   "n": 3,
+   "net_pnl": 2406.0,
+   "fees": 0.0,
+   "win_rate": 66.7,
+   "avg_win": 1203.0,
+   "avg_loss": null,
+   "avg_ret_pct": 3.335,
+   "expectancy_krw": 802.0
+  },
+  "2026-11-30": {
+   "n": 5,
+   "net_pnl": 747.0,
+   "fees": 0.0,
+   "win_rate": 20.0,
+   "avg_win": 1500.0,
+   "avg_loss": -376.5,
+   "avg_ret_pct": 0.06,
+   "expectancy_krw": 149.4
   }
  },
- "ml_calibration": null,
- "scored_n": 8
+ "ml_calibration": [
+  {
+   "n": 2,
+   "prob_min": 0.5906,
+   "prob_max": 0.6017,
+   "win_rate": 100.0,
+   "avg_ret_pct": 6.999
+  },
+  {
+   "n": 2,
+   "prob_min": 0.613,
+   "prob_max": 0.6162,
+   "win_rate": 0.0,
+   "avg_ret_pct": -5.194
+  },
+  {
+   "n": 2,
+   "prob_min": 0.6211,
+   "prob_max": 0.6262,
+   "win_rate": 0.0,
+   "avg_ret_pct": -15.137
+  },
+  {
+   "n": 2,
+   "prob_min": 0.6458,
+   "prob_max": 0.6599,
+   "win_rate": 50.0,
+   "avg_ret_pct": -0.297
+  },
+  {
+   "n": 2,
+   "prob_min": 0.6603,
+   "prob_max": 0.6642,
+   "win_rate": 0.0,
+   "avg_ret_pct": -3.522
+  }
+ ],
+ "scored_n": 10
 }
