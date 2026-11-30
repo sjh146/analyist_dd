@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-01T02:05:00+09:00",
+ "updated_at": "2026-12-01T02:40:24+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -31713,7 +31713,7 @@
   },
   {
    "id": "CG610",
-   "status": "needs_setup",
+   "status": "done",
    "priority": 1,
    "kind": "model_structure",
    "owner": "engineer",
@@ -31721,14 +31721,81 @@
    "created_at": "2026-12-01T02:05:00+09:00",
    "title": "[모델 목표·꼬리] 점수 top30%는 중앙값 +1.23%p(t 5.60)로 이기는데 평균 −0.90%p·상위10% −2.36%p(t −8.75)로 진다 — 이진 분위 라벨을 백분위 연속 라벨(soft)로 바꾸면 꼬리 노출이 회복되는가",
    "hypothesis": "2026-12-01 01:4x CG602 예측 덤프 재사용 진단(재학습 없음, 255개 OOS 날짜·30,047행, h5 종가→종가·panel_prod200_v6o_mho): 날짜별 점수 top30% 는 풀 대비 **중앙값 +1.230%p(t 5.60·162/255 승)** 인데 **평균 −0.898%p(t −2.33)** 이고 **상위10% 분위 −2.355%p(t −8.75·80/255)** 다 — 즉 모델은 '흔한 승자'는 고르지만 큰 승자(우측 꼬리)를 체계적으로 피한다. 익일시가 진입 경로에서도 같은 부호(open→+5: −1.044%p t −2.54). 라벨 y=1 평균이 +12.93%/5일(풀 +2.51%)이라 이진 분위 라벨의 AUC(0.5468)는 '꼬리'를 전혀 채점하지 않는다 → 23사이클 AUC 무개선이 돈으로 이어지지 않은 구조 후보. 가설: 학습 목표를 당일 횡단면 백분위(0~1 연속)로 두면 크기 정보가 들어가 top-k 평균(꼬리 포함)이 풀 이상이 된다.",
-   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=4 timeout 5400 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mho.npz --folds 5 --seeds 5 --only LS_quant_q30_h5,CG610_soft_h5 --dump-preds /app/reports/overnight/cg610_preds.jsonl --out /app/reports/overnight/cg610_wf.jsonl --summary-out /app/reports/overnight/cg610_wf_summary.json'  # 구현(kind=pct) 완료 후에만 유효",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=4 timeout 7200 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mho.npz --folds 5 --seeds 5 --only CG610_soft_h5,CG610_bin_h5 --dump-preds /app/reports/overnight/cg610_preds.jsonl --out /app/reports/overnight/cg610_wf.jsonl --summary-out /app/reports/overnight/cg610_wf_summary.json'",
    "counterfactual": "LS_quant_q30_h5 (같은 런·같은 패널·같은 5폴드×5시드, 이진 분위 라벨 대조군)",
    "success": "사전 등록(변경 금지): ① 짝 Δ AUC(이진 채점 라벨 기준) 폴드평균 ≥ +0.02 & 폴드 승률 ≥ 4/5 → AUC 축 신호. ② 같은 런 preds 로 (top30% 평균 − 풀 평균) h5 ≥ 0 이고 t ≥ 2 → 돈 축 신호(현재 −0.898%p). ①·② 모두 → 리뷰보드 승격 후보. ②만 → '돈 축 신호·AUC 무개선'으로 별도 기록(승격 아님). 둘 다 실패 → 목표 축 종결.",
    "metric": "baseline_protocol_gap",
    "summary_out": "services/xgboost-ml/reports/overnight/cg610_wf_summary.json",
-   "est_minutes": 30,
-   "setup_needed": "코드 선행(2~3h, 엔지니어 자율): ① scripts/wf_wave.py make_labels 에 kind=\"pct\" — 당일 횡단면 백분위(ret.rank(pct=True), NaN 보존) 반환. ② scripts/wf_label_sweep.py 는 학습 y=연속, AUC 채점 y=(pct ≥ 0.70) 이진으로 분리해야 하므로 d[\"_y\"]/d[\"_y_eval\"] 2열 배선. ③ scripts/_label_kind_test.py 에 pct 케이스(순서 보존·NaN·도메인) 추가 후 1폴드×1시드 스모크에서 대조군 0.5468 재현 확인 → pending 승격.",
-   "note": "2026-12-01 01:5x 엔지니어 자율 신설. 근거 도구: scripts/gap_decomp_check.py(읽기 전용 진단, cg602_preds 재사용). 주의: 위 수치는 k=30%·수수료 미차감 **프록시**이며 순기대(%p/세션)가 아니다 — 판정은 ②의 프록시와 별도로 체결성 필터·수수료 0.21%p 를 건 top-k 로 재야 한다. 관련: CG569(저변동성=베타 축소)·CG607(정체성)·CG591~594(돈 분해)와 겹치지 않는 지점은 '목표 함수' 자체다."
+   "est_minutes": 40,
+   "setup_needed": "코드 구현·검증 완료(2026-12-01 02:1x, 엔지니어 자율): ① wf_wave.make_labels kind='pct' (당일 횡단면 백분위·NaN 보존) ② wf_label_sweep: kind=pct 는 학습 y=연속·채점/선별/행도메인=_y_eval(이진 quantile) 로 분리, learner='xgbreg' 경로(train_seed_soft: 단일 xgb · reg:squarederror · 과샘플 없음) ③ xgboost_model.train: objective reg:* → eval_metric rmse(early stopping 지표) ④ 신규 회귀테스트 scripts/_label_pct_test.py 8/8 PASS + 기존 라벨 테스트 6종 전부 PASS. 스모크 실측(5폴드 중 1폴드×1시드, panel_prod200_v6o_mho): soft 0.5586 · bin(같은 회귀학습기) 0.5487 · LS_quant_q30_h5 0.5371 → 라벨 귀속 Δ+0.0099.",
+   "note": "2026-12-01 01:5x 엔지니어 자율 신설. 근거 도구: scripts/gap_decomp_check.py(읽기 전용 진단, cg602_preds 재사용). 주의: 위 수치는 k=30%·수수료 미차감 **프록시**이며 순기대(%p/세션)가 아니다 — 판정은 ②의 프록시와 별도로 체결성 필터·수수료 0.21%p 를 건 top-k 로 재야 한다. 관련: CG569(저변동성=베타 축소)·CG607(정체성)·CG591~594(돈 분해)와 겹치지 않는 지점은 '목표 함수' 자체다. | 2026-12-01 02:1x 코드 구현 완료·pending 승격(엔지니어 자율, 설정 필요조건 해소). 스모크는 단일 폴드이므로 판정 아님 — 본 런 5폴드×5시드로 판정하라. 대조군 2개를 같은 런에 두는 이유: CG610_bin_h5(같은 회귀학습기·이진 라벨)가 라벨 귀속, LS_quant_q30_h5 가 현행 생산 경로 대조군이다. | 2026-12-01 02:3x 런 구성 변경(실측 근거): 1차 런은 LS_quant_q30_h5(앙상블 3모델)까지 3 arm 을 넣어 단일 seed 가 경쟁 부하에서 7분까지 늘어 90분 timeout 안에 완주 불가 → **앙상블 대조군을 빼고 같은 학습기 2 arm(soft vs bin)만** 남겼다. 생산경로 기준선은 같은 패널·같은 5폴드로 이미 측정된 LS_quant_q30_h5 0.5470±0.0097(CG601·CG602 원장)을 교차 참조로 쓴다(같은 런 짝 Δ 는 soft−bin 만 주장한다). | 2026-12-01 02:4x 판정: 노이즈(축 종결). 구동기가 '기준선없음'으로 남긴 기록(02:32:53)은 같은 학습기 2-arm 런에 기준선 이름이 없어서다 — 원장에 판정 기록을 별도로 남겼다. 다음 레버 제안은 CG611(하방 분위 회귀 veto).",
+   "attempts": [
+    {
+     "ts": "2026-12-01T02:31:10+09:00",
+     "rc": 137,
+     "verdict": "실행실패",
+     "detail": "측정값 없음 — SIGKILL(137) — 컨테이너 재생성 아님(StartedAt=2026-11-24T11:00:25Z 는 실행 시작보다 이전) → 외부/수동 종료 후보: 호스트 세션 종료, 사용자 종료 준비, 수동 kill. 호스트 uptime·auth.log ROOT LOGIN·다른 세션 흔적으로 확인하라",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG610_20261201-021634.log",
+     "elapsed_min": 14.6
+    },
+    {
+     "ts": "2026-12-01T02:32:53+09:00",
+     "rc": 0,
+     "verdict": "기준선없음",
+     "detail": "후보 arm 미측정(측정: CG610_soft_h5, CG610_bin_h5) → 후보 arm 없음(기준선 재측정 기록)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG610_20261201-023116.log",
+     "elapsed_min": 1.6
+    }
+   ],
+   "retry_note": "2026-12-01T02:31:10+09:00 rc=137 소실 → 재시도 1/3 (체크포인트 재개)",
+   "result": {
+    "verdict": "노이즈",
+    "rc": 0,
+    "detail": "soft 0.5554±0.0120 vs bin 0.5503±0.0081 · 짝Δ +0.0050(양 4/5, 범위 -0.0077~+0.0223) → 문턱 +0.02 미달 · 돈 k3 Δ+0.209(t1.43)/k5 +0.256(t1.79)/k10 +0.076(t0.63) · 꼬리 프록시 soft top10 -1.43 vs bin -1.63 (둘 다 음수)",
+    "delta": 0.005,
+    "per_exp": null
+   },
+   "finished_at": "2026-12-01T02:39:35+09:00",
+   "outcome": "목표함수(연속 백분위 라벨) 축 종결 — AUC·돈·꼬리 3축 모두 사전문턱 미달. 증거: services/xgboost-ml/reports/overnight/cg610_wf_summary.json · cg610_money.json · cg610_tail.json"
+  },
+  {
+   "id": "CG611",
+   "kind": "model_structure",
+   "owner": "engineer",
+   "affects_model": true,
+   "status": "needs_setup",
+   "priority": 1,
+   "created_at": "2026-12-01T02:40:24+09:00",
+   "title": "[모델 목표·꼬리 2] 하방 분위 회귀(α=0.2)로 '큰 손실 종목'을 예측해 상위 점수에서 걸러내면 순기대가 오르는가 — CG610 이 남긴 유일한 미해결 실측(양쪽 arm top10 Δ 음수)",
+   "hypothesis": "CG610 실측(2026-12-01 02:4x): 같은 학습기에서 라벨을 연속 백분위로 바꿔도 top10(우측 꼬리) 평균은 soft -1.43%p(t -1.34)·bin -1.63(t -1.53)로 **둘 다 음수**다. 즉 문제는 '라벨이 크기를 안 담는다'가 아니라 **모델이 큰 손실 종목에 높은 점수를 준다**는 쪽일 수 있다(중앙값은 -0.50/-0.74 로 손실이 더 작다). 가설: 같은 피처로 하방 분위(reg:quantileerror, alpha=0.2, h5 선행수익의 20% 분위)를 맞춘 보조 모델의 예측이 나쁠수록 top-k 에서 제외하면(핵심 모델 점수는 그대로, veto 만 추가) 체결 순기대가 오른다.",
+   "counterfactual": "같은 런·같은 세션에서 veto 없는 동일 top-k(alpha 모델 미적용) — CG610_soft_h5/CG610_bin_h5 의 top-k 와 짝 비교",
+   "success": "사전 등록(변경 금지): ① veto 후 top-k(k=3,5) 체결 순기대가 veto 전보다 Δ ≥ +0.2%p/세션 & 블록 t ≥ 2 (수수료 0.21%p 반영) ② 분할 앞/뒤 절반 모두 개선 ③ veto 로 제외된 종목군의 평균 선행수익이 남은 종목군보다 유의하게 낮다(t ≤ -2, 기제 확인). ①·②·③ 전부 → '하방 veto' 신호로 기록(승격 아님). ① 실패 → 목표/꼬리 축 전체 종결하고 데이터 축(인트라데이)만 남긴다.",
+   "command": "(구현 후) wf_label_sweep 로 alpha arm 덤프 → scripts/cg611_veto.py 로 veto 적용 top-k vs 미적용 짝 비교",
+   "metric": "baseline_protocol_gap",
+   "summary_out": "services/xgboost-ml/reports/overnight/cg611_veto_summary.json",
+   "est_minutes": 45,
+   "setup_needed": "코드 선행(1.5~2h, 엔지니어 자율): ① xgboost_model.train 에 objective 인자와 함께 quantile_alpha 를 params 로 전달하는 경로 추가(현재 objective 덮어쓰기만 있고 alpha 는 못 넣는다) ② wf_label_sweep CONFIGS 에 kind='pct'(또는 quantile) + objective='reg:quantileerror' + quantile_alpha=0.2 arm 추가 ③ scripts/cg611_veto.py 신설: preds jsonl 두 개(핵심 점수·alpha 점수)를 (fold,date,code)로 조인해 'alpha 하위 x% 제외' 규칙으로 top-k 를 다시 고르고 fillable_topk_expectancy 를 재사용해 순기대·t·분할을 계산(체결성 필터·수수료 0.21%p 동일). ④ 스모크: 1폴드에서 veto 전후 top-k 가 실제로 달라지는지(제외 종목 수>0)와 기제 ③을 먼저 확인 — veto 가 아무것도 안 바꾸면 45분 학습이 무의미하다.",
+   "note": "2026-12-01 02:4x 엔지니어 자율(CG610 판정 직후). CG610 이 '라벨을 연속으로' 축을 닫았으므로 남은 것은 같은 피처로 **다른 목표(하방 분위)** 를 맞추는 축이다. 주의: veto 는 추론 경로를 바꾸지 않는다(점수 2개를 쓰는 배치/서빙 계약은 별도 승인 대상) — 여기서는 측정만 한다.",
+   "expected": "veto 가 top-k 에서 큰 손실 종목을 실제로 제거하면 Δ +0.2~0.6%p 가능. 제거율이 낮으면(상위권에 하방 예측이 몰리지 않으면) Δ≈0.",
+   "cost": "45분 1회(알파 0.2 단일) · CPU 4코어 직렬"
+  },
+  {
+   "id": "CG612",
+   "kind": "measurement_integrity",
+   "owner": "engineer",
+   "affects_model": false,
+   "status": "needs_setup",
+   "priority": 2,
+   "created_at": "2026-12-01T02:40:24+09:00",
+   "title": "[측정정합성] 구동기 판정기가 '기준선 arm 이름'을 고정 목록에서만 찾는다 — 같은 학습기 2-arm 런이 '기준선없음'으로 기록된다(CG610 실측)",
+   "hypothesis": "CG610 런(2026-12-01T02:32:53)은 arm 2개(CG610_soft_h5·CG610_bin_h5)가 모두 측정됐는데도 verdict='기준선없음'으로 기록됐다. 판정기가 baseline 후보를 정해진 이름 목록(LS_quant_q30_h5 등)에서 찾기 때문이다 → 대조군 이름이 다른 모든 실험은 자동 판정이 불가능하고, 사람이 원장에 손으로 판정을 남겨야 한다(2026-12-01 02:4x 에 그렇게 했다).",
+   "command": "(구현 후) python3 scripts/_judge_baseline_arm_test.py",
+   "counterfactual": "현행(고정 목록 매칭) — 2-arm 런은 판정불가",
+   "success": "① config 에 'baseline_arm' 키를 두면 판정기가 그 arm 을 대조군으로 쓰고, 없으면 '기준선없음'으로 남긴다(기존 동작 보존) ② 단위검증 scripts/_judge_baseline_arm_test.py: baseline_arm 지정 시 짝Δ·승률 계산, 미지정 시 종전과 동일 문구. ③ 기존 원장 판정 문구 불변(회귀).",
+   "metric": "judge_regression",
+   "est_minutes": 20,
+   "note": "2026-12-01 02:4x 엔지니어 자율. 이 수리가 없으면 '같은 학습기·라벨만 다름' 실험(CG610 유형)마다 자동 판정이 죽는다.",
+   "setup_needed": "코드 선행(20~30분, 엔지니어 자율): ① scripts/model_engineer_cycle.py 의 baseline_protocol_gap 판정부에서 cfg['baseline_arm'] 을 우선 사용 ② 없으면 현행 고정 목록 → 없으면 '기준선없음'(기존 동작 비트 동일) ③ 단위검증 스크립트 신설(지정/미지정 두 경우 + 기존 문구 불변)."
   }
  ],
  "updated": "2026-12-01T01:05:00+09:00"

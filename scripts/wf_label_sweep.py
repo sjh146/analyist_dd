@@ -49,6 +49,14 @@ CONFIGS = [
     {"id": "CG602_wd_h10", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
      "weight": {"kind": "time_decay", "hl": 10},
      "desc": "CG602 처리군 — 시간 감쇠 hl=10거래일(강한 국면 집중)"},
+    {"id": "CG610_soft_h5", "kind": "pct", "horizon": 5, "q": 0.30, "select": "top30",
+     "learner": "xgbreg", "ens": {"skip": ["lightgbm", "catboost"]},
+     "recipe": {"lr": 0.05, "depth": 1, "n_estimators": 2000},
+     "desc": "CG610 처리군 — 연속 백분위(pct) 라벨 · XGB 회귀(reg:squarederror) · 채점은 이진 분위"},
+    {"id": "CG610_bin_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "learner": "xgbreg", "ens": {"skip": ["lightgbm", "catboost"]},
+     "recipe": {"lr": 0.05, "depth": 1, "n_estimators": 2000},
+     "desc": "CG610 통제 — 같은 회귀 학습기, 라벨만 이진 분위(라벨 귀속 검정)"},
     {"id": "LS_rel_h5",       "kind": "relative", "horizon": 5, "q": None, "select": "top30",
      "desc": "시장상대 이진(중앙값 초과=1) h5 top30 — 미측정 레버"},
     {"id": "LS_rel_h5_t40",   "kind": "relative", "horizon": 5, "q": None, "select": "top40",
@@ -1816,6 +1824,61 @@ def _rank_order_and_groups(dates, split=0.67):
     return order, cut, gc_t, gc_v
 
 
+def train_seed_soft(X_train, X_test, y_train_cont, y_test, feature_names, out_dir,
+                    seed, lr, depth, n_estimators, train_dates):
+    """CG610(2026-12-01): **연속 목표** 학습기 — 라벨을 이진 분위가 아니라 당일 백분위(0~1)로
+    두고 XGB 회귀(reg:squarederror)로 학습한다. 채점 AUC 는 호출자가 넘긴 **이진** y_test 로 계산.
+
+    왜: 이진 라벨은 '오를 확률'만 채점하고 **얼마나 오르는지(꼬리)**를 버린다. 실측(255 OOS 날짜)
+    점수 top30% 는 중앙값 +1.23%p(t 5.60)인데 평균 -0.90%p·상위10% -2.36%p(t -8.75) →
+    모델이 흔한 승자는 고르고 큰 승자는 피한다. 연속 목표는 그 크기를 학습 신호로 넣는다.
+
+    프로토콜(처리군·대조군 **완전 동일**, 라벨만 다름):
+      · 과샘플·셔플 없음 — 연속 라벨에는 '양성 복제' 개념이 없고, 분할은 날짜순 67/33 그대로.
+      · 단일 xgboost(config 의 ens.skip 으로 lgb/cat 제외) — 확률 스케일 혼합 방지(rank 경로와 동일 규칙).
+      · 대조군(CG610_bin_h5)은 같은 함수에 이진 0/1 라벨을 주므로 Δ 는 라벨 규칙 하나로 귀속된다.
+    """
+    _tc = ml.tc
+    curated = _tc.select_curated_features(feature_names, True)
+    if not curated:
+        raise RuntimeError("no curated features selected")
+    idx = [feature_names.index(f) for f in curated]
+    Xtr = X_train[:, idx]
+    Xte = X_test[:, idx]
+
+    yc = np.asarray(y_train_cont, dtype=float).reshape(-1)
+    if len(yc) != len(Xtr):
+        raise RuntimeError(f"연속 목표 길이 불일치({len(yc)} vs {len(Xtr)}) — 행 순서가 어긋났다")
+    cut = int(len(Xtr) * 0.67)
+    if cut < 100 or len(Xtr) - cut < 50:
+        raise RuntimeError(f"학습/검증 표본 부족(train={cut}, val={len(Xtr)-cut})")
+    Xc_t, yc_t = Xtr[:cut], yc[:cut]
+    Xc_v, yc_v = Xtr[cut:], yc[cut:]
+    _dts = np.asarray([str(x) for x in train_dates])
+    _dbound = _dts[cut] if len(_dts) == len(Xtr) else "?"
+
+    ensemble = ml.EnsembleModel(model_dir=out_dir)
+    _tc.apply_hyperparams(ensemble, lr, depth, n_estimators, seed)
+    if not getattr(ensemble, "models", None):
+        raise RuntimeError("모델이 없다(ens.skip 설정 확인)")
+    if len(ensemble.models) != 1:
+        raise RuntimeError(
+            f"연속목표 arm 은 단일 모델이어야 한다 — 현재 {len(ensemble.models)}개(ens.skip 미설정?)")
+    xm = ensemble.models[0]
+    _p = getattr(xm, "params", None)
+    if isinstance(_p, dict):
+        _p["scale_pos_weight"] = 1.0
+    ml.log(f"    [soft] 학습 {len(Xc_t)}행(≤{_dbound}) / 검증 {len(Xc_v)}행 · "
+           f"목표 분포 p10={np.nanpercentile(yc_t,10):.3f} p50={np.nanpercentile(yc_t,50):.3f} "
+           f"p90={np.nanpercentile(yc_t,90):.3f} · objective=reg:squarederror")
+    xm.train(Xc_t, yc_t, Xc_v, yc_v, objective="reg:squarederror")
+    ensemble.val_weights = {n: 1.0 for n in ensemble.model_names}
+
+    test_probs = np.asarray(ensemble.predict(Xte), dtype=float)
+    ens_auc = ml._safe_auc(y_test, test_probs)
+    return ens_auc, {}, curated, ensemble
+
+
 def train_seed_rank(X_train, X_test, y_train, y_test, feature_names, out_dir,
                     seed, lr, depth, n_estimators, train_dates, objective):
     """CG80(2026-10-03): **학습 목적함수(objective) 축** — 날짜별 횡단면 랭킹.
@@ -2367,6 +2430,11 @@ def main():
                 ga_names = _want
                 dv_names = list(dv_names) + _want
             d["_y"] = y
+            if str(cfg.get("kind")).lower() == "pct":
+                _ye = W.make_labels(df, "quantile", cfg["horizon"], cfg.get("q"),
+                                    thresh=cfg.get("thresh"), label_mask=_lm,
+                                    entry=cfg.get("entry"), exit_at=cfg.get("exit_at"))
+                d["_y_eval"] = _ye
 
 
 
@@ -2391,7 +2459,8 @@ def main():
 
 
             d_all = d if (args.dump_preds and getattr(args, "dump_all_codes", False)) else None
-            d = d[~pd.isna(d["_y"])]
+            _ydom = "_y_eval" if "_y_eval" in d.columns else "_y"
+            d = d[~pd.isna(d[_ydom])]
 
 
 
@@ -2524,11 +2593,14 @@ def main():
                 Xtr = np.nan_to_num(
                     transform_matrix(tr[bn], trd, tkind, codes=tr["stock_code"].values)
                     .astype(np.float32), nan=0.0)
-                ytr = tr["_y"].values.astype(int)
+                _ycol = "_y_eval" if "_y_eval" in tr.columns else "_y"
+                ytr = tr[_ycol].values.astype(int)
+                ytr_cont = (tr["_y"].values.astype(float)
+                            if str(cfg.get("learner") or "").lower() == "xgbreg" else None)
                 Xte = np.nan_to_num(
                     transform_matrix(te[bn], ted, tkind, codes=te["stock_code"].values)
                     .astype(np.float32), nan=0.0)
-                yte = te["_y"].values.astype(int)
+                yte = te[_ycol].values.astype(int)
 
 
                 te_all = ted_all = codes_all = None
@@ -2760,7 +2832,13 @@ def main():
                 for seed in range(int(cfg.get("seed_offset") or 0),
                                   int(cfg.get("seed_offset") or 0) + args.seeds):
                     _obj = cfg.get("objective")
-                    if _obj:
+                    if ytr_cont is not None:
+                        a, _m, _c, _e = train_seed_soft(
+                            Xtr[:, idx], Xte[:, idx], ytr_cont, yte, sel,
+                            f"/app/app/models/wf/labelsweep_{exp_id}", seed,
+                            recipe["lr"], recipe["depth"],
+                            recipe["n_estimators"], trd)
+                    elif _obj:
 
                         a, _m, _c, _e = train_seed_rank(
                             Xtr[:, idx], Xte[:, idx], ytr, yte, sel,

@@ -446,6 +446,12 @@ def make_labels(df, kind, horizon, q, thresh=None, label_mask=None, entry=None,
     """라벨 생성. kind: quantile(기본) / relative(시장상대) / smooth / voladj / voladj_smooth / abs_thresh
     / excess / excess_smooth.
 
+    pct(CG610, 2026-12-01) = 같은 거래일 **횡단면 백분위(0~1 연속)**. 이진 분위 라벨은 "오를 확률"만
+                 채점하고 **얼마나 오르는지**를 버린다 — 실측(255 OOS 날짜) 점수 top30% 는 중앙값
+                 +1.23%p(t 5.60)인데 평균 -0.90%p·상위10% -2.36%p(t -8.75)로 우측 꼬리를 피한다.
+                 순위는 같은 날짜 안에서만 매기고(미래 정보 없음) NaN 은 순위에서 빠져 NaN 으로
+                 남는다(0 대체 금지). 동순위는 평균순위.
+
     entry(CG430, 2026-11-22) = 'close'(기본, 현행 비트 동일) | 'next_open'.
                  next_open = **익일 시가 진입** 수익: close(t+k)/open(t+1) − 1.
                  왜: 돈 지표는 익일 시가 진입으로 채점하는데(실주문 가능 시점) 학습 라벨은
@@ -544,6 +550,10 @@ def make_labels(df, kind, horizon, q, thresh=None, label_mask=None, entry=None,
         r = np.asarray(ret, dtype=float)
         y = np.where(np.isnan(r), np.nan, np.where(r >= float(thresh), 1.0, 0.0))
         return y
+    if kind == "pct":
+        y = ret.groupby(day).rank(pct=True, method="average")
+        y[ret.isna()] = np.nan
+        return y.values
     if kind == "relative":
         med = ret.groupby(day).transform("median")
         y = (ret > med).astype(float)

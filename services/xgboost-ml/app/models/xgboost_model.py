@@ -69,6 +69,8 @@ class XGBoostModel:
                 # 랭킹 objective 는 eval_metric 'auc' 를 지원하지 않는다(build 에 따라 예외).
                 # 채점 AUC 는 어차피 스윕이 sklearn 으로 예측값 위에서 계산한다.
                 params["eval_metric"] = "ndcg"
+            elif str(objective).lower().startswith("reg:"):
+                params["eval_metric"] = "rmse"
         dkwargs = {}
         if group is not None:
             # 랭킹 그룹: 학습행을 날짜별 연속 블록으로 나눈다(합 == 행 수, 정렬 전제).
