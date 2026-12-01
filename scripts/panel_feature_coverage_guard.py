@@ -146,7 +146,17 @@ def main() -> int:
 
     res = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "computed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "source": f"panel:{os.path.basename(a.panel)}",
+        "from_cache": False,
         "verdict": "ALERT" if alerts else "OK",
+        "n_dead": sum(1 for r in rows if r["nonzero_recent"] < a.abs_floor),
+        "n_stock_constant": sum(1 for r in rows
+                                if r["stock_const_median"] == 1 and r["nonzero_recent"] >= a.abs_floor),
+        "n_market_level": None,
+        "panel_last_trade_date": max(cur["dates"].tolist()),
+        "window_days": len(cs["recent_dates"]),
+        "illusion_max": None,
         "panel": {"path": a.panel, "mtime": cur["mtime"], "size_mb": cur["size_mb"],
                   "shape": list(cur["X"].shape),
                   "date_span": [min(cur["dates"]), max(cur["dates"])],
