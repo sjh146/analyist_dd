@@ -26,7 +26,7 @@ def _journal():
     return conn
 
 
-def _responder(bridge_ok=True, positions=None, positions_raises=False):
+def _responder(bridge_ok=True, positions=None, positions_raises=False, orders=None):
     def fake_get(url, timeout=8.0):
         if url.endswith("/health"):
             if not bridge_ok:
@@ -37,7 +37,7 @@ def _responder(bridge_ok=True, positions=None, positions_raises=False):
                 raise TimeoutError("timed out")
             return {"positions": list(positions or [])}
         if url.endswith("/orders"):
-            return {"orders": []}
+            return {"orders": list(orders or [])}
         if url.endswith("/daily_pnl"):
             return {"daily_pnl": {"items": []}}
         if "screener_latest.json" in url:
@@ -80,3 +80,35 @@ def test_known_positions_still_report_real_mismatches(monkeypatch):
     assert "broker_without_journal" in _kinds(state)
     assert state["positions_known"] is True
     assert state["reconcile"] == "checked"
+
+
+def test_working_buy_order_is_pending_not_a_phantom_position(monkeypatch):
+    monkeypatch.setattr(scalp_audit, "_get", _responder(
+        positions=[],
+        orders=[{"code": "069510", "order_no": 27187, "filled_qty": 0,
+                 "cancelable_qty": 1}]))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    assert "journal_without_broker" not in _kinds(state)
+    assert "unfilled_order_open" in _kinds(state)
+    assert state["pending_entry_codes"] == ["069510"]
+    assert state["reconcile"] == "checked"
+
+
+def test_partially_filled_order_without_position_still_flags_mismatch(monkeypatch):
+    monkeypatch.setattr(scalp_audit, "_get", _responder(
+        positions=[],
+        orders=[{"code": "069510", "order_no": 27187, "filled_qty": 1,
+                 "cancelable_qty": 0}]))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    assert "journal_without_broker" in _kinds(state)
+    assert state["pending_entry_codes"] == []
+
+
+def test_no_working_order_still_flags_phantom_journal_row(monkeypatch):
+    monkeypatch.setattr(scalp_audit, "_get", _responder(positions=[]))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    assert "journal_without_broker" in _kinds(state)
+    assert state["pending_entry_codes"] == []

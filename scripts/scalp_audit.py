@@ -168,8 +168,8 @@ def audit() -> dict:
             detail = halt_with_positions(loop_state, positions)
             if detail:
                 add("halt_with_position", detail, severity="critical")
-        except Exception:
-            pass
+        except Exception as exc:
+            LOGGER.warning("halt-with-position check skipped: loop_state unreadable: %s", exc)
 
     runner_log = "/mnt/c/Users/jhshi/trader-agent/runner.log"
     try:
@@ -182,8 +182,8 @@ def audit() -> dict:
                 "청산 실패 반복: {0} (최근 400줄) — {1} {2}회".format(
                     ", ".join("{0}:{1}".format(c, n) for c, n in sorted(heavy.items())[:4]),
                     worst[0], worst[1]))
-    except Exception:
-        pass
+    except Exception as exc:
+        LOGGER.warning("exit-block check skipped: runner.log unreadable: %s", exc)
 
     try:
         feed = _get(FEED)
@@ -230,10 +230,12 @@ def audit() -> dict:
 
     broker_codes = {str(p.get("code")) for p in positions if p.get("code")}
     journal_codes = {str(r["code"]) for r in journal_open}
+    pending_codes = {str(o.get("code")) for o in orders
+                     if str(o.get("code")) and int(o.get("filled_qty") or 0) == 0}
     if positions_known:
         for code in sorted(broker_codes - journal_codes):
             add("broker_without_journal", code)
-        for code in sorted(journal_codes - broker_codes):
+        for code in sorted(journal_codes - broker_codes - pending_codes):
             add("journal_without_broker", code)
         state["reconcile"] = "checked"
     else:
@@ -288,6 +290,7 @@ def audit() -> dict:
     state["positions"] = [{"code": p.get("code"), "qty": p.get("qty"),
                            "eval_pnl": p.get("eval_pnl")} for p in positions]
     state["open_orders"] = len(orders)
+    state["pending_entry_codes"] = sorted(journal_codes & pending_codes)
     state["journal_open"] = len(journal_open)
     state["findings"] = findings
     state["verdict"] = "OK" if not findings else "ALERT:" + ",".join(
