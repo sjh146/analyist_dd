@@ -25,6 +25,7 @@ LOOP_STATE = os.path.join(TA, "loop_state.json")
 RUNNER_LOG = os.path.join(TA, "runner.log")
 TRADER_BACKLOG = os.path.join(PROJ, "docs/QUANT_TRADER_BACKLOG.json")
 LIVE_CONFIG = os.path.join(TA, "config_live.json")
+FIX_DATE = "2026-12-02"
 
 
 def read_journal() -> list[dict] | None:
@@ -233,7 +234,9 @@ def axis_instrumentation(journal: list[dict] | None) -> dict:
     if journal is None:
         return {"name": "G 계측", "issues": ["저널 읽기 실패로 계측 점검 불가"], "facts": facts}
 
-    since = (date.today() - timedelta(days=7)).isoformat()
+    fix_date = date.fromisoformat(FIX_DATE)
+    window_start = date.today() - timedelta(days=7)
+    since = max(window_start, fix_date).isoformat() if date.today() >= fix_date else window_start.isoformat()
     recent_closed = [r for r in journal
                      if float(r.get("exit_price") or 0) > 0
                      and str(r.get("exit_ts") or r.get("ts") or "")[:10] >= since]
