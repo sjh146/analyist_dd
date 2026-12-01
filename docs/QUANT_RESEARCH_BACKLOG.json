@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-11-27T21:40:00+09:00",
+  "updated_at": "2026-12-01T16:49:14+09:00",
   "owner": "quant-researcher",
   "purpose": "장외 자율 데이터 수집·품질 백로그. 각 항목은 재현 명령과 DQ 기준(check)을 스스로 갖고, scripts/researcher_cycle.py 가 앞에서부터 실행한다.",
   "rules": [
@@ -670,13 +670,28 @@
           "ts": "2026-11-27T20:47:48+09:00",
           "rc": 0,
           "detail": "T17: 1 >= 1 → 충족"
+        },
+        {
+          "ts": "2026-11-28T22:47:43+09:00",
+          "rc": 0,
+          "detail": "T17: 1 >= 1 → 충족"
+        },
+        {
+          "ts": "2026-11-30T02:48:11+09:00",
+          "rc": 0,
+          "detail": "T17: 1 >= 1 → 충족"
+        },
+        {
+          "ts": "2026-12-01T02:48:11+09:00",
+          "rc": 0,
+          "detail": "T17: 1 >= 1 → 충족"
         }
       ],
       "result": {
         "detail": "T17: 1 >= 1 → 충족",
         "check_value": 1.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_T17_20261127-204748.log"
+        "log": "data/reports/res_cycle/logs/res_T17_20261201-024811.log"
       }
     },
     {
@@ -999,13 +1014,33 @@
           "ts": "2026-11-27T02:47:39+09:00",
           "rc": 0,
           "detail": "R21: 34 <= 2 → 미달"
+        },
+        {
+          "ts": "2026-11-28T02:48:14+09:00",
+          "rc": 0,
+          "detail": "R21: 11 <= 2 → 미달"
+        },
+        {
+          "ts": "2026-11-29T04:48:07+09:00",
+          "rc": 0,
+          "detail": "R21: 11 <= 2 → 미달"
+        },
+        {
+          "ts": "2026-11-30T15:36:10+09:00",
+          "rc": 0,
+          "detail": "R21: 11 <= 2 → 미달"
+        },
+        {
+          "ts": "2026-12-01T15:36:07+09:00",
+          "rc": 0,
+          "detail": "R21: 14 <= 2 → 미달"
         }
       ],
       "result": {
-        "detail": "R21: 34 <= 2 → 미달",
-        "check_value": 34.0,
+        "detail": "R21: 14 <= 2 → 미달",
+        "check_value": 14.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R21_20261127-024722.log"
+        "log": "data/reports/res_cycle/logs/res_R21_20261201-153552.log"
       },
       "setup_needed": [
         "R21 감시 문턱/회전 주기 결정 필요 — 실측 2026-10-02 16:0x: 회전 = 250종목/일(호출 상한 500) ÷ 유니버스 794종목 = 3.18거래일 주기 → 수집이 완벽해도 꼬리 지연의 정상값이 3거래일이라 check(≤2)가 매 틱 2↔3 을 오간다(전량 스윕 직후에만 2). 선택지: (A) check 를 ≤3 으로 완화(문턱 변경 = 리뷰보드 승인) (B) 일일 호출 상한을 400종목/일(=800콜)로 확대해 주기를 2일로 단축(KIS 일일 한도 확인 필요). 권고 = (B). 어느 쪽이든 결정 전까지 이 줄은 오탐으로 읽어야 한다.",
@@ -1110,7 +1145,7 @@
         "detail": "R25: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R25_20261127-064805.log"
+        "log": "data/reports/res_cycle/logs/res_R25_20261130-184743.log"
       },
       "recurring": true,
       "check": "docker exec stock_postgres psql -U stock_user -d stock_trading -tAc \"SELECT CASE WHEN EXTRACT(isodow FROM CURRENT_DATE) >= 6 THEN 0 WHEN (SELECT COALESCE(MAX(rcept_dt), DATE '1900-01-01') FROM disclosures) >= CURRENT_DATE - 7 THEN 0 ELSE 1 END\"",
@@ -1263,6 +1298,21 @@
         },
         {
           "ts": "2026-11-27T06:48:05+09:00",
+          "rc": 0,
+          "detail": "R25: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-28T06:47:51+09:00",
+          "rc": 0,
+          "detail": "R25: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-29T16:48:15+09:00",
+          "rc": 0,
+          "detail": "R25: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-30T18:47:43+09:00",
           "rc": 0,
           "detail": "R25: 0 <= 0 → 충족"
         }
@@ -1450,13 +1500,28 @@
           "ts": "2026-11-27T16:47:59+09:00",
           "rc": 0,
           "detail": "R27: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-28T18:48:05+09:00",
+          "rc": 0,
+          "detail": "R27: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-29T22:47:25+09:00",
+          "rc": 0,
+          "detail": "R27: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-30T22:47:35+09:00",
+          "rc": 0,
+          "detail": "R27: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R27: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R27_20261127-164759.log"
+        "log": "data/reports/res_cycle/logs/res_R27_20261130-224735.log"
       },
       "note": " || **[2026-10-09 21:1x 스캔 — 자기신고 미배선 러너 목록]** 크론이 실제로 돌리는데 dq_runner_claim 행을 만들지 않는 수집 경로 3개(배선조차 없음, R23 텍스트 휴리스틱에도 걸린다): ① `kis_backfill_range.py`(kis_backfill.sh) — record_claim 문자열 0 ② `run_close_job.py`(close_job.sh) — 컨테이너 내부라 dq_claim.py 모듈 부재(R28 유형 → phase 로그 브리지 필요) ③ `run_swing_job.py`(swing_pipeline.sh 도 동일, claim 브리지 0). 다음 사이클: ②③은 full_pipeline_dd.sh 의 `scripts/yf_claim_from_phase_log.py` 를 그대로 재사용, ①은 러너 내부 배선(크론 파일 무수정)."
     },
@@ -1884,13 +1949,28 @@
           "ts": "2026-11-27T15:35:53+09:00",
           "rc": 0,
           "detail": "R35: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-28T16:47:55+09:00",
+          "rc": 0,
+          "detail": "R35: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-29T20:48:05+09:00",
+          "rc": 0,
+          "detail": "R35: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-30T20:48:07+09:00",
+          "rc": 0,
+          "detail": "R35: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R35: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R35_20261127-153550.log"
+        "log": "data/reports/res_cycle/logs/res_R35_20261130-204804.log"
       }
     },
     {
@@ -2103,13 +2183,28 @@
           "ts": "2026-11-27T18:47:29+09:00",
           "rc": 0,
           "detail": "R41: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-28T20:47:28+09:00",
+          "rc": 0,
+          "detail": "R41: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-30T00:47:50+09:00",
+          "rc": 0,
+          "detail": "R41: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-12-01T00:47:41+09:00",
+          "rc": 0,
+          "detail": "R41: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R41: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R41_20261127-184722.log"
+        "log": "data/reports/res_cycle/logs/res_R41_20261201-004732.log"
       },
       "notes": " [2026-11-20 21:2x 수리 — 부분 스냅샷 가드, 자율] 실측: 리서처 틱 R41 command(`--today`)는 18:47 에 도는데 일봉 적재(daily_bars.sh)는 18:55 에 끝난다 → `--today` 는 'DB 최신 날짜'를 쓰므로 18:47 에는 **전일 세션(11-19)이 yfinance 스윕분만 든 상태**로 잡혀 기존 정상 기록을 덮었다(11-19: scored 3832→3722 · trade_value_sum 17.99조→null · breadth 64.7→70.9 · adr 2.24→2.72). 19:40 원장 크론(Hermes job 10212cee483b)이 재기록해 53분 뒤 복구 — 그 사이 엔지니어 틱·피드가 그 값을 읽는다. 수리는 시각 하드코딩이 아니라 **내용 판정**: `_looks_partial(new, prev)` = 봉수가 기존×0.98 미만이거나 거래대금 있는 기록을 0/null 로 덮으려 하면 skip(+`--force` 로만 강제). 상향·동일 재실행은 통과하므로 멱등 계약 유지. 회귀 8건 `tests/test_market_pattern_ledger_partial_guard.py`(기존 커버리지 검사 20건 포함 28 통과). 실경로 검증 2종: ① 정상 데이터로 `--today` → changed sessions [] (오탐 없음, 64세션 불변) ② 실 DB + 18:47 로그값(scored 3722·tv null)을 주입 → `[guard] 부분 스냅샷 … 차단` 후 11-19 기록 3832·17.99조 보존."
     },
@@ -2194,13 +2289,33 @@
           "ts": "2026-11-27T00:48:47+09:00",
           "rc": 0,
           "detail": "R43: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-28T00:48:22+09:00",
+          "rc": 0,
+          "detail": "R43: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-29T02:47:53+09:00",
+          "rc": 0,
+          "detail": "R43: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-30T06:48:23+09:00",
+          "rc": 0,
+          "detail": "R43: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-12-01T06:48:35+09:00",
+          "rc": 0,
+          "detail": "R43: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R43: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R43_20261127-004757.log"
+        "log": "data/reports/res_cycle/logs/res_R43_20261201-064806.log"
       }
     },
     {
@@ -2251,13 +2366,28 @@
           "ts": "2026-11-27T21:13:12+09:00",
           "rc": 0,
           "detail": "R44: 0 <= 1 → 충족"
+        },
+        {
+          "ts": "2026-11-29T00:48:39+09:00",
+          "rc": 0,
+          "detail": "R44: 0 <= 1 → 충족"
+        },
+        {
+          "ts": "2026-11-30T04:47:56+09:00",
+          "rc": 0,
+          "detail": "R44: 0 <= 1 → 충족"
+        },
+        {
+          "ts": "2026-12-01T04:48:24+09:00",
+          "rc": 0,
+          "detail": "R44: 0 <= 1 → 충족"
         }
       ],
       "result": {
         "detail": "R44: 0 <= 1 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R44_20261127-211157.log"
+        "log": "data/reports/res_cycle/logs/res_R44_20261201-044754.log"
       },
       "approved_by": "2026-11-21",
       "note": "[11-21 사용자 승인] sns_post_features 일일 배선 승인 — writer 는 있는데 스케줄이 없어 5거래일 동결."
@@ -2351,13 +2481,33 @@
           "ts": "2026-11-27T04:47:43+09:00",
           "rc": 0,
           "detail": "T49: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-28T04:47:29+09:00",
+          "rc": 0,
+          "detail": "T49: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-29T06:47:16+09:00",
+          "rc": 0,
+          "detail": "T49: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-11-30T16:48:06+09:00",
+          "rc": 0,
+          "detail": "T49: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-12-01T16:48:09+09:00",
+          "rc": 0,
+          "detail": "T49: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "T49: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_T49_20261127-044743.log"
+        "log": "data/reports/res_cycle/logs/res_T49_20261201-164809.log"
       }
     },
     {
@@ -2515,7 +2665,7 @@
       "recurring": true,
       "affects_model": true,
       "hypothesis": "R38 의 A안('기록은 모델 창 120거래일 고정')은 문턱·정의 변경이라 2026-10-07 부터 승인 대기였다. 미집행 상태에서 2026-11-24 20:1x 실측은 창이 30일(166행)·525일(24)·42일(19)로 갈려 **모델 창 행이 0개**다. 그 결과 `dq_feature_coverage_illusion_count_model_window`=0(ok)·`dq_feature_illusion_at_120d_count`=0 이 '착시 없음'으로 읽히지만, 같은 시각 전 창 착시는 40 이다. 즉 게이트가 '통과'가 아니라 '실명'이다.",
-      "evidence": "[실측 2026-11-24 21:1x · read-only SQL] `SELECT window_days, count(*) FROM feature_coverage GROUP BY 1` → 30일 166행(computed_at 11-23 20:17, 패널 리빌드) · 525일 24행(11-24 19:10, event 빌더) · 42일 19행(11-24 20:15, supply 빌더). 120일 행 **0**. 같은 시각 Prometheus: illusion_count_model_window 0 / illusion_count 40 / illusion_at_120d_count 0 / non_model_window_rows 209 / feature_count 209 / window_variants 3. 11-13 21:11 전량 재계산 때는 120일 202행(착시 26)이었으므로, 이후 패널 리빌드가 30일 창으로 덮어써 인구가 사라졌다.",
+      "evidence": "[실측 2026-11-24 21:1x · read-only SQL] `SELECT window_days, count(*) FROM feature_coverage GROUP BY 1` → 30일 166행(computed_at 11-23 20:17, 패널 리빌드) · 525일 24행(11-24 19:10, event 빌더) · 42일 19행(11-24 20:15, supply 빌더). 120일 행 **0**. 같은 시각 Prometheus: illusion_count_model_window 0 / illusion_count 40 / illusion_at_120d_count 0 / non_model_window_rows 209 / feature_count 209 / window_variants 3. 11-13 21:11 전량 재계산 때는 120일 202행(착시 26)이었으므로, 이후 패널 리빌드가 30일 창으로 덮어써 인구가 사라졌다. [실측 2026-11-28 00:49 · read-only SQL] window_days 30일 131행(computed_at 11-23~25) · 44일 19행(11-27, supply 빌더) · 528일 59행(11-26~27) · 120일 0행 → 경고 '계기판 실명: 모델 창(120일) 커버리지 행 0/209' 지속. 같은 날 00:48 R43 재빌드도 window_days=44(자기 로드 창)를 기록 — writer 가 모델 창이 아니라 적재 창을 쓰는 것이 원인임을 재확인.",
       "command": null,
       "metric": "모델 창(120거래일) feature_coverage 행수",
       "check": "cd /home/jhshi/analyist_dd && docker exec stock_postgres psql -U stock_user -d stock_trading -tAc \"SELECT count(*) FROM feature_coverage WHERE window_days = 120\"",
@@ -2557,7 +2707,7 @@
       "affects_model": false,
       "source": "researcher",
       "created_at": "2026-11-25T21:22:14+09:00",
-      "updated_at": "2026-11-25T21:22:14+09:00",
+      "updated_at": "2026-12-01T16:49:14+09:00",
       "hypothesis": "supply_market_features 의 krx_total_trading_value 는 krx_trading(market='KOSPI', investor_type='Total') 에서 온다. 그 테이블은 시장별 252행, 최신 2026-09-23 에서 멈췄다 — writer 는 services/krx-collector(pykrx) 이고 KRX 사이트 개편으로 0행이 된 뒤(cron 주석·R42 정정) 아무도 이 테이블을 쓰지 않는다. 빌더는 최근 43일 창을 계산하므로 값이 전부 NaN 이 되어 feature_coverage 상 비영률 0.0000(null_ratio 1.000) = 죽은 피처가 됐다(2026-11-25 11:15 측정). 부활 경로: (A) KRX OpenAPI 투자자별 거래실적 — 이 계정 401 미승인이라 사람이 API 신청해야 한다. (B) market_data 합계 대체 — 정의가 다름을 실측했다(아래). 이 피처는 시장레벨(날짜별 유일값)이라 계약 #6 에 따라 횡단면 모델 피처로 제안하지 않는다 → 부활의 모델 가치는 낮고 원장·레짐 지표용으로만 의미가 있다.",
       "evidence": "실측 2026-11-25 21:1x~22:2x. ① 원천: SELECT market,investor_type,count(*),min,max FROM krx_trading → KOSPI/KOSDAQ Total 각 252행, 2025-06-16~2026-09-23. ② 빌더 창(43일, 2026-10-11~)에서 krx_total_trading_value 비영 0.0000·null 1.000 → supply_market_features 11-10~11-24 전 행 NULL(count=0). ③ 대체원 후보 market_data 합계 vs krx 공식: 일별 비율 krx/md 가 2025-06~2026-03 정확히 1.000(같은 소스), 이후 단조 하락 0.994(04월)→0.917(05~06)→0.904(07)→0.870(08)→0.824(09). ④ ETF trading_value 복구(R45) 후 같은 비율 0.556~0.661(Sep) — ETF 포함·근사로 레벨이 +80% 점프. → 시계열 불연속 없이 공식 시계열을 잇는 방법은 원천 재개(A)뿐. ⑤ 부수 발견: 2026-04~09 의 20% 드리프트는 ETF 결측과 별개로 주식 trading_value 자체가 공식 정의와 어긋나기 시작한 것(수리 전 측정) — 적재 경로별 정의 차이(naver 근사·KIS trdval·KRX ACC_TRDVAL)를 분해해야 한다.",
       "decision_needed": [
@@ -2565,7 +2715,10 @@
         "(C) 부활 포기하고 죽은 피처로 확정 — feature_coverage 에 남겨 죽은 피처로 계상(현 상태)."
       ],
       "recommendation": "(C) 로 두고 (A) 는 KRX API 승인 대기 목록에만 올린다 — 시장레벨 피처라 모델 기여가 없고 대체원은 레벨 불연속을 만든다.",
-      "command": ""
+      "command": "",
+      "needs": [
+        "사람(계정 승인) 또는 (C) 확정 결정: krx_total_trading_value 부활은 (A) KRX OpenAPI 투자자별 거래실적 사용 신청(사람이 계정 승인)만이 시계열 불연속 없이 가능 — 승인되면 krx_trading 수집기를 OpenAPI 로 재배선해 43일 창 즉시 복구. 권고=(C) 죽은 피처로 확정하고 (A)는 KRX API 승인 대기 목록에만 올린다(시장레벨 피처라 횡단면 모델 기여 0, 대체원 market_data 합계는 레벨 불연속 0.99→0.82 실측)."
+      ]
     },
     {
       "id": "R54",
