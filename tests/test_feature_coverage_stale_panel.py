@@ -46,9 +46,16 @@ class _DummyPG:
 
 
 def _panel():
+    """패널 날짜는 실행일 기준 상대값이어야 한다.
+
+    고정 날짜(예: 2026-11-20)를 쓰면 시간이 지나며 신선도 가드가 정상 작동해
+    '신선 빌드' 테스트가 실패한다(2026-12-01 실측: 11일 경과 → exit 3).
+    """
+    end = dt.date.today()
+    start = end - dt.timedelta(days=1)
     return pd.DataFrame({
         "stock_code": ["A", "A", "B", "B"],
-        "date": ["2026-11-19", "2026-11-20", "2026-11-19", "2026-11-20"],
+        "date": [start.isoformat(), end.isoformat(), start.isoformat(), end.isoformat()],
         "feat_a": [0.0, 1.0, 2.0, 3.0],
         "feat_b": [0.0, 0.0, 0.0, 0.0],
     })

@@ -5,3 +5,17 @@
 {"checked_at": "2026-11-23T19:37:30", "totals": {"passed": 1641, "failed": 4, "errors": 0, "suites_ok": 4, "suites_bad": 1, "seconds": 131.3}, "regressions": []}
 {"checked_at": "2026-11-23T20:09:10", "totals": {"passed": 1651, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 159.8}, "regressions": []}
 {"checked_at": "2026-11-23T20:14:17", "totals": {"passed": 1651, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 179.8}, "regressions": []}
+{"checked_at": "2026-11-24T02:55:15", "totals": {"passed": 1706, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 190.9}, "regressions": []}
+{"checked_at": "2026-11-25T02:55:10", "totals": {"passed": 1140, "failed": 1, "errors": 0, "suites_ok": 1, "suites_bad": 1, "seconds": 92.0}, "regressions": ["root-tests"]}
+{"checked_at": "2026-11-26T02:54:12", "totals": {"passed": 1150, "failed": 3, "errors": 0, "suites_ok": 1, "suites_bad": 1, "seconds": 82.2}, "regressions": []}
+{"checked_at": "2026-11-26T09:21:29", "totals": {"passed": 0, "failed": 0, "errors": 0, "suites_ok": 0, "suites_bad": 3, "seconds": 4.0}, "regressions": []}
+{"checked_at": "2026-11-26T09:26:08", "totals": {"passed": 1152, "failed": 3, "errors": 0, "suites_ok": 1, "suites_bad": 4, "seconds": 87.2}, "regressions": []}
+{"checked_at": "2026-11-26T09:30:57", "totals": {"passed": 1152, "failed": 3, "errors": 0, "suites_ok": 0, "suites_bad": 2, "seconds": 82.9}, "regressions": ["api-gateway"]}
+{"checked_at": "2026-11-26T09:35:22", "totals": {"passed": 1152, "failed": 3, "errors": 0, "suites_ok": 0, "suites_bad": 2, "seconds": 83.0}, "regressions": []}
+{"checked_at": "2026-11-26T09:40:40", "totals": {"passed": 1846, "failed": 3, "errors": 0, "suites_ok": 4, "suites_bad": 1, "seconds": 125.3}, "regressions": []}
+{"checked_at": "2026-11-27T02:55:13", "totals": {"passed": 1876, "failed": 3, "errors": 0, "suites_ok": 4, "suites_bad": 1, "seconds": 133.0}, "regressions": []}
+{"checked_at": "2026-11-28T02:52:59", "totals": {"passed": 1884, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 130.4}, "regressions": []}
+{"checked_at": "2026-11-29T02:52:34", "totals": {"passed": 1887, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 133.6}, "regressions": []}
+{"checked_at": "2026-11-30T02:53:12", "totals": {"passed": 1890, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 134.5}, "regressions": []}
+{"checked_at": "2026-12-01T02:56:39", "totals": {"passed": 1911, "failed": 2, "errors": 0, "suites_ok": 4, "suites_bad": 1, "seconds": 144.5}, "regressions": ["root-tests"]}
+{"checked_at": "2026-12-01T13:48:27", "totals": {"passed": 1919, "failed": 0, "errors": 0, "suites_ok": 5, "suites_bad": 0, "seconds": 132.7}, "regressions": []}

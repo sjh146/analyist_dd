@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-11-23T20:14:17",
+  "checked_at": "2026-12-01T13:48:27",
   "results": [
     {
       "name": "root-tests",
       "rc": 0,
-      "seconds": 90.2,
-      "passed": 1035,
+      "seconds": 85.9,
+      "passed": 1186,
       "failed": null,
       "errors": null,
       "skipped": 4,
@@ -15,7 +15,7 @@
     {
       "name": "api-gateway",
       "rc": 0,
-      "seconds": 0.8,
+      "seconds": 0.4,
       "passed": null,
       "failed": null,
       "errors": null,
@@ -26,8 +26,8 @@
     {
       "name": "trader-core",
       "rc": 0,
-      "seconds": 27.1,
-      "passed": 378,
+      "seconds": 18.7,
+      "passed": 490,
       "failed": null,
       "errors": null,
       "skipped": null,
@@ -37,8 +37,8 @@
     {
       "name": "trader-runner",
       "rc": 0,
-      "seconds": 18.5,
-      "passed": 170,
+      "seconds": 14.9,
+      "passed": 174,
       "failed": null,
       "errors": null,
       "skipped": null,
@@ -48,23 +48,22 @@
     {
       "name": "trader-bridge",
       "rc": 0,
-      "seconds": 43.2,
-      "passed": 68,
+      "seconds": 12.8,
+      "passed": 69,
       "failed": null,
       "errors": null,
       "skipped": null,
       "tail": [],
-      "attempts": 2,
-      "flaky": true
+      "attempts": 1
     }
   ],
   "regressions": [],
   "totals": {
-    "passed": 1651,
+    "passed": 1919,
     "failed": 0,
     "errors": 0,
     "suites_ok": 5,
     "suites_bad": 0,
-    "seconds": 179.8
+    "seconds": 132.7
   }
 }
