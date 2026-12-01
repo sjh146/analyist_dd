@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-01T17:18:57+09:00",
+  "updated_at": "2026-12-01T17:36:39+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -15624,7 +15624,7 @@
     {
       "id": "CG182",
       "priority": 1,
-      "status": "pending",
+      "status": "done",
       "kind": "experiment",
       "owner": "engineer",
       "affects_model": true,
@@ -15637,7 +15637,7 @@
       "est_minutes": 15,
       "command_verified_at": "2026-11-09T22:1x+09:00 (config 자체점검 6/6 PASS · scripts/_cg182_config_test.py)",
       "setup_needed": "없음(2026-12-01 18:0x 해소): 잔여 선행이던 '패널이 2026-09-23 에서 끝난다'가 panel_prod200_v6o_mho.npz(61,640행·226피처·2025-08-04~2026-11-17·open 포함)로 해결됐고, 3개 제외 피처(momentum_op·momentum_ni·momentum_3_12m)의 패널 내 존재를 실측 확인했다. config 자체점검은 2026-11-09 6/6 PASS 그대로 유효(코드 무변경).",
-      "note": "2026-11-09 21:5x 엔지니어 자율. CG181 실측 근거: momentum_op IC +0.0920(t 5.47, 8~9월) → −0.1459(t −6.19, 10~11월) · momentum_ni +0.0849 → −0.1312 · momentum_3_12m +0.0714 → −0.0709 · bb_position −0.0872 → −0.0666(부호 유지). 전방 성적표 h1 top10 −0.4461% vs 전체 +0.4790%. | 2026-11-09 22:1x 엔지니어 자율(장외 틱) — setup 구현 완료·pending 승격. 실측: 배포 챔피언 173피처에 momentum_op·momentum_ni·momentum_3_12m **모두 포함**, 패널에서는 비상수. 단계 1 명령은 같은 런 2-arm(대조 vs 제거)·5폴드×3시드, est 90분·컨테이너 timeout 9000s(1.5×est). 잔여 차단요인은 패널 커버리지(10~11월 부재) — 단계 2 는 새 패널 빌드 선행. | 2026-11-11 02:1x 정정(엔지니어): 이 arm 은 core_only=True 라서 애초에 불가능했다 — 배포 챔피언 173피처에는 3종이 있지만 스윕 경로는 CORE_FEATURES 48 로 잘린다. 게다가 현 패널은 구간이 2026-09-23 에서 끝나 부호 반전 국면(10-09~11-06)을 포함하지 않는다. 교정판은 CG189(게이트 OFF 4-arm · CG188 신선 패널 재사용)로 이관한다. | 2026-12-01T17:18:57+09:00 엔지니어: 신선 패널(v6o_mho) 배선으로 pending 승격. 런 규모 2 config×5폴드×5시드=50 cell (CG618 실측 6.8s/cell → ≈6분, est 15분). ⚠ 대조군은 게이트 OFF 풀이 아니라 같은 core48 의 ctl arm 이다.",
+      "note": "2026-11-09 21:5x 엔지니어 자율. CG181 실측 근거: momentum_op IC +0.0920(t 5.47, 8~9월) → −0.1459(t −6.19, 10~11월) · momentum_ni +0.0849 → −0.1312 · momentum_3_12m +0.0714 → −0.0709 · bb_position −0.0872 → −0.0666(부호 유지). 전방 성적표 h1 top10 −0.4461% vs 전체 +0.4790%. | 2026-11-09 22:1x 엔지니어 자율(장외 틱) — setup 구현 완료·pending 승격. 실측: 배포 챔피언 173피처에 momentum_op·momentum_ni·momentum_3_12m **모두 포함**, 패널에서는 비상수. 단계 1 명령은 같은 런 2-arm(대조 vs 제거)·5폴드×3시드, est 90분·컨테이너 timeout 9000s(1.5×est). 잔여 차단요인은 패널 커버리지(10~11월 부재) — 단계 2 는 새 패널 빌드 선행. | 2026-11-11 02:1x 정정(엔지니어): 이 arm 은 core_only=True 라서 애초에 불가능했다 — 배포 챔피언 173피처에는 3종이 있지만 스윕 경로는 CORE_FEATURES 48 로 잘린다. 게다가 현 패널은 구간이 2026-09-23 에서 끝나 부호 반전 국면(10-09~11-06)을 포함하지 않는다. 교정판은 CG189(게이트 OFF 4-arm · CG188 신선 패널 재사용)로 이관한다. | 2026-12-01T17:18:57+09:00 엔지니어: 신선 패널(v6o_mho) 배선으로 pending 승격. 런 규모 2 config×5폴드×5시드=50 cell (CG618 실측 6.8s/cell → ≈6분, est 15분). ⚠ 대조군은 게이트 OFF 풀이 아니라 같은 core48 의 ctl arm 이다. | 2026-12-01T17:36:39+09:00 엔지니어 판정: 실행 rc=0·8.3분(2 config×5폴드×5시드=50 cell). arm 차이가 선별 단계에서 소거돼 A/B 가 성립하지 않았다 — 'top30 선별' 축에서는 제외 목록이 선별 결과와 교집합이 있어야 실험이 된다. 같은 결론을 선별 멤버 기준으로 다시 잰 것이 CG182b.",
       "attempts": [
         {
           "ts": "2026-11-11T01:03:48+09:00",
@@ -15654,14 +15654,27 @@
           "detail": "CORE_FEATURES 게이트가 선별 전에 3종을 제거 → arm==control (로그 \"피처군 제외 0개\")",
           "log": "data/reports/me_cycle/logs/me_cycle_CG182_20261111-010130.log",
           "elapsed_min": 2.3
+        },
+        {
+          "ts": "2026-12-01T17:27:48+09:00",
+          "rc": 0,
+          "verdict": "노이즈",
+          "detail": "[arm 미지정] CG182_ctl_h5 제외 최고 CG182_momdrop_h5 0.5351 vs CG182_ctl_h5 0.5351 → Δ+0.0000",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG182_20261201-171918.log",
+          "elapsed_min": 8.5
         }
       ],
       "result": {
-        "verdict": "실행실패(설계 결함)",
-        "detail": "arm 이 원리적으로 대조군과 같았다 — exclude_names 3종(momentum_op·momentum_ni·momentum_3_12m)이 CORE_FEATURES 48개에 없어(core_only 게이트가 먼저 잘라냄) 제외 대상이 선별 전에 이미 사라졌다. 로그 실측: \"피처군 제외 0개 []\" → RuntimeError 로 측정 전 중단. 대조군은 정상 완주(0.5315±0.0200, 5폴드, rows 32,401, 실효피처 30). 패널 실측(panel_prod200): momentum_op std 5453.5·비영 36,585/54,800 · momentum_ni std 1,787.1·32,407 · momentum_3_12m std 1.196·50,481 → 게이트를 끄면 3종 모두 시간가변으로 살아 있다."
+        "verdict": "판정불가(arm 이 기계적으로 동일) — 제외 3종이 top30 선별에 한 번도 들어가지 않았다",
+        "detail": "같은 런·같은 패널(panel_prod200_v6o_mho 200종목·314날짜·5폴드): CG182_ctl_h5 0.5351±0.0147(daily 0.5357) vs CG182_momdrop_h5 0.5351±0.0147(daily 0.5357) → **폴드별 Δ 전부 +0.0000** (5/5 동일)·선별 피처 집합도 폴드마다 완전 일치. 이유: select=top30 이 폴드별 중요도로 30개를 고르는데 momentum_op·momentum_ni·momentum_3_12m 은 어느 폴드에서도 선별에 들지 않았다 → 제거 arm 이 no-op. 선별에 실제로 들어가는 모멘텀 계열은 kalman_momentum_1d/5d·momentum_1m_reverse·momentum_vs_volatility 등이다(후속 CG182b).",
+        "delta": 0.0,
+        "fold_win": "0/5(전부 0)",
+        "elapsed_min": 8.3,
+        "log": "data/reports/me_cycle/logs/me_cycle_CG182_20261201-171918.log",
+        "summary": "/app/reports/overnight/cg182_wf_summary.json"
       },
       "superseded_by": "CG189",
-      "updated_at": "2026-12-01T17:18:57+09:00",
+      "updated_at": "2026-12-01T17:36:39+09:00",
       "not_before": "2026-12-01T17:18:57+09:00",
       "summary_out": "/app/reports/overnight/cg182_wf_summary.json",
       "arm": "CG182_momdrop_h5 (core48 − momentum_op/momentum_ni/momentum_3_12m)"
@@ -32143,7 +32156,34 @@
       "metric": "diagnostic_auc",
       "est_minutes": 5,
       "note": "2026-12-01T17:18:57+09:00 엔지니어 자율(장외 틱·규칙 4). 30분 만에 축 종결 — v1 수치를 '첫 0.60 돌파'로 보고할 뻔했고 라벨 순열 널이 잡았다. 교훈을 references/lessons-2026-11b.md 에 기록. 승격 아님."
+    },
+    {
+      "id": "CG182b",
+      "kind": "experiment",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 1,
+      "created_at": "2026-12-01T17:36:39+09:00",
+      "updated_at": "2026-12-01T17:36:39+09:00",
+      "title": "[비정상성·후속] 선별에 실제로 들어가는 모멘텀 계열 8종을 제거하면 OOS AUC 가 오르는가 (CG182 가 no-op 였던 것의 재측정)",
+      "hypothesis": "CG182 실측(2026-12-01 17:27): top30 선별에서 momentum_op/ni/3_12m 은 한 번도 선택되지 않아 제거 arm 이 무효였다. 반면 매 폴드 선택되는 모멘텀 계열(kalman_momentum_1d/5d·momentum_1m_reverse·momentum_vs_volatility·relative_strength 등)이 최근 국면(모멘텀 부호 반전)에서 역방향으로 작동한다면, 이들을 제거한 arm 이 ctl 보다 높아야 한다.",
+      "arm": "CG182b_momfam_h5 (core48 − 모멘텀 계열 8종, top30 선별)",
+      "counterfactual": "CG182_ctl_h5 (같은 런·같은 행·같은 폴드·제거 없음)",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 2400 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mho.npz --days 420 --folds 5 --seeds 5 --only CG182_ctl_h5,CG182b_momfam_h5 --out /app/reports/overnight/cg182b_wf.jsonl --summary-out /app/reports/overnight/cg182b_wf_summary.json'",
+      "success": "사전 등록(2026-12-01 17:29, 실행 전): 짝 Δ(momfam − ctl) 폴드평균 ≥ +0.02 & 양(+) 4/5 → 신호(다음은 같은 런 체결가능 순기대). 0~+0.02 → 노이즈로 기록하고 비정상성/모멘텀 축 종결. <0 → 음의 기여 종결.",
+      "result": {
+        "verdict": "노이즈 — 방향은 5/5 일관되나 문턱(+0.02)의 1/4 크기",
+        "detail": "같은 런: CG182_ctl_h5 0.5351±0.0147(daily 0.5357) vs CG182b_momfam_h5 0.5398±0.0184(daily 0.5403) → 짝 Δ **+0.0044, 양(+) 5/5 폴드**(+0.0035/+0.0030/+0.0015/+0.0012/+0.0130). 최대 기여는 fold5(2026-08-21~11-05, 최근 국면) +0.0130. 두 arm 모두 등록 기준선 0.5406 및 LS_quant_q30_h5(같은 패널 0.5481)보다 낮다 — core48 top30 경로 자체가 173피처 챔피언보다 약하다. 폴드 std 0.0147~0.0184 대비 Δ+0.0044 는 노이즈 범위.",
+        "delta": 0.0044,
+        "fold_win": "5/5",
+        "elapsed_min": 6.0,
+        "summary": "/app/reports/overnight/cg182b_wf_summary.json"
+      },
+      "metric": "wf_sweep_summary",
+      "est_minutes": 15,
+      "note": "2026-12-01T17:36:39+09:00 엔지니어 자율(CG182 판정 직후, 장외 틱). 코드 변경: scripts/wf_label_sweep.py CONFIGS 에 CG182b_momfam_h5 추가(제외 8종, 전부 패널 존재 확인). 판정은 사전등록 ②(0≤Δ<0.02 → 노이즈) 적용. 돈 지표는 돌리지 않았다 — 문턱 미달이라 사전등록상 승격 후속 대상이 아니다(필요하면 CG182c 로 분리)."
     }
   ],
-  "updated": "2026-12-01T17:18:57+09:00"
+  "updated": "2026-12-01T17:36:39+09:00"
 }

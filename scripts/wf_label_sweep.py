@@ -1082,6 +1082,12 @@ CONFIGS = [
      "core_only": True,
      "exclude_names": ["momentum_op", "momentum_ni", "momentum_3_12m"],
      "desc": "CG182 arm — 부호가 뒤집힌 모멘텀 3종 제거(같은 런·같은 행)"},
+    {"id": "CG182b_momfam_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "core_only": True,
+     "exclude_names": ["kalman_momentum_1d", "kalman_momentum_5d", "momentum_1m_reverse",
+                       "momentum_vs_volatility", "relative_strength", "momentum_op", "momentum_ni",
+                       "momentum_3_12m"],
+     "desc": "CG182b arm — 선별에 실제로 들어가는 모멘텀 계열 8종 제거(2026-12-01 CG182 판정 후속: 3종 제거는 top30 선별에 안 들어가 무효)"},
 
 
 
