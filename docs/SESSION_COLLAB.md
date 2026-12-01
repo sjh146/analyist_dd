@@ -104,3 +104,53 @@ python3 scripts/session_lock.py run quant_board --owner discord --ttl 300 -- \
 
 검증(2026-12-01 완료): `hermes hooks doctor` → exists/executable · allowlisted · unchanged · valid JSON.
 수동 페이로드 시험 → `cli` 는 context JSON, `discord` 는 `{}`, rc=0.
+
+## 8. 기계 강제 — 커밋 가드 · 크론 단독 소유 (2026-12-01)
+
+규약이 문서로만 있으면 지켜지지 않는다(11-26 사고). 아래 3가지로 **기계가 막는다**.
+
+### 8.1 영역 판정 + 커밋 훅
+```bash
+python3 scripts/area_guard.py areas                 # 경로 → 영역(A/B/C/D) 표
+python3 scripts/area_guard.py check --owner gateway # 스테이징 파일 검사
+```
+| 영역 | 소유자 | 예 |
+|---|---|---|
+| A | **terminal 전속** | cron/, deploy/, feed_export.py, code_publish_auto.py, api_health_probe.py |
+| B | **gateway 전속** | docs/QUANT_*BACKLOG.json, QUANT_BOARD.md, model_engineer_cycle.py |
+| C | 공유(잠금 필요) | scripts/(그 외), docs/(그 외), services/ |
+| D | 자유 | data/ 산출물·로그·캐시 |
+
+훅 설치(각 세션이 한 번):
+```bash
+install -m 755 tools/git_hooks/pre-commit .git/hooks/pre-commit
+export SESSION_OWNER=gateway     # 게이트웨이 세션에서
+```
+- A 위반은 **항상 차단**(rc=2). B 위반도 차단. C는 잠금 없으면 경고.
+- 사용자가 명시적으로 예외를 지시한 경우에만 `SESSION_OWNER` 를 바꿔 커밋하고, 커밋 메시지에 사유를 남긴다.
+
+### 8.2 crontab 은 터미널 단독 소유
+`crontab -l > tmp` → 수정 → `crontab tmp` 는 **병합이 없다**. 두 세션이 각자 하면 나중 쪽이 상대 변경을 통째로 날린다.
+```
+게이트웨이:  python3 scripts/cron_request.py add --schedule "30 7 * * 1-5" \
+                --command "/home/jhshi/cron/foo.sh" --why "이유"
+터미널:      python3 scripts/cron_request.py list   → 반영 후 done CRQxxxxxx --note "..."
+```
+큐: `data/state/cron_requests.json`
+
+### 8.3 분업표 (현재)
+| 작업 | 담당 | 근거 |
+|---|---|---|
+| 라이브 트레이더 코드·설정·주문 경로 | terminal | TRADER_LIVE_OWNERSHIP.md |
+| 크론 추가/시각 변경/가드 | terminal | 8.2 |
+| 피드 생성·게시·코드 번들 | terminal | deploy 사슬 |
+| API·수집기 생존 점검 | terminal | api_health_probe.py |
+| 백로그 등록·판정(CG·R 번호) | gateway | QUANT_*BACKLOG.json |
+| 엔지니어·연구 루프(모델·피처 A/B) | gateway | model_engineer_cycle.py |
+| 보드·스코어보드·리포트 문서 | gateway | QUANT_BOARD.md, SCOREBOARD.md |
+| 장중 관측·검증 요약 | terminal(실행) + gateway(기록) | intraday_verify.sh → 보드 |
+
+### 8.4 충돌이 났을 때
+1. 커밋 전 `git fetch && git rebase origin/master`
+2. 상대 커밋을 되돌리지 말고 **내 변경만 재적용**
+3. A 영역 파일이 상대에 의해 바뀌었으면 **즉시 사용자에게 보고**(자동 원복 금지)

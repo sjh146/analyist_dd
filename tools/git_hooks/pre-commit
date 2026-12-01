@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# 커밋 가드 — 영역 소유권(A 터미널 전속 / B 게이트웨이 전속 / C 공유) 검사
+# 세션 소유자는 SESSION_OWNER 환경변수로 지정한다(기본 terminal).
+# A 영역 위반은 항상 차단, C 영역은 경고(잠금 없이 커밋 시).
+set -uo pipefail
+REPO="/home/jhshi/analyist_dd"
+OWNER="${SESSION_OWNER:-terminal}"
+cd "$REPO" || exit 0
+[ -f "$REPO/scripts/area_guard.py" ] || exit 0
+/usr/bin/python3 "$REPO/scripts/area_guard.py" check --owner "$OWNER"
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  echo "커밋 가드: 통과 ($(git diff --cached --name-only | wc -l) 파일)"
+fi
+exit "$rc"
