@@ -1,0 +1,23 @@
+{
+ "date": "2026-11-27",
+ "n_matched": 60,
+ "replay": {
+  "mean": 0.0939,
+  "p50": 0.0695,
+  "max": 0.3222
+ },
+ "live": {
+  "mean": 0.2088,
+  "p50": 0.1933,
+  "max": 0.5325
+ },
+ "mean_ratio": 0.4499,
+ "pearson": -0.0148,
+ "spearman": -0.06,
+ "topk_overlap": {
+  "top5": "1/5",
+  "top10": "4/10",
+  "top20": "7/20"
+ },
+ "ratio_median": 0.4
+}

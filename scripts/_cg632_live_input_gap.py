@@ -74,6 +74,8 @@ def main() -> int:
     ap.add_argument("--zero-group", default=None,
                     help="이 그룹(short/event/news/sns/kalman/macro)에 속한 피처를 0 으로 만든 뒤 채점한다(입력결손 A/B)")
     ap.add_argument("--only-date", default=None, help="이 날짜만 측정(빠른 A/B)")
+    ap.add_argument("--dump-scores", default=None,
+                    help="종목별 재계산 점수를 JSON 으로 저장(라이브 발행 점수와 순위 비교용)")
     a = ap.parse_args()
 
     import logging
@@ -117,6 +119,7 @@ def main() -> int:
         zero_pat = GROUPS.get(a.zero_group) if a.zero_group else None
         zeroed = [f for f in feature_names if zero_pat and re.search(zero_pat, f)]
         scores = []
+        score_by_code = {}
         for code, vec in vectors.items():
             v = vec.copy()
             if zeroed:
@@ -124,6 +127,7 @@ def main() -> int:
                 v[idx] = 0.0
             sc = model.predict_single(v)["confidence"]
             scores.append(float(sc))
+            score_by_code[code] = float(sc)
         nonzero_frac = 1.0 - (sum(zeros.values()) / float(len(vectors) * len(feature_names)))
         grp = {}
         for g, pat in GROUPS.items():
@@ -150,6 +154,7 @@ def main() -> int:
             "all_zero_features": all_zero,
         }
         vecs[dt] = vectors
+        out["dates"][dt]["score_by_code"] = score_by_code if a.dump_scores else {}
         print(f"{dt}: n={len(vectors)} nonzero={nonzero_frac:.3f} scores p50={np.percentile(scores,50):.4f} "
               f"p90={np.percentile(scores,90):.4f} max={max(scores):.4f} ge055={sum(1 for s in scores if s>=0.55)}")
 
