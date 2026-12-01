@@ -274,3 +274,36 @@ These files gate real money, so an edit's blast radius is measured in blocked or
   recorded; broker position objects do not carry it.
 - A feed/path that real orders already consume must stay **bit-identical** for those consumers when you
   add a new path beside it; verify by diff, not by the new test passing.
+
+### A field the code writes is not a field the journal holds — query the live rows
+
+An attribution field (exit order type, reference price, exit quote, fees) can be set by one exit caller and
+lost by another: the monitor path and the tick path each build their own `OrderPlan`, so a change made in one
+leaves the other writing a plan whose `algo` lacks the key. A commit message claiming "both paths" plus a
+green test is **not** evidence. Verify against the store, before and after:
+
+```python
+for r in conn.execute("select code, exit_ts, algo_json, fees, pnl from trades"
+                      " where exit_ts is not null order by exit_ts desc limit 5"):
+    a = json.loads(r["algo_json"] or "{}")
+    print(r["code"], {k: a.get(k) for k in ("rule", "exit_order", "reference_price", "exit_quote")}, r["fees"])
+```
+
+When the fields are missing, fix it at the **single write point** (the function that writes the fill into the
+journal), not at each caller: derive `exit_order` from `plan.order_type`, fall back `reference_price` to the
+plan price or the fill price, and tag the derived value (`exit_order_source`) so an audit can tell origins
+apart. Callers come and go; the journal writer is the one place every exit passes through. Add a test that
+builds the *minimal* plan a bare caller would (only `rule` in `algo`) and asserts the row still carries the
+audit fields.
+
+### Book fees at the exit, not only in the evening cron
+
+A fee backfill that needs a connected bridge silently skips on exactly the days the bridge is down, and the
+journal then reports **gross** P&L for those trades — every expectancy figure derived from it is wrong. Book
+the rate-model fee when the row is closed (commission both sides + sell-side tax), keep those rates in **one**
+module the backfill tool also imports, and tag the row (`fees_model`) so a broker-reconciled value can
+overwrite it later. `close_trade(fees=...)` then stores **net** pnl.
+
+Consequence to expect: tests that assert gross pnl (`(exit-entry)*qty`) fail — that failure is the contract
+change, not a bug. Update them to `gross - estimate_round_trip_fees(buy, sell)` and say in the commit that
+P&L semantics moved from gross to net, otherwise the next reader "fixes" it back.

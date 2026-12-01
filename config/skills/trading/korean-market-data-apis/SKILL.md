@@ -151,7 +151,10 @@ description: "Use when wiring KIS/KRX/Naver market-data APIs."
   `fluctuationsRatio`(**문자열 % — 정렬·비교 전 `float()` 필수**)·`accumulatedTradingValue`·`marketStatus`(`OPEN`)·`localTradedAt`.
 - 지수: 같은 호스트 `/api/realtime/domestic/index/KOSPI,KOSDAQ` → `datas[]` 의 현재값·등락률.
 - **`m.stock.naver.com/api/stock/<code>/integration` 은 현재가·등락률 필드를 주지 않는다**(키 구조가 다름) — 현재가 용도로는 위 폴링 경로를 쓴다.
-  `/basic` 도 필드를 확인한 뒤에만 쓴다.
+  **단일 종목 1콜이면 `/basic` 이 가볍다(실측 필드: `closePrice`·`compareToPreviousClosePrice`·`compareToPreviousPrice.text`=`상승`/`하락`).**
+  주의: `closePrice` 는 **콤마 포함 문자열**(`"2,935"`)이라 `float()` 전에 콤마를 제거해야 하고, 거래량 등 일부 필드는 `None` 으로 온다 —
+  다종목 묶음·`marketStatus`·`accumulatedTradingValue` 가 필요할 때만 폴링 경로로 간다. 브리지·KIS 에 현재가 엔드포인트가 없는 상황에서
+  "지금 얼마야"를 답할 때 이 경로가 가장 짧다.
 - **테마 판정은 대형주와 초소형 테마주를 나눠 본다.** 실측: 지수 −5.5% 인 날 한 테마에서 상한가(+30%)·+24%·+20% 소형주가 나온 반면
   대표 대형주 2개는 −3% 였다 — breadth 없이 "테마가 올랐다"고 쓰면 오보다. 오전 10시 +4~5% 가 11시 반 +0.2/−0.5% 로 밀리는 일도 흔하므로
   **조회 시각을 반드시 적는다**.
