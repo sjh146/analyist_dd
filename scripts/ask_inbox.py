@@ -8,6 +8,8 @@
   ask_inbox.py add --summary "..." [--ref path] [--owner discord]
   ask_inbox.py list
   ask_inbox.py answer <id> [--note "..."]
+  ask_inbox.py pending-count  # 대기 건수(자동 트리거 판정)
+  ask_inbox.py claim [--limit N]   # 대기 → 작업중(워커가 중복 처리 방지)
   ask_inbox.py context        # 훅 진입점: {"context": "..."} 또는 {}
 """
 
@@ -94,6 +96,56 @@ def cmd_answer(args) -> int:
     return 1
 
 
+def cmd_pending_count() -> int:
+    print(len(pending(load())))
+    return 0
+
+
+def cmd_claim(args) -> int:
+    """대기 항목을 working 으로 표시한다(자동 워커 중복 처리 방지).
+
+    워커가 죽으면 60분 뒤 다시 pending 으로 돌려놓는다(claim_ttl_minutes).
+    """
+    data = load()
+    now = datetime.now()
+    got: list[str] = []
+    for item in data["items"]:
+        if item.get("status") == "working":
+            claimed = item.get("claimed_at")
+            try:
+                age = (now - datetime.fromisoformat(claimed)).total_seconds() / 60.0
+            except (TypeError, ValueError):
+                age = 0.0
+            if age < 60.0:
+                continue
+            item["status"] = "pending"
+        if item.get("status") != "pending" or len(got) >= args.limit:
+            continue
+        item["status"] = "working"
+        item["claimed_by"] = args.owner
+        item["claimed_at"] = now.isoformat(timespec="seconds")
+        got.append(item["id"])
+    if got:
+        save(data)
+    print(" ".join(got))
+    return 0
+
+
+def cmd_reopen(ids: list[str]) -> int:
+    """작업중 항목을 대기로 되돌린다(워커가 시간창 때문에 건너뛸 때)."""
+    data = load()
+    n = 0
+    for item in data["items"]:
+        if item.get("id") in ids and item.get("status") == "working":
+            item["status"] = "pending"
+            item.pop("claimed_at", None)
+            n += 1
+    if n:
+        save(data)
+    print(n)
+    return 0
+
+
 def cmd_context(args) -> int:
     items = pending(load())
     if not items:
@@ -125,6 +177,12 @@ def main() -> int:
     p_ans.add_argument("--note", default=None)
 
     sub.add_parser("context")
+    sub.add_parser("pending-count")
+    p_claim = sub.add_parser("claim")
+    p_claim.add_argument("--limit", type=int, default=3)
+    p_claim.add_argument("--owner", default="worker")
+    p_reopen = sub.add_parser("reopen")
+    p_reopen.add_argument("ids", nargs="+")
 
     args = ap.parse_args()
     if args.action == "add":
@@ -133,6 +191,12 @@ def main() -> int:
         return cmd_list(args)
     if args.action == "answer":
         return cmd_answer(args)
+    if args.action == "pending-count":
+        return cmd_pending_count()
+    if args.action == "claim":
+        return cmd_claim(args)
+    if args.action == "reopen":
+        return cmd_reopen(args.ids)
     return cmd_context(args)
 
 

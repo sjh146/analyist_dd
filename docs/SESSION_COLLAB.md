@@ -164,3 +164,31 @@ AREA_GUARD_FORCE=1 git commit ...   # 위반은 경고로 낮아진다
 1. 커밋 메시지 첫 줄에 `[전역정책]` 표기 + 사유
 2. **동작 변경 금지** — 포맷·주석·예외 처리만. 로직을 바꾸면 A 소유자(터미널)에게 요청
 3. 커밋 후 `python3 -m pytest tests/ -q` 로 회귀 확인
+
+## 9. 요청 → 자동 실행 트리거 (2026-12-01)
+
+### 9.1 훅(소프트) 과 워커(하드) 의 차이
+| 경로 | 동작 | 한계 |
+|---|---|---|
+| `pre_llm_call` 훅 | 터미널 세션이 **턴을 시작할 때** user 메시지에 대기 요청을 주입 | 요청이 와도 턴이 없으면 아무 일도 안 일어남 |
+| `ask_worker.sh` 크론 | 15분마다 인박스를 폴링 → 대기 항목이 있으면 `hermes -z` 1회 실행으로 **실제 처리** | 유휴 시 비용 0(대기 0건이면 즉시 종료) |
+
+```bash
+python3 scripts/ask_inbox.py pending-count   # 0 이면 워커는 즉시 종료
+python3 scripts/ask_inbox.py claim --limit 3 # 대기 → working(중복 처리 방지, 60분 TTL)
+ASK_WORKER_DRY=1 scripts/ask_worker.sh       # 프롬프트만 출력(실행 안 함)
+```
+
+### 9.2 워커가 지키는 규칙(프롬프트에 강제 주입)
+```
+1) 요청 내용을 인박스에서 확인 → 구현 또는 실측 기각(추측 금지)
+2) 테스트 실행(analyist_dd: pytest tests/ -q / trader-agent: trader_core·runner)
+3) 통과 시 커밋·푸시(커밋 메시지에 ASKxxxx)
+4) ask_inbox.py answer <ID> --note "무엇을/왜" 로 회신
+5) 디스코드 3줄 보고
+금지: config_live.json 리스크 파라미터 변경 / 장중 trader-agent 코드 수정 /
+      테스트 실패 상태 커밋 / 승인 필요 항목의 임의 구현(제안만)
+```
+- 실행 시간창: 평일 07:00~22:45, **08:10~09:30·14:45~15:40 은 건너뜀**(매매 경로 자원 경합 방지)
+- 건너뛸 때는 claim 을 `reopen` 으로 되돌려 다음 회차가 집어간다
+- 로그: `reports/ask_worker.log`

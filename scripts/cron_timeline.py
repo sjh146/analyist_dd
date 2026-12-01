@@ -149,7 +149,7 @@ def main() -> int:
     always_on = {"start-feed.sh", "etf_premium_collect.py", "newsgate_keepalive.sh",
                  "service_supervisor.py", "scalp_audit.py", "pipeline_gates_tick.sh",
 
-                 "publish_feed.py"}
+                 "publish_feed.py", "ask_worker.sh"}
 
 
     by_slot_dow: dict[tuple[str, int], list[str]] = defaultdict(list)
