@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-11-30T13:35:00",
+ "updated_at": "2026-12-01T13:30:00+09:00",
  "owner": "quant-trader",
  "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
  "rules": [
@@ -498,18 +498,18 @@
     "value": 1
    },
    "hypothesis": "quant-trader-preopen 크론이 08:20 에 발행하는데 scripts/swing-pipeline.sh 는 08:30:01 에 시작해 08:31:13 에 reports/swing_latest.json 을 갱신한다. 따라서 매일 피드는 **직전 거래일 파이프라인이 만든 하루 낡은** 후보·종가를 싣고, 그 종가가 소비자의 R3 3% 밴드(runner/config.py r3_max_deviation_pct)에 걸려 후보의 60~75%가 진입 단계에서 탈락한다.",
-   "evidence": "2026-11-17 실측: 08:20:40 발행본 signal_date=2026-11-15(직전 11-16 파이프라인 산출물), 08:31:13 파이프라인이 signal_date=2026-11-16 유니버스(swing_universe_2026-11-16.json)를 새로 씀 → 08:32:28 재발행하니 signal_date=11-16·valid_until=11-21 로 신선화되고 후보 리스트도 교체(096530 씨젠 1위 등). 전일(11-16) 루프 로그: 'PRE filter swing: 20 -> 7 (stale/blocked 0, window 0, price 13)' — 13건이 R3 가격편차로 탈락.",
+   "evidence": "2026-11-17 실측: 08:20:40 발행본 signal_date=2026-11-15(직전 11-16 파이프라인 산출물), 08:31:13 파이프라인이 signal_date=2026-11-16 유니버스(swing_universe_2026-11-16.json)를 새로 씀 → 08:32:28 재발행하니 signal_date=11-16·valid_until=11-21 로 신선화되고 후보 리스트도 교체(096530 씨젠 1위 등). 전일(11-16) 루프 로그: 'PRE filter swing: 20 -> 7 (stale/blocked 0, window 0, price 13)' — 13건이 R3 가격편차로 탈락. | 2026-12-01 13:25 재측정: 재발행 rc=0, 20/20/20 발행됐지만 close signal_date 11-27(4일 전) 고정 → 소비자 `PRE filter close: 20 -> 0 (stale/blocked 20)` 로 close 경로 전량 차단. swing/daytrading 은 11-30(1일 전)으로 정상.",
    "success": "매 거래일 발행본의 signal_date 가 직전 거래일이고, 장 시작 전 PRE filter 의 price 탈락이 5건 이하로 줄어든다.",
    "cost": "저",
    "note": "즉시 조치(2026-11-17 08:32): 발행을 한 번 더 돌려 오늘 피드를 신선화했다. 항구 조치(크론 시각 08:20→08:40 이동 또는 발행 래퍼에 '파이프라인 완료 대기')는 크론 파일 수정이라 승인 항목으로 올린다.",
    "result": {
-    "ts": "2026-11-30T13:25:13+09:00",
+    "ts": "2026-12-01T13:25:12+09:00",
     "value": null,
     "check": null,
     "verdict": "수치 없음",
     "rc": 0,
     "stdout_tail": "",
-    "stderr_tail": "3,567 INFO [daytrading] 20건 | score min=71.9 median=78.8 max=83.4 spread=11.5\n2026-11-30 13:25:13,567 INFO [daytrading] edge_scored=20/20\n2026-11-30 13:25:13,569 INFO 발행 완료: /home/jhshi/analyist_dd/data/feed/screener_latest.json (45222 bytes, generated_at=2026-11-30T13:25:13+09:00) edge_scored=60/60"
+    "stderr_tail": "2,675 INFO [daytrading] 20건 | score min=66.9 median=76.3 max=86.9 spread=20.0\n2026-12-01 13:25:12,675 INFO [daytrading] edge_scored=20/20\n2026-12-01 13:25:12,679 INFO 발행 완료: /home/jhshi/analyist_dd/data/feed/screener_latest.json (45169 bytes, generated_at=2026-12-01T13:25:12+09:00) edge_scored=60/60"
    }
   },
   {
@@ -958,15 +958,15 @@
    "owner": "trader",
    "affects_model": false,
    "priority": 1,
-   "status": "pending",
+   "status": "done",
    "metric": "config_vs_live_cap_diff",
    "title": "[실행경로] config_live 상한 6(시장확률 동적 2~6)으로 13:16 변경됐지만 실행 중 루프는 max 3 유지 — 재기동 전까지 변경분 미적용",
    "hypothesis": "runner 가 config 를 기동 시점에만 읽어(재기동 필요) 설정 변경이 장중에 반영되지 않는다. 그래서 상한을 3→6 으로 올려도 오후 사이클은 3건에서 계속 차단되고, 반대로 하향 변경도 즉시 반영되지 않아 의도와 다른 수량이 나갈 수 있다.",
-   "evidence": "2026-11-30 13:25 실측: config_live.json mtime 13:16:22 · daily_max_trades=6 · r2_max_entries_per_day=6 (커밋 b915c95) vs runner.log 13:2x 사이클 `G skip: daily trade count 3 >= max 3` · `r2: entries today 3 >= max 3` · loop_state daily.entries=3. 루프 pid 9832 는 11:10 기동(이후 재기동 0).",
+   "evidence": "2026-11-30 13:25 실측: config_live.json mtime 13:16:22 · daily_max_trades=6 · r2_max_entries_per_day=6 (커밋 b915c95) vs runner.log 13:2x 사이클 `G skip: daily trade count 3 >= max 3` · `r2: entries today 3 >= max 3` · loop_state daily.entries=3. 루프 pid 9832 는 11:10 기동(이후 재기동 0). | 2026-12-01 13:25 해소 확인: runner.log 08:30:18 재기동(pid 15968, tasklist 생존) 후 오늘 세그먼트에 `>= max 6` 322회 · `>= max 3` 0회, loop_state daily.entries=6, config_live daily_max_trades=6 → 설정=실행 일치.",
    "command": "cd /mnt/c/Users/jhshi/trader-agent && grep -c 'max 3' <(tail -n 400 runner.log) ; python3 -c \"import json;print(json.load(open('config_live.json'))['daily_max_trades'])\"",
    "success": "설정 변경 후 1사이클 안에 runner 로그의 max 값이 설정과 일치(재기동 없이 반영 또는 재기동 절차 문서화)",
    "cost": "낮음",
-   "note": "자금 규칙(상한) 변경 자체는 사람 승인 사안 — 이 항목은 '변경이 실행 경로에 반영됐는가'만 측정한다. 수정 방향은 ①사이클마다 config 재로드(위험: 장중 상한 변동) vs ②재기동 필수 명시+기동 시각 기록 중 선택. 트레이더 코드 변경은 페이퍼 선행.",
+   "note": "자금 규칙(상한) 변경 자체는 사람 승인 사안 — 이 항목은 '변경이 실행 경로에 반영됐는가'만 측정한다. 수정 방향은 ①사이클마다 config 재로드(위험: 장중 상한 변동) vs ②재기동 필수 명시+기동 시각 기록 중 선택. 트레이더 코드 변경은 페이퍼 선행. [해소 경로=루프 재기동(08:30:18). '재기동 없이 반영' 은 미구현으로 남음 — 장중 상한 변경 시 여전히 재기동 필요.]",
    "check": {
     "op": "==",
     "value": 0
