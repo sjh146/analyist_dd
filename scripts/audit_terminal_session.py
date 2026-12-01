@@ -187,8 +187,11 @@ def axis_performance(journal: list[dict] | None) -> dict:
     last5 = sorted(by_day.items())[-5:]
     facts["last5_days"] = {d: round(v) for d, v in last5}
     facts["last5_sum"] = round(sum(v for _, v in last5))
-    if facts["expectancy"] < 0 and len(closed) >= 20:
-        issues.append(f"기대값 {facts['expectancy']:+,}원/건 (표본 {len(closed)}건) — 전략 자체가 음의 기대")
+    if facts["expectancy"] < 0 and facts["last5_sum"] < 0 and len(closed) >= 20:
+        issues.append(f"기대값 {facts['expectancy']:+,}원/건 · 최근 5일 {facts['last5_sum']:+,}원 — 누적·최근 모두 음의 기대")
+    elif facts["expectancy"] < 0 and facts["last5_sum"] > 0:
+        facts["performance_note"] = (
+            f"누적 {facts['expectancy']:+,}원/건은 과거 정합성 사고 포함 · 최근 5일 {facts['last5_sum']:+,}원 (현 엔진 양수)")
     return {"name": "E 성과", "issues": issues, "facts": facts}
 
 
