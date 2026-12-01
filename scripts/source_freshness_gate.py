@@ -114,6 +114,52 @@ def volume_check(table: str, col: str, mx: str) -> dict:
             "ratio": (round(ratio, 3) if ratio is not None else None), "flag": flag}
 
 
+HOLE_SOURCES = {"krx_short_selling", "supply_market_features", "financial_ratio_features",
+                "macro_features", "foreign_institutional", "event_features"}
+HOLE_LOOKBACK = 20
+HOLE_MIN_COVERAGE = 0.75
+
+def _hole_flag(total: int, holes: int) -> bool:
+    """결손 플래그 규칙(순수 함수 — 자체점검이 직접 확인한다).
+
+    창의 75% 이상을 채우는 '일별 원천'이 하루라도 비면 True. 희소 원천(창의 1/4 이상 비는 원천)은
+    원래 이벤트성이라 결손이 정상이므로 False.
+    """
+    if not total or holes <= 0:
+        return False
+    return (1.0 - holes / total) >= HOLE_MIN_COVERAGE
+
+
+def hole_check(table: str, col: str, mx: str) -> dict:
+    """최근 HOLE_LOOKBACK 거래일 창에서 '원천에 없는 날'(결손일)을 센다.
+
+    창은 기준 테이블(market_data)의 거래일로 정의하므로 휴장일은 애초에 들어오지 않는다.
+    반환의 `flag` 는 결손이 1일 이상이고 그 원천이 창의 75% 이상을 채우는 '일별 원천'일 때만 True.
+    """
+    try:
+        q = (
+            "WITH t AS ("
+            f" SELECT trade_date d FROM {REFERENCE[0]}"
+            f" WHERE trade_date <= DATE '{mx}' ORDER BY trade_date DESC LIMIT {HOLE_LOOKBACK}),"
+            " s AS ("
+            f" SELECT DISTINCT ({col})::date d FROM {table}"
+            f" WHERE ({col})::date > DATE '{mx}' - {HOLE_LOOKBACK * 3})"
+            " SELECT (SELECT count(*) FROM t),"
+            " (SELECT count(*) FROM t WHERE d NOT IN (SELECT d FROM s)),"
+            " coalesce((SELECT string_agg(to_char(d,'MM-DD'), ',' ORDER BY d DESC)"
+            " FROM t WHERE d NOT IN (SELECT d FROM s)), '')"
+        )
+        total, holes, dates = psql(q).split("|")
+        total, holes = int(total or 0), int(holes or 0)
+    except Exception as e:                                       # noqa: BLE001
+        return {"error": str(e)[:120]}
+    coverage = (1.0 - holes / total) if total else None
+    flag = _hole_flag(total, holes)
+    return {"window_days": total, "missing_days": holes,
+            "missing_dates": [d for d in dates.split(",") if d][:8],
+            "coverage": (round(coverage, 3) if coverage is not None else None), "flag": flag}
+
+
 HOLIDAYS_PATH = os.path.join(PROJ, "data/krx_holidays.json")
 
 
@@ -183,6 +229,15 @@ def probe() -> dict:
             out.setdefault("volume_flags", []).append(
                 f"{table} 최근7일 {vc['recent_per_day']}/일 = 기준선 {vc['baseline_median_daily']}/일"
                 f"의 ×{vc['ratio']}")
+        if table in HOLE_SOURCES:
+            hc = hole_check(table, col, mx)
+            out["sources"][table]["holes"] = hc
+            if hc.get("flag"):
+                if verdict(lag) == "OK":
+                    out["sources"][table]["verdict"] = "HOLE"
+                out.setdefault("hole_flags", []).append(
+                    f"{table} 최근{out['sources'][table]['holes']['window_days']}거래일 중 "
+                    f"{hc['missing_days']}일 0행({','.join(hc['missing_dates'][:3])})")
     scored = [(t, v["lag_trading_days"], v["verdict"])
               for t, v in out["sources"].items() if v.get("lag_trading_days") is not None]
     out["worst"] = (max(scored, key=lambda x: x[1]) if scored else None)
@@ -206,9 +261,15 @@ def summary_line(res: dict) -> str:
         return f"원천 신선도: 측정 불가(기준 {ref})"
     if worst[1] < WARN_LAG:
         vf = res.get("volume_flags") or []
-        if vf:
-            return (f"⚠ 원천 신선도: 날짜는 정상(지연 <{WARN_LAG}거래일, 기준 {ref})이지만 **수집량 붕괴** — "
-                    + " · ".join(vf[:2]))
+        hf = res.get("hole_flags") or []
+        if vf or hf:
+            parts = []
+            if vf:
+                parts.append("**수집량 붕괴** — " + " · ".join(vf[:2]))
+            if hf:
+                parts.append("**중간 결손일** — " + " · ".join(hf[:2]))
+            return (f"⚠ 원천 신선도: 날짜는 정상(지연 <{WARN_LAG}거래일, 기준 {ref})이지만 "
+                    + " / ".join(parts))
         return f"원천 신선도: 전 원천 정상(지연 <{WARN_LAG}거래일, 기준 {ref})"
     bad = [(t, v["lag_trading_days"], v["verdict"]) for t, v in res["sources"].items()
            if v.get("lag_trading_days") is not None and v["lag_trading_days"] >= WARN_LAG]

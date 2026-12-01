@@ -53,7 +53,6 @@ def main() -> int:
     check("② 경보 요약줄에 테이블·지연 표기", "⚠" in line_bad and "supply_market_features" in line_bad
           and "6거래일" in line_bad, line_bad)
 
-    # ⑥ 기준 자체의 달력 지연 — 상대 판정의 사각지대(2026-11-09 실측 사고) 고정
     check("⑥ 기준 지연: 같은 날 = 0", g.reference_lag("2026-11-09", dt.date(2026, 11, 9)) == 0)
     check("⑥ 기준 지연: 주말 미포함", g.reference_lag("2026-11-06", dt.date(2026, 11, 9)) == 1)
     _lag = g.reference_lag("2026-10-08", dt.date(2026, 11, 9))
@@ -69,6 +68,14 @@ def main() -> int:
     names = [t for t, _ in g.SOURCES]
     check("③ 오탐 가드: financial_statements 감시 제외",
           "financial_statements" not in names, f"감시={names}")
+
+    check("⑦ 결손: 일별 원천 20거래일 중 1일 0행 = 경보", g._hole_flag(20, 1) is True)
+    check("⑦ 결손: 20거래일 중 6일 0행(커버 0.70) = 희소 원천으로 보고 무경보",
+          g._hole_flag(20, 6) is False)
+    check("⑦ 결손: 결손 0 = 무경보", g._hole_flag(20, 0) is False and g._hole_flag(0, 0) is False)
+    check("⑦ 결손 검사 대상에 이벤트성 원천 제외(disclosures·sns)",
+          "disclosures" not in g.HOLE_SOURCES and "sns_post_features" not in g.HOLE_SOURCES
+          and "krx_short_selling" in g.HOLE_SOURCES, f"대상={sorted(g.HOLE_SOURCES)}")
 
     with tempfile.TemporaryDirectory() as td:
         out = os.path.join(td, "f.json")
