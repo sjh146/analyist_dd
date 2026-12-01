@@ -77,6 +77,19 @@ def _today_entries(conn: sqlite3.Connection) -> list[dict]:
              "ts": r[4], "exit_price": r[5]} for r in rows]
 
 
+def _today_closes(conn: sqlite3.Connection, today: str) -> list[dict]:
+    tomorrow = (datetime.fromisoformat(today) + timedelta(days=1)).date().isoformat()
+    rows = conn.execute(
+        "SELECT code, screener, qty, price, exit_price, ts, exit_ts, exit_reason FROM trades "
+        "WHERE exit_price IS NOT NULL AND exit_price > 0 "
+        "AND exit_ts >= ? AND exit_ts < ? ORDER BY id",
+        (today + "T00:00:00", tomorrow + "T00:00:00"),
+    ).fetchall()
+    return [{"code": r[0], "screener": r[1], "qty": r[2], "price": r[3],
+             "exit_price": r[4], "ts": r[5], "exit_ts": r[6], "exit_reason": r[7]}
+            for r in rows]
+
+
 def _num0(value) -> float:
     try:
         return float(str(value).replace(",", ""))
@@ -218,13 +231,14 @@ def audit() -> dict:
         add("daily_pnl_unreadable", str(exc)[:120], severity="medium")
 
     conn = _journal_copy()
-    journal_open, today = [], []
+    journal_open, today, closes = [], [], []
     if conn is None:
         add("journal_unreadable", "trade_journal.sqlite3 복사 실패")
     else:
         try:
             journal_open = _open_trades(conn)
             today = _today_entries(conn)
+            closes = _today_closes(conn, now.date().isoformat())
         finally:
             conn.close()
 
@@ -264,9 +278,11 @@ def audit() -> dict:
         if row["price"] and row["price"] <= 0:
             add("bad_entry_price", "{0} {1}".format(row["code"], row["price"]))
 
-    for row in today:
+    for row in closes:
         code = str(row["code"])
         if row["exit_price"] is None or code not in broker_realized:
+            continue
+        if "cancelled unfilled" in str(row.get("exit_reason") or ""):
             continue
         avg_sell = broker_realized[code]["avg_sell"]
         if not avg_sell:

@@ -16,7 +16,7 @@ def _journal():
     conn.execute(
         "CREATE TABLE trades (id INTEGER PRIMARY KEY, ts TEXT, code TEXT, screener TEXT,"
         " qty INTEGER, price REAL, stop_pct REAL, tp_pct REAL, hwm_price REAL,"
-        " exit_price REAL, exit_ts TEXT)"
+        " exit_price REAL, exit_ts TEXT, exit_reason TEXT)"
     )
     conn.execute(
         "INSERT INTO trades (ts, code, screener, qty, price) VALUES"
