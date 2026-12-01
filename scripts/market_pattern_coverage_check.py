@@ -37,15 +37,15 @@ from datetime import datetime, time as dtime, timedelta
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEDGER = os.path.join(REPO, "data", "reports", "market_pattern_ledger.jsonl")
-TOLERANCE = 0.10  # DB 값의 10% 까지는 정상(상장폐지·거래정지·신규상장 차이)
-NULL_TV_DEFECT = 0.50  # 거래대금 NULL 비율이 이 이상이면 '그 세션은 DB 자체가 불완전'(기준선 0.22~0.30)
+TOLERANCE = 0.10
+NULL_TV_DEFECT = 0.50
 WINDOW_SESSIONS = int(os.environ.get("MPC_WINDOW_SESSIONS") or 30)
-# 원천(KRX 일봉) 담당 시각 — daily_bars.sh 가 평일 18:55 에 `krx_daily.py --days 7` 을 돌리는데
-# 그 경로는 **D-1 까지**만 적재한다(당일 봉은 발행 전 = 미완성 봉 가드). 따라서 세션 S 의
-# trading_value 는 S+1 18:55(+소요 ~35분)에야 채워진다.
+
+
+
 SOURCE_DUE_HOUR, SOURCE_DUE_MIN = 19, 30
-# 원장 기록 담당 시각 — `market_pattern_tick.sh`(평일 19:40)는 **그 시점 DB 에 있는 최신 세션**을
-# 기록하므로 세션 S 는 S+1 평일 19:40(+소요 ~10분)에야 원장에 들어온다. 그 전의 '누락'은 결번이 아니다.
+
+
 LEDGER_DUE_HOUR, LEDGER_DUE_MIN = 19, 50
 
 
@@ -64,7 +64,7 @@ def source_due_at(session):
     if d is None:
         return None
     day = d + timedelta(days=1)
-    while day.weekday() >= 5:  # daily_bars 크론은 평일(1-5)만 돈다
+    while day.weekday() >= 5:
         day += timedelta(days=1)
     return datetime.combine(day, dtime(SOURCE_DUE_HOUR, SOURCE_DUE_MIN))
 
@@ -193,13 +193,13 @@ def judge(records, sessions, tol=TOLERANCE, now=None):
             defects.append((session, "부분기록", f"scored={scored} / DB {n}봉 = {ratio:.3f}"))
         source_broken = null_ratio is not None and null_ratio >= NULL_TV_DEFECT
         if source_broken and source_pending(session, now):
-            # 정상 과도기 — 원천이 아직 그 세션을 담당하기 전이다(담당 시각 이후면 아래에서 결함으로 센다).
+
             due = source_due_at(session)
             lines.append(f"  · 유예(원천 미도달) {session} — DB trading_value NULL {null_ratio:.1%}, "
                          f"원천 담당 {due:%m-%d %H:%M} 이후 판정")
             continue
         if source_broken:
-            # DB 자신이 불완전하면 원장↔DB 비교는 자기참조다(양쪽 다 0 → 비율 1.0 = 거짓 통과).
+
             defects.append((session, "원천결손",
                             f"DB trading_value NULL {null_ratio:.1%} (≥{NULL_TV_DEFECT:.0%}) "
                             f"— 수리: krx_daily.py --from {session.replace('-', '')} --to {session.replace('-', '')}"))
@@ -208,9 +208,9 @@ def judge(records, sessions, tol=TOLERANCE, now=None):
             if not rec_tv:
                 defects.append((session, "거래대금", f"원장 0/null vs DB {tv / 1e12:.3f}조"))
             elif float(rec_tv) < tv * (1 - tol):
-                # 원장 < DB 는 원장이 낡은 것이거나, 그 뒤 DB 의 NULL 이 채워진 것이다.
-                # R41 이 지켜야 하는 사고는 'DB 가 원장보다 적어지는' 데이터 손실이므로
-                # 이 방향(원장 ≤ DB)은 결함이 아니라 추적용 줄로 남긴다.
+
+
+
                 lines.append(f"  · 원장 낡음 {session} — 원장 {float(rec_tv) / 1e12:.3f}조 < "
                              f"DB {tv / 1e12:.3f}조 (DB 가 더 완전; 손실 아님)")
             elif tv < float(rec_tv) * (1 - tol):
@@ -253,7 +253,7 @@ def main(argv=None):
         return 2
 
     defects, lines = judge(records, sessions, now=datetime.now())
-    # 부분기록 판정 근거(최신 세션)는 항상 한 줄 남긴다 — 통과해도 '무엇을 보고 통과했는지' 남겨야 한다.
+
     base = next((l for l in reversed(lines) if l.startswith("R41: ")), None)
     print(base or "R41: 비교 가능한 세션이 없음")
     for l in lines:

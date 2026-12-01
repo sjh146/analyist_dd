@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import os
 import sqlite3
 from datetime import date, datetime, timedelta
@@ -51,7 +52,7 @@ def pg():
 def index_rows(day: str) -> dict:
     conn = pg()
     cur = conn.cursor()
-    # 그날 **그 날짜의 봉**만 본다(<= 로 잡으면 오늘 봉이 없을 때 전일 봉을 오늘로 오독한다).
+
     cur.execute("""
         select d.index_code, d.open, d.close,
                (select close from index_daily p
@@ -72,7 +73,7 @@ def index_rows(day: str) -> dict:
 def entry_stats(day: str) -> dict:
     """진입 시 기록한 market_mult·market_p_up 로 실제 사이즈 조절 효과를 본다."""
     try:
-        # /mnt/c 의 SQLite 는 WSL 에서 간헐적으로 disk I/O error 가 난다 → 사본을 읽는다.
+
         import shutil
         import tempfile
         tmp_db = os.path.join(tempfile.gettempdir(), "verify_mp_journal.sqlite3")
@@ -113,9 +114,10 @@ def main() -> int:
     args = ap.parse_args()
     day = args.date or date.today().isoformat()
 
-    # 그날을 대상으로 **미리** 남긴 예측만 채점한다(사후 예측으로 자기를 칭찬하지 않도록).
+
     pred_path = "/home/jhshi/analyist_dd/data/reports/market_prob_predictions.jsonl"
     preds = {}
+    skipped = 0
     if os.path.exists(pred_path):
         for line in open(pred_path, encoding="utf-8"):
             line = line.strip()
@@ -123,10 +125,16 @@ def main() -> int:
                 continue
             try:
                 rec = json.loads(line)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as exc:
+                skipped += 1
+                if skipped <= 3:
+                    print(f"[verify_market_prob] 예측 원장 손상행 무시: {exc}", file=sys.stderr)
                 continue
             if str(rec.get("target_date")) == day:
                 preds[str(rec.get("code"))] = rec
+
+    if skipped:
+        print(f"[verify_market_prob] 손상행 {skipped}건 건너뜀", file=sys.stderr)
 
     idx = index_rows(day)
     rows = []

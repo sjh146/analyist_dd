@@ -63,11 +63,11 @@ def probe_kis(env: dict) -> dict:
     st, txt = http(f"{host}/oauth2/tokenP", "POST",
                    {"grant_type": "client_credentials", "appkey": key, "appsecret": secret})
     if st != 200:
-        code = ""
         try:
-            code = json.loads(txt).get("error_code") or json.loads(txt).get("msg_cd") or ""
-        except Exception:
-            pass
+            payload = json.loads(txt)
+            code = payload.get("error_code") or payload.get("msg_cd") or ""
+        except (json.JSONDecodeError, AttributeError, TypeError) as exc:
+            code = f"unparsed({exc.__class__.__name__})"
         return {"status": "ERROR", "detail": f"토큰 발급 실패 HTTP {st} {code}".strip()}
     token = json.loads(txt).get("access_token") or ""
     if not token:

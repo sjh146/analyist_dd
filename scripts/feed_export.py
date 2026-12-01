@@ -42,9 +42,9 @@ PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-# 유니버스 파일 형식은 스크리너와 이 발행측이 **같은 모듈**을 쓴다(형식 어긋남 방지).
+
 from screener_universe import load_scores, percentile_of  # noqa: E402
-# 엣지 스택(7요인 합의 점수) — 순수 함수 모듈(spec_feed_edge_score.md §1)
+
 from edge_stack import compute_edge  # noqa: E402
 try:
     from zoneinfo import ZoneInfo
@@ -84,7 +84,7 @@ def _num(value):
         except ValueError:
             return None
     try:
-        return float(value)   # Decimal 등 DB numeric 타입
+        return float(value)
     except (TypeError, ValueError):
         return None
 
@@ -142,7 +142,7 @@ def load_prev_closes(codes, upto_date=None):
         conn.close()
 
 
-EDGE_LOOKBACK = 40  # 스펙 §2: "market_data 최근 40거래일"
+EDGE_LOOKBACK = 40
 
 
 def load_edge_bars(codes):
@@ -177,7 +177,7 @@ def load_edge_bars(codes):
         return None
     try:
         cur = conn.cursor()
-        # 종목별 최근 40봉을 창함수 한 번으로 가져온 뒤 날짜 오름차순 정렬(compute_edge 계약).
+
         cur.execute(
             """
             SELECT stock_code, trade_date, open_price, high_price, low_price, close_price,
@@ -238,9 +238,9 @@ def attach_edge_scores(items, edge_bars):
 
 
 UNIVERSE_TEMPLATES = {
-    # 스크리너 → 전체 스코어 유니버스 파일 경로 템플릿. 산출물이 있으면 후보별 rank_pct 를
-    # 계산해 보낸다(피드 계약 v1.1): 확률 절대값 문턱은 모델 분포가 이동하면 의미를 잃지만
-    # 백분위는 "모델 자체 순위에서 상위 몇 %"라 강건하다.
+
+
+
     "swing": [
         os.path.join(PROJ, "reports", "swing_universe_{date}.json"),
     ],
@@ -317,8 +317,8 @@ def build_items(screener, payload, prev_closes, publish_dt=None, universe=None,
     publish_dt = publish_dt or datetime.now(KST)
     universe = universe or {}
     if screener == "daytrading":
-        # 단타 산출물은 candidates 가 아니라 items 키다(daytrading_screener --json-out
-        # 계약: {"generated_at","source","items":[...]} — spec_daytrading_feed.md §2).
+
+
         raw = payload.get("items") or payload.get("candidates") or []
     else:
         raw = payload.get("candidates") or []
@@ -336,16 +336,16 @@ def build_items(screener, payload, prev_closes, publish_dt=None, universe=None,
             continue
         conf = None
         if screener == "daytrading":
-            # 0~100 복합점수(칼만30+모델30+거래량20+변동성20). 모델 확률이 아니므로
-            # calibrated_prob 변환을 하지 않고 score_kind="composite" 로 선언한다
-            # (spec_daytrading_feed.md §1). 모델 확률은 아래에서 model_prob 로 분리 보존.
+
+
+
             score, score_kind = _num(row.get("score")), "composite"
         elif screener == "swing":
             conf = _num(row.get("confidence"))
             if conf is not None and 0 <= conf <= 1:
                 score, score_kind = conf * 100.0, "calibrated_prob"
             elif conf is not None:
-                # 확률 범위(0~1) 밖 값은 이미 점수 스케일로 온 것으로 본다.
+
                 score, score_kind = conf, "screener"
             else:
                 score, score_kind = _num(row.get("score")), "screener"
@@ -373,22 +373,22 @@ def build_items(screener, payload, prev_closes, publish_dt=None, universe=None,
                       "trading_value"):
             if row.get(extra) not in (None, ""):
                 item[extra] = row[extra]
-        # 모델 메타: 소비자가 사이징·청산에 쓸 수 있게 1급 필드로 올린다.
+
         if conf is not None and 0 <= conf <= 1:
             item["ml_prob"] = round(float(conf), 4)
         if payload.get("auc") not in (None, ""):
             item["ml_auc"] = payload.get("auc")
-        # 단타: 모델 확률은 복합점수의 구성요소일 뿐이다. calibrated_prob 로 혼동되지 않게
-        # 별도 필드 model_prob 로 보존하고, 산출물의 slope_permille·volume_ratio 도
-        # 그대로 전달한다(소비자가 추세 강도·거래량 비율로 추가 판단). 산출물 스키마가
-        # model_prob 키를 항상 갖고 있으므로(모델 미가용 시 null) 키 자체를 유지한다.
+
+
+
+
         if screener == "daytrading":
             mp = _num(row.get("model_prob"))
             item["model_prob"] = None if mp is None else round(float(mp), 4)
             for extra in ("slope_permille", "volume_ratio"):
                 if row.get(extra) not in (None, ""):
                     item[extra] = row[extra]
-        # 백분위(모델 분포 내 상대 순위) — 유니버스 산출물이 있을 때만 계산한다.
+
         if universe:
             conf_for_rank = conf if (conf is not None and 0 <= conf <= 1) else score / 100.0
             rank_pct = percentile_of(conf_for_rank, list(universe.values()))
@@ -640,8 +640,8 @@ def main(argv=None):
         except Exception as e:
             logger.error("[%s] 읽기 실패: %s", key, e)
             continue
-        # 신선도 가드: 계약은 generated_at(발행 시각)만 보므로, 산출물 자체가 오래되면
-        # 낡은 종목이 신선한 것처럼 나간다 → 오래된 전략은 비워서 보낸다.
+
+
         stamp = payload.get("generated_at") or payload.get("date")
         age_days = source_age_days(payload)
         if age_days is not None and age_days > args.max_source_age_days:
@@ -660,8 +660,8 @@ def main(argv=None):
                 codes.add(c)
     upto = max((p.get("date") for p in payloads.values() if p.get("date")), default=None)
     prev_closes = load_prev_closes(codes, upto)
-    # 엣지 점수: 후보 전 종목의 최근 40거래일 OHLCV 를 한 번의 배치 쿼리로 읽는다(스펙 §2).
-    # DB 실패 시 load_edge_bars 가 None → 전 후보 edge_reason="db_error" 로 fail-open.
+
+
     edge_bars = load_edge_bars(codes) if args.edge_score else {}
 
     candidates = {}
@@ -679,9 +679,9 @@ def main(argv=None):
             ranked = sum(1 for item in items if item.get("rank_pct") is not None)
             logger.info("[%s] rank_pct 부여 %d/%d건 (universe_size=%d, score_mode=%s)",
                         key, ranked, len(items), len(universe), mode)
-        # 후보별 신호 나이 가시화: 산출물 파일이 새것이어도 안에 든 신호는 며칠 전일 수
-        # 있다. 계약 v1.1 의 valid_until·signal_date 로 소비자가 차단하므로, 발행 시점에
-        # 로그로 남겨 "왜 매매가 없었는지"를 발행 기록만으로 추적할 수 있게 한다.
+
+
+
         if items:
             source_date = _signal_date(payloads.get(key, {}).get("date"))
             ages = []
@@ -698,15 +698,15 @@ def main(argv=None):
                         "[%s] 종목별 신호가 최대 %d일 전 — 소비자(루프)의 후보별 신선도 "
                         "게이트가 이 후보를 차단한다. 스크리너가 signal_date 를 갱신하지 "
                         "않는지 확인할 것.", key, max(ages))
-        # 순위 기반 선별 (모델 확률이 0.5 근처에 몰려 절대 임계값이 무의미한 구간 대응):
-        # 점수 내림차순 정렬 후 상위 N 만 발행한다. 스크리너가 이미 정렬해 주지만 여기서
-        # 다시 보장한다(계약: trader-agent 는 순서를 신뢰하고 상위 N 을 집행).
+
+
+
         if items:
             items.sort(key=lambda i: i["score"], reverse=True)
             items = items[: args.max_items]
-        # 점수 퇴화 가드: 한 점수가 대부분을 차지하면 '그 항목만' 제외한다.
-        # (예전에는 전략 전체를 비웠는데, 그러면 살아있는 소수 후보까지 사라진다.
-        #  실측 2026-09-24: swing 20건 중 17건이 동일값 → 전략이 통째로 비어 거래 기회 0.)
+
+
+
         if items and not args.allow_degenerate_scores:
             scores = [i["score"] for i in items]
             modal = max(set(scores), key=scores.count)
@@ -717,9 +717,9 @@ def main(argv=None):
                     "[%s] 점수 퇴화 — %d/%d건이 동일값 %.2f → 그 항목만 제외하고 %d건 발행",
                     key, same, len(items), modal, len(kept))
                 items = kept
-        # swing 품질 게이트: 모델이 하락 우위로 평가한 후보(confidence < 문턱)는
-        # 매수 대상이 아니다. (실측 2026-09-24: swing 20건 전부 0.40~0.43 —
-        #  순위만으로는 '가장 덜 약세'인 종목이 뽑혀 매수 신호로 오해된다.)
+
+
+
         if key == "swing" and items and args.min_swing_confidence > 0:
             thr = args.min_swing_confidence
             kept = [i for i in items
@@ -734,7 +734,7 @@ def main(argv=None):
                 "[%s] 유효 후보 %d건(< 최소 %d건) → 이 전략은 빈 리스트로 발행",
                 key, len(items), args.min_items)
             items = []
-        # 엣지 키 부착(게이트 통과 후보만 — 점수 내림차순·기존 키 불변 유지)
+
         if args.edge_score and items:
             attach_edge_scores(items, edge_bars)
         candidates[key] = {"items": items}
@@ -744,23 +744,23 @@ def main(argv=None):
         "source": "analyist_dd",
         "candidates": candidates,
     }
-    # 시장 국면(2026-11-23): 트레이더의 '하락장 수익 보존' 규칙이 소비한다.
-    # scripts/market_regime.py 가 09:05 전후에 쓰는 data/state/market_regime.json 을 그대로
-    # 싣는다(없거나 오래되면 키를 넣지 않는다 — 소비 측은 fail-open 으로 동작).
+
+
+
     regime = _load_regime()
     if regime:
         feed["regime"] = regime
-    # 미장 오버나이트 참조값(2026-11-28): 나스닥·SOX 의 최근 세션 변화와 z점수.
-    # scripts/us_overnight_signal.py --write 가 만든 상태 파일을 그대로 싣는다.
-    # 소비 측(트레이더)은 아직 게이트로 쓰지 않고 algo_json 에 기록만 한다 — 효력 측정 전이다.
+
+
+
     try:
         with open("/home/jhshi/analyist_dd/data/state/us_overnight.json", encoding="utf-8") as fh:
             us_ctx = json.load(fh)
         feed["us_overnight"] = us_ctx
     except Exception:
         pass
-    # 시장 방향 확률(2026-11-30): 미장 야간 → 코스피/코스닥 방향. 실측 OOS AUC 0.607/0.691.
-    # scripts/market_probability.py 가 만든 상태를 그대로 싣는다(게이트가 아니라 노출 조절용).
+
+
     try:
         with open("/home/jhshi/analyist_dd/data/state/market_probability.json",
                   encoding="utf-8") as fh:
@@ -771,9 +771,9 @@ def main(argv=None):
     if stats:
         feed["scoring_summary"] = {"screener_stats": stats}
 
-    # 자기신고(3분리): 소스 수신 → 파서 생성 → 실제 저장. 게이트로 일부가 빠지는 것이
-    # 정상이라 claimed(build_items 합)와 persisted(최종 발행 합)는 다를 수 있다.
-    # 아무 일도 안 한 실행(소스 0건)은 남기지 않는다 — dq_claim 규약.
+
+
+
     if not args.dry_run:
         src_total = sum(len(p.get("candidates") or p.get("items") or [])
                         for p in payloads.values())
@@ -787,7 +787,7 @@ def main(argv=None):
                                        built_counts.get("daytrading", 0),
                                        edge_scored, edge_total))
 
-    # 검증 + 분포 요약 (계약 §5: 점수가 좁게 뭉치면 문턱·상위 N 선별이 무의미)
+
     ok = True
     for key, block in candidates.items():
         items = block["items"]
@@ -810,9 +810,9 @@ def main(argv=None):
             if items:
                 logger.info("[%s] edge_scored=%d/%d", key, scored, len(items))
 
-    # 발행 요약에 edge_scored=N/M(스펙 §2). **집계 루프 뒤에 써야 한다** — 앞에서 쓰면
-    # 카운터가 아직 0 이라 아티팩트에 항상 "0/0" 이 찍히고 로그의 실제값(예 59/60)과
-    # 어긋난다(2026-11-18 실측: 파일 "0/0" vs 로그 59/60). JSON 의 마지막 키로 둔다.
+
+
+
     if args.edge_score:
         feed["edge_scored"] = "%d/%d" % (edge_scored, edge_total)
 
@@ -827,7 +827,7 @@ def main(argv=None):
     tmp = args.output + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
-    os.replace(tmp, args.output)   # 원자적 교체 (폴링 중 반쪽 파일 방지)
+    os.replace(tmp, args.output)
     logger.info("발행 완료: %s (%d bytes, generated_at=%s) %s",
                 args.output, len(text), feed["generated_at"], edge_summary)
     return 0

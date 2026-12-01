@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import sqlite3
 from datetime import date, datetime
 from pathlib import Path
@@ -69,8 +70,8 @@ def load() -> dict:
     if REGISTRY.exists():
         try:
             return json.loads(REGISTRY.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            pass
+        except json.JSONDecodeError as exc:
+            print(f"[rule_registry] 기존 원장 손상 → 시드로 재생성: {exc}", file=sys.stderr)
     REGISTRY.parent.mkdir(parents=True, exist_ok=True)
     REGISTRY.write_text(json.dumps(SEED, ensure_ascii=False, indent=2), encoding="utf-8")
     return SEED

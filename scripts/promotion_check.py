@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import os
 
 import numpy as np
@@ -88,8 +89,8 @@ def main() -> int:
         yte = (fwd[te] > 0).astype(int)
         try:
             aucs.append(float(roc_auc_score(yte, p)))
-        except ValueError:
-            pass
+        except ValueError as exc:
+            print(f"[promotion_check] AUC 계산 불가 폴드 건너뜀: {exc}", file=sys.stderr)
         te_dates = dates[te]
         for d in chunk:
             m = te_dates == d

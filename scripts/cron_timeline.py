@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import re
 import subprocess
 from collections import defaultdict
@@ -22,7 +23,7 @@ from collections import defaultdict
 CRON_D_DIRS = ["/etc/cron.d"]
 CRON_D_GLOBS = ["analyist_dd*"]
 
-# 순서가 중요한 사슬: (먼저, 나중, 최소 간격 분, 설명)
+
 CHAINS = [
     ("market_probability.sh", "daytrading_feed.sh", 5, "시장확률 → 단타 피드"),
     ("daytrading_feed.sh", "code_publish.sh", 2, "단타 피드 → 코드 게시"),
@@ -43,7 +44,7 @@ def parse_crontab(text: str) -> list[dict]:
         if len(parts) < 6:
             continue
         minute, hour, dom, mon, dow, cmd = parts
-        # /etc/cron.d 는 사용자 필드가 하나 더 있다
+
         if re.fullmatch(r"[a-z_][\w-]*", cmd.split()[0]) and len(cmd.split()) > 1:
             cmd = cmd.split(None, 1)[1]
         out.append({"minute": minute, "hour": hour, "dom": dom, "mon": mon,
@@ -62,14 +63,15 @@ def collect() -> list[dict]:
     for d in CRON_D_DIRS:
         for pattern in CRON_D_GLOBS:
             for path in _glob.glob(f"{d}/{pattern}"):
-                # cron 은 파일명에 '.' 이 있으면 무시한다(run-parts 규칙) — 같이 무시한다
+
                 base = path.rsplit("/", 1)[-1]
                 if "." in base or "_bak" in path or path.endswith("~"):
                     continue
                 try:
                     with open(path, encoding="utf-8") as fh:
                         jobs.extend(parse_crontab(fh.read()))
-                except OSError:
+                except OSError as exc:
+                    print(f"[cron_timeline] 크론 파일 읽기 실패 {path}: {exc}", file=sys.stderr)
                     continue
     for j in jobs:
         j["name"] = infer_name(j["cmd"])
@@ -135,7 +137,7 @@ def main() -> int:
     args = ap.parse_args()
 
     jobs = collect()
-    # 동일 (시각, 명령) 중복 제거 + 상시(매분) 작업은 충돌 판정에서 제외
+
     seen, uniq = set(), []
     for j in jobs:
         key = (j["hour"], j["minute"], j["cmd"])
@@ -146,10 +148,10 @@ def main() -> int:
     jobs = uniq
     always_on = {"start-feed.sh", "etf_premium_collect.py", "newsgate_keepalive.sh",
                  "service_supervisor.py", "scalp_audit.py", "pipeline_gates_tick.sh",
-                 # publish_feed.py 는 feed_publish.sh 가 호출하는 자식 프로세스(부모·자식 충돌 아님)
+
                  "publish_feed.py"}
 
-    # 같은 시각이라도 요일이 겹치지 않으면 충돌이 아니다.
+
     by_slot_dow: dict[tuple[str, int], list[str]] = defaultdict(list)
     for j in jobs:
         if j["name"] in always_on:
@@ -164,7 +166,7 @@ def main() -> int:
     by_minute = by_slot
     collisions = {s: sorted(set(n)) for s, n in by_slot.items() if len(set(n)) > 1}
 
-    # 의존 사슬 검사
+
     named: dict[str, list[dict]] = defaultdict(list)
     for j in jobs:
         named[j["name"]].append(j)

@@ -22,9 +22,9 @@ logger = logging.getLogger("kis_collector.minute")
 
 MARKET_OPEN_TIME = "090000"
 MARKET_CLOSE_TIME = "153000"
-FID_PERIOD_1MIN = "0"       # FID_PERIOD_DIV: 0 = 1분봉
-FID_CNT_DEFAULT = 30        # 1회 응답 실제 상한 — 이 엔드포인트는 fid_cnt 를 줘도 30행 고정(XR26)
-MAX_PAGES_DEFAULT = 20      # 안전장치 (정규장 391분 ÷ 실측 30행 = 13.03 → 14페이지, 여유 20)
+FID_PERIOD_1MIN = "0"
+FID_CNT_DEFAULT = 30
+MAX_PAGES_DEFAULT = 20
 
 
 def parse_minute_bars(resp, target_date=None):
@@ -88,18 +88,18 @@ class MinuteCollector:
                          stock_code, page, len(page_bars), len(new), reference)
 
             if not page_bars:
-                break  # 데이터 없음
+                break
             oldest = min(b["time"] for b in page_bars)
-            # XR26: KIS 당일분봉조회는 fid_cnt(=100)와 무관하게 1회 최대 30봉만 돌려준다 →
-            # `len(page_bars) < fid_cnt` 로 종료를 판정하면 매일 1페이지(15:01~15:30)에서
-            # 조기 종료된다. 종료는 '개장 도달'과 '진행 없음'으로만 판정한다.
+
+
+
             if oldest <= MARKET_OPEN_TIME:
-                break  # 개장 시각 도달 = 마지막 페이지
+                break
             nxt = add_minutes(oldest, -1)
             if nxt >= reference:
                 logger.warning("%s: 페이지 진행 없음(기준 %s→%s) — 중단",
                                stock_code, reference, nxt)
-                break  # 무한루프 방어
+                break
             reference = nxt
 
         bars.sort(key=lambda b: (b["trade_date"] is None, b["trade_date"] or "",
@@ -117,7 +117,7 @@ class MinuteCollector:
         """
         universe = list(universe) if universe is not None else self._storage.get_universe()
         if priority:
-            # 우선 종목(패널·당일 후보)을 먼저 처리한다 — 야간 창이 잘려도 연구용 종목이 먼저 찬다.
+
             prio = {str(c) for c in priority}
             universe = sorted(universe, key=lambda pair: 0 if str(pair[0]) in prio else 1)
         if limit is not None:
@@ -148,8 +148,8 @@ class MinuteCollector:
                 summary["fail"] += 1
                 logger.warning("[%d/%d] %s 분봉 수집 실패: %s",
                                idx, len(universe), code, e)
-                # 한도/빈도 제한(EGW00123 일일·EGW00124 분당·net_guard 정책 중단) → 즉시 중단.
-                # 계속 호출하면 차단 위험(KRX 7일 차단 교훈) — 다음 크론이 이어서 받는다.
+
+
                 from kis_app.client.kis_client import (CREDENTIAL_ERROR_CODES, KisApiError,
                                                        RATE_LIMIT_CODES)
                 if isinstance(e, KisApiError) and e.msg_cd in RATE_LIMIT_CODES:

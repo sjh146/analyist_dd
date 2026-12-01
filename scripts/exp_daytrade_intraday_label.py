@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import os
 
 import numpy as np
@@ -142,8 +143,8 @@ def main() -> int:
         p = clf.predict_proba(X[te])[:, 1]
         try:
             aucs.append(float(roc_auc_score(hit[te], p)))
-        except ValueError:
-            pass
+        except ValueError as exc:
+            print(f"[exp_label] AUC 계산 불가 폴드 건너뜀: {exc}", file=sys.stderr)
         td = dates[te]
         day_pay = []
         for d in chunk:

@@ -46,8 +46,8 @@ def us_frame() -> pd.DataFrame:
         d["date"] = pd.to_datetime(d["date"])
         d[col] = pd.to_numeric(d[col], errors="coerce")
         frames[series] = d.dropna()
-    # 휴장일(NaN)은 버린 뒤 실제 거래 세션 연속으로 수익률을 계산한다.
-    # NaN 을 남긴 채 pct_change 하면 휴장 다음날이 통째로 NaN 이 되어 최신 세션이 사라진다.
+
+
     nas = frames["NASDAQCOM"][["date", "us"]].dropna().copy()
     nas["us_ret"] = nas["us"].pct_change()
     vix = frames["VIXCLS"][["date", "vix"]].dropna().copy()
@@ -107,8 +107,8 @@ def main() -> int:
         d = pd.merge_asof(d, us.sort_values("date"), left_on="trade_date", right_on="date",
                           direction="backward", allow_exact_matches=False)
         d["ret_lag1"] = d["ret"].shift(1)
-        # us_ret 은 이미 '그 한국일 직전 미국 세션'으로 정렬돼 있다(merge_asof backward).
-        # 따라서 같은 행의 지수 수익률이 곧 예측 대상이다 — shift(-1) 을 쓰면 하루 어긋난다.
+
+
         d["y"] = (d["ret"] > 0).astype(int)
         d["fwd"] = d["ret"]
         d = d.dropna(subset=FEATURES + ["fwd"]).reset_index(drop=True)
@@ -126,7 +126,7 @@ def main() -> int:
         preds, truth = np.array(preds), np.array(truth)
         acc = float(((preds >= 0.5).astype(int) == truth).mean())
 
-        # 오늘(마지막 행) 확률 — 전체 데이터로 적합
+
         m2, s2 = X.mean(0), X.std(0)
         s2[s2 == 0] = 1.0
         w = fit((X - m2) / s2, y)
@@ -134,7 +134,7 @@ def main() -> int:
         us_date = str(us["date"].iloc[-1].date())
         p_today = predict(w, (np.array([us_last], float) - m2) / s2)
 
-        # 갭 회귀(단일 특징) — 익일 시가 갭 기대값
+
         gx = d["us_ret"].to_numpy(float)
         gy = d["gap"].to_numpy(float)
         beta, alpha = np.polyfit(gx, gy, 1)

@@ -80,7 +80,7 @@ def test_complete_record_passes(tmp_path, monkeypatch, capsys):
 
 
 def test_tolerance_band_is_not_a_defect(tmp_path):
-    # 90% 이상이면 정상(상장폐지·거래정지·신규상장 차이)
+
     p = _write(tmp_path, [{"session": "2026-11-13", "scored": 3450, "trade_value_sum": 37.18e12}])
     assert chk.main(["--ledger", p]) == 0
 
@@ -91,7 +91,7 @@ def test_just_below_tolerance_is_defect(tmp_path):
 
 
 def test_stale_ledger_below_db_is_not_a_defect(tmp_path, monkeypatch, capsys):
-    # 원장 < DB 는 DB 쪽 NULL 보충 등으로 DB 가 더 완전해진 경우다 — 손실이 아니다.
+
     p = _write(tmp_path, [{"session": "2026-11-13", "scored": 3828, "trade_value_sum": 28.99e12}])
     monkeypatch.setattr(chk, "db_sessions", lambda limit=30: _db(("2026-11-13", 3828, 35.31e12)))
     rc = chk.main(["--ledger", p])
@@ -108,7 +108,7 @@ def test_db_lower_than_ledger_is_data_loss_defect(tmp_path, monkeypatch, capsys)
 
 
 def test_last_record_wins_when_duplicated(tmp_path):
-    # 원장은 세션별 덮어쓰기 — 뒤에 나온 줄이 이긴다
+
     p = _write(tmp_path, [{"session": "2026-11-13", "scored": 819, "trade_value_sum": 0},
                           {"session": "2026-11-13", "scored": 3805, "trade_value_sum": 37.18e12}])
     assert chk.main(["--ledger", p]) == 0
@@ -149,7 +149,7 @@ def test_last_number_in_stdout_is_defect_count(tmp_path, monkeypatch, capsys):
                                              ("2026-11-13", 3722, 37.18e12)))
     chk.main(["--ledger", p])
     nums = re.findall(r"[-+]?\d+(?:\.\d+)?", capsys.readouterr().out)
-    # 결함 3 = 11-12 부분기록 + 11-12 거래대금 + 11-13 누락
+
     assert float(nums[-1]) == 3
 
 
@@ -182,10 +182,10 @@ def test_three_tuple_sessions_still_supported():
     assert defects == []
 
 
-# --- 원천 담당 시각 유예 (실측 2026-11-20 18:47) --------------------------------
-# 11-19 봉은 KIS 경로(전일 22:5x)만 적재돼 trading_value 3,722/3,722 NULL 이었지만
-# KRX 일봉(평일 18:55)이 8분 뒤 11-19 를 담당할 예정이었다. 담당 시각 전의 NULL 을 결함으로
-# 세면 정상 상태에서 매 틱 위반이 뜨는 '고쳐도 못 통과하는 check' 가 된다.
+
+
+
+
 
 def test_source_pending_before_due_and_after_due():
     from datetime import datetime
@@ -219,10 +219,10 @@ def test_pending_grace_expires_into_defect():
     assert [d[1] for d in defects] == ["원천결손"]
 
 
-# --- 원장 기록 담당 시각 유예 (실측 2026-11-21 04:5x) ---------------------------
-# `market_pattern_ledger.py --today`(평일 19:40)는 그 시점 DB 의 **최신** 세션을 기록하므로
-# 원장은 구조적으로 한 세션 뒤진다(11-20 세션은 11-23 19:40 에 기록). 종전 검사는 이 지연을
-# '누락'으로 세어 주말·새벽 틱마다 상시 1건 미달을 기록했다(R41 11-20 18:47 '1 <= 0 → 미달').
+
+
+
+
 
 def test_ledger_pending_window_ends_next_weekday_1950():
     from datetime import datetime

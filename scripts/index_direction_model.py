@@ -103,7 +103,7 @@ def build_dataset(index_name: str) -> pd.DataFrame:
         df[col] = df[col].shift(1)
     df["intraday"] = ((df["close"] - df["open"]) / df["open"]).shift(1)
 
-    # 미장 야간(NASDAQ·VIX) — 한국일 T 는 T 직전 미국 세션 종가를 쓴다.
+
     us = _us_frame()
     if not us.empty:
         df = pd.merge_asof(df.sort_values("trade_date"), us.sort_values("date"),

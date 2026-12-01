@@ -74,7 +74,7 @@ def main() -> int:
     kq["intraday"] = kq["close"] / kq["open"] - 1
     kq = kq.dropna(subset=["gap"])
 
-    # 한국일 T → T 직전 미국 세션(asof)
+
     merged = pd.merge_asof(kq.sort_values("trade_date"), us.sort_values("date"),
                            left_on="trade_date", right_on="date", direction="backward",
                            allow_exact_matches=False)
@@ -98,7 +98,7 @@ def main() -> int:
             print(f"  |미장야간|>={thr:.1%} 인 날({int(big.sum())}일): 방향 일치 "
                   f"{((x[big] > 0) == (g[big] > 0)).mean():.1%} · 평균갭 {g[big].mean()*100:+.2f}%")
 
-    # 갭 → 장중 방향 반전 여부(갭 추격 금지의 근거)
+
     up_gap = merged["gap"] > 0.005
     print(f"\n[갭 이후 장중] 갭 +0.5% 초과 {int(up_gap.sum())}일: "
           f"장중 평균 {merged.loc[up_gap,'intraday'].mean()*100:+.2f}% · "
@@ -108,7 +108,7 @@ def main() -> int:
           f"장중 평균 {merged.loc[dn_gap,'intraday'].mean()*100:+.2f}% · "
           f"장중 상승비율 {(merged.loc[dn_gap,'intraday'] > 0).mean():.1%}")
 
-    # 종가 방향(전일 종가 대비) AUC — 미장 특징을 넣으면 개선되는가
+
     y = (merged["close"] > merged["prev_close"]).astype(int).to_numpy()
     feats = {
         "미장만": np.column_stack([x]),

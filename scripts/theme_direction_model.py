@@ -188,7 +188,7 @@ def main() -> int:
             "hold_ret": float(res["fwd"].sum()),
             "gate_days": int(on.sum()),
         })
-        # 오늘 예측: 전체 데이터로 학습해 마지막 행 확률
+
         X = df[FEATURES].to_numpy(float)
         Y = df["y"].to_numpy(float)
         mu, sd = X.mean(0), X.std(0)
