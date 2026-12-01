@@ -44,7 +44,7 @@ from collections import defaultdict
 
 import psycopg2
 
-try:  # 수수료 단일 진실원(scripts/fillable_expectancy.py). 없으면 같은 값으로 폴백.
+try:
     from fillable_expectancy import FEE_BUY, FEE_SELL, TAX_SELL, LIMIT_UP_PCT
 except Exception:  # noqa: BLE001
     FEE_BUY = 0.00015
@@ -111,7 +111,7 @@ def smooth_scores(preds, span):
     모델 버전 경계는 넘지 않는다((code, version) 키) — 버전이 바뀌면 다른 모델의 스코어를
     평균하게 되어 '스무딩'이 아니라 '모델 혼합'이 된다.
     """
-    hist = defaultdict(list)  # (code, ver) -> [(pdate, conf)]
+    hist = defaultdict(list)
     for code, pdate, ver, conf in preds:
         hist[(str(code), str(ver))].append((str(pdate)[:10], float(conf)))
     series = {k: sorted(v) for k, v in hist.items()}
@@ -383,7 +383,6 @@ def main() -> int:
         smooth_span = args.score_smooth
         preds = smooth_scores(preds, args.score_smooth)
 
-    # 모델 버전별 표본 수 — 승격/롤백 전후를 나눠 볼 수 있게 함께 낸다(model_version 귀속).
     ver_counts: dict = defaultdict(int)
     for _, _, ver, _ in preds:
         ver_counts[ver] += 1
@@ -407,7 +406,6 @@ def main() -> int:
     for h in (1, maxh):
         pairs = []
         per_date = defaultdict(list)
-        # top-k
         by_date_top = defaultdict(list)
         by_date_px = defaultdict(list)
         skipped = 0
@@ -457,7 +455,6 @@ def main() -> int:
             "base_rate_up": (sum(y for _, y in pairs) / len(pairs)) if pairs else None,
             f"top{args.topk}_ret_mean": (sum(top_ret) / len(top_ret)) if top_ret else None,
             "all_ret_mean": (sum(all_ret) / len(all_ret)) if all_ret else None,
-            # ↓ CG137: 체결성 필터 + 수수료 + 널 기준선(최우선 규칙 정합)
             "money": money_stats(by_date_top, args.topk, fee_rt),
             "capital": {
                 "by_capital": {str(int(c)): capital_stats(by_date_px, args.topk, float(c),
@@ -466,7 +463,6 @@ def main() -> int:
                 "note": "정수주 최소단위 매수 가정. frac_topk_net_mean_pct 와 같은 날짜·같은 top-k 이지만 "
                         "슬롯 예산보다 비싼 종목은 0주다 → 두 값의 차이가 '계좌에서 실현 못 하는 기대'다.",
             },
-            # ↓ CG378(2026-11-21): 창 귀속 — 모델 버전이 섞이면 pooled 지표의 해석이 불가능하다
             "dates": sorted(by_date_top),
             "date_versions": {d: ("MIXED:" + ",".join(sorted(date_ver[d])))
                               if len(date_ver[d]) > 1 else next(iter(date_ver[d] or {"?"}))
@@ -477,7 +473,6 @@ def main() -> int:
                 for v in sorted({next(iter(vs)) for d, vs in date_ver.items()
                                  if d in by_date_top and len(vs) == 1})
             },
-            # ↓ CG368(2026-11-20): 선별 강도 단조성 — top-k 가 풀을 하회할 때 역예측인지 문턱 잡음인지
             "quintiles": quintile_stats(by_date_top, fee_rt, nq=5),
             "money_filter": {
                 "exclude_limit_up": f"day_chg >= {args.limit_up_pct}%",

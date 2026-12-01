@@ -21,6 +21,7 @@ import glob
 import json
 import os
 import statistics
+import sys
 
 CTL_PREF = ("LS_quant_q30_h5",)
 
@@ -75,12 +76,14 @@ def main() -> int:
     files = sorted(glob.glob("services/xgboost-ml/reports/overnight/*summary*.json"))
     files += sorted(glob.glob("reports/overnight/*summary*.json"))
 
-    pairs = []          # (file, arm, ctl, dpooled, ddaily, n_folds, has_sig_issue)
+    pairs = []
     n_exp = n_daily = 0
     for f in files:
         try:
-            d = json.load(open(f))
-        except Exception:
+            with open(f, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (OSError, ValueError) as e:
+            print(f"skip {f}: {e}", file=sys.stderr)
             continue
         res = d.get("results")
         if not isinstance(res, list) or not res:

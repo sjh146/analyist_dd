@@ -28,9 +28,7 @@ import sys
 PROJ = "/home/jhshi/analyist_dd"
 LOCK_DIR = os.path.join(PROJ, "data", "locks")
 
-# (접두사, 영역) — 위에서부터 먼저 맞는 규칙이 적용된다
 RULES: list[tuple[str, str]] = [
-    # A: 터미널 전속
     ("cron/", "A"),
     ("deploy/", "A"),
     ("scripts/code_publish_auto.py", "A"),
@@ -42,7 +40,6 @@ RULES: list[tuple[str, str]] = [
     ("scripts/cron_timeline.py", "A"),
     ("tools/add_flock_guard.py", "A"),
     ("tools/commit_guard", "A"),
-    # B: 게이트웨이 전속
     ("docs/QUANT_MODEL_BACKLOG.json", "B"),
     ("docs/QUANT_TRADER_BACKLOG.json", "B"),
     ("docs/QUANT_RESEARCH_BACKLOG.json", "B"),
@@ -52,16 +49,13 @@ RULES: list[tuple[str, str]] = [
     ("scripts/model_engineer_cycle.py", "B"),
     ("scripts/ask_inbox.py", "B"),
     ("scripts/session_lock.py", "B"),
-    # C: 공유 — 잠금 필수
     ("scripts/", "C"),
     ("docs/", "C"),
     ("services/", "C"),
     ("tests/", "C"),
-    # D: 자유
     ("data/", "D"),
 ]
 
-# 잠금 이름 규칙: 공유 영역 커밋은 이 이름들 중 하나로 잠그고 한다
 LOCK_HINTS = {
     "docs/": "quant_docs",
     "scripts/": "quant_scripts",
@@ -93,10 +87,11 @@ def active_locks() -> dict[str, dict]:
         try:
             with open(fp, encoding="utf-8") as fh:
                 info = json.load(fh)
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            print(f"경고: 잠금 파일 무시 {name}: {e}", file=sys.stderr)
             continue
         if now > float(info.get("ts", 0)) + float(info.get("ttl", 600)):
-            continue  # stale
+            continue
         out[name[:-5]] = info
     return out
 
