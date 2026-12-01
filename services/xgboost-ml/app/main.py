@@ -279,7 +279,18 @@ class XGBoostMLService:
         schedule.every().day.at("19:00").do(self.run_predictions)
 
         # Retrain weekly — 단일 스레드 스케줄러를 붙잡지 않도록 데몬 스레드로 (CG626)
-        schedule.every(self.config.RETRAIN_INTERVAL_DAYS).days.do(self._launch_retrain)
+        # CG628: 기본 비활성(서비스는 추론 전용). 재학습은 wf_* 후보 파이프라인에서만.
+        if getattr(self.config, "SERVICE_RETRAIN", False):
+            schedule.every(self.config.RETRAIN_INTERVAL_DAYS).days.do(self._launch_retrain)
+            logger.info(
+                "주간 재학습 스케줄 활성: %s일 간격 (ML_SERVICE_RETRAIN=on)",
+                self.config.RETRAIN_INTERVAL_DAYS,
+            )
+        else:
+            logger.warning(
+                "주간 재학습 비활성(ML_SERVICE_RETRAIN 기본 off) — 재학습은 wf_wave/"
+                "wf_label_sweep 후보 파이프라인 + champion_promote 경로로만 수행한다"
+            )
 
         logger.info("ML Service started. Predictions daily at 19:00.")
         self._running = True
