@@ -1,0 +1,160 @@
+{
+ "min_conf": 0.55,
+ "topk": 10,
+ "fee_roundtrip_pct": 0.21,
+ "n_preds": 146928,
+ "n_codes": 4355,
+ "horizons": {
+  "h1": {
+   "skipped": 64062,
+   "dates": [
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-30"
+   ],
+   "arm_topk": {
+    "n_dates": 24,
+    "delta_mean_pct": 0.3702,
+    "delta_sd_pct": 2.9201,
+    "delta_t": 0.6211,
+    "pos_dates": 10,
+    "split_half_pct": [
+     0.5736,
+     0.1668
+    ],
+    "both_positive": true,
+    "abs_net_mean_pct": 0.5776,
+    "sel_per_date_min": 10,
+    "sel_per_date_median": 10.0,
+    "sel_per_date_max": 10
+   },
+   "arm_thr": {
+    "n_dates": 18,
+    "delta_mean_pct": 0.4759,
+    "delta_sd_pct": 3.0627,
+    "delta_t": 0.6593,
+    "pos_dates": 8,
+    "split_half_pct": [
+     0.6372,
+     0.3146
+    ],
+    "both_positive": true,
+    "abs_net_mean_pct": 1.0549,
+    "sel_per_date_min": 10,
+    "sel_per_date_median": 10.0,
+    "sel_per_date_max": 10
+   },
+   "arm_thr_all": {
+    "n_dates": 18,
+    "delta_mean_pct": -0.0876,
+    "delta_sd_pct": 1.2639,
+    "delta_t": -0.294,
+    "pos_dates": 8,
+    "split_half_pct": [
+     0.093,
+     -0.2681
+    ],
+    "both_positive": false,
+    "abs_net_mean_pct": 0.4914,
+    "sel_per_date_min": 16,
+    "sel_per_date_median": 57.0,
+    "sel_per_date_max": 119
+   }
+  },
+  "h5": {
+   "skipped": 76221,
+   "dates": [
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24"
+   ],
+   "arm_topk": {
+    "n_dates": 20,
+    "delta_mean_pct": -1.7875,
+    "delta_sd_pct": 3.9499,
+    "delta_t": -2.0239,
+    "pos_dates": 6,
+    "split_half_pct": [
+     -1.7215,
+     -1.8535
+    ],
+    "both_positive": false,
+    "abs_net_mean_pct": -3.235,
+    "sel_per_date_min": 10,
+    "sel_per_date_median": 10.0,
+    "sel_per_date_max": 10
+   },
+   "arm_thr": {
+    "n_dates": 14,
+    "delta_mean_pct": -1.2166,
+    "delta_sd_pct": 3.6618,
+    "delta_t": -1.2431,
+    "pos_dates": 5,
+    "split_half_pct": [
+     -0.475,
+     -1.9582
+    ],
+    "both_positive": false,
+    "abs_net_mean_pct": -1.1153,
+    "sel_per_date_min": 10,
+    "sel_per_date_median": 10.0,
+    "sel_per_date_max": 10
+   },
+   "arm_thr_all": {
+    "n_dates": 14,
+    "delta_mean_pct": -0.9255,
+    "delta_sd_pct": 1.0218,
+    "delta_t": -3.3887,
+    "pos_dates": 2,
+    "split_half_pct": [
+     -0.6985,
+     -1.1524
+    ],
+    "both_positive": false,
+    "abs_net_mean_pct": -0.8242,
+    "sel_per_date_min": 24,
+    "sel_per_date_median": 60.5,
+    "sel_per_date_max": 119
+   }
+  }
+ },
+ "verdict_h1_arm_thr": "고정 문턱은 선택 규칙으로 부적합 — 분위(top-k) 문턱 근거(CG82)"
+}
