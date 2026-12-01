@@ -7,9 +7,11 @@ XGBoost ML Service
 
 import logging
 import schedule
+import threading
 import time
 import os
 from datetime import datetime
+from typing import Optional
 
 from app.config import Config
 from app.feature_engine.feature_pipeline import FeaturePipeline
@@ -30,6 +32,20 @@ logging.basicConfig(level=Config.LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
 
+def retrain_output_dir(champion_dir: str, when: Optional[datetime] = None) -> str:
+    """재학습 산출물 경로 — **champion/ 은 덮지 않는다**(승격 게이트 우회 차단).
+
+    champion/xgboost_model.pkl 이 이미 있으면 형제 후보 디렉터리 `cand_service_<ts>` 로 보낸다.
+    없을 때만(부트스트랩: 기동 시 모델 부재) champion/ 에 쓴다 — 그 경우는 배포할 모델이
+    존재하지 않으므로 대체 경로가 없다.
+    """
+    if not os.path.exists(os.path.join(champion_dir, "xgboost_model.pkl")):
+        return champion_dir
+    ts = (when or datetime.utcnow()).strftime("%Y%m%d-%H%M%S")
+    parent = os.path.dirname(os.path.abspath(champion_dir.rstrip(os.sep)))
+    return os.path.join(parent, f"cand_service_{ts}")
+
+
 class XGBoostMLService:
     def __init__(self):
         logger.info("Initializing XGBoost ML Service...")
@@ -40,6 +56,8 @@ class XGBoostMLService:
         self.model = XGBoostModel()
         self.trainer = Trainer(self.pg_storage, self.feature_pipeline)
         self.predictor = Predictor(self.pg_storage, self.feature_pipeline, self.model)
+        self._train_lock = threading.Lock()
+        self._retrain_thread = None
         init_metrics(9102)
         self._running = False
 
@@ -76,10 +94,19 @@ class XGBoostMLService:
             logger.debug(f"feature count gauge failed: {e}")
 
     def train_model(self):
-        """Train or retrain the XGBoost model."""
-        logger.info("Starting model training...")
+        """주간 재학습 — **서빙 모델을 건드리지 않고 champion/ 도 덮지 않는다**.
 
+        실측(2026-12-01 20:00 KST, CG626): 종전 구현은 ① `self.model`(서빙 인스턴스)을 직접
+        학습시켜 예측 점수를 바꾸고 ② 학습이 끝나면 champion/xgboost_model.pkl 을 통째로 덮어써
+        승격 게이트(`champion_promote --require-expectancy`)를 우회했다. 게다가 스케줄 루프가
+        단일 스레드라 학습이 도는 동안 19:00 UTC(04:00 KST) 일일 예측 잡이 **실행되지 않는다**
+        (899,693 페어 × 3.9 pair/s ≈ 60시간 → 거래일 2일 예측 공백).
+        """
+        if not self._train_lock.acquire(blocking=False):
+            logger.warning("재학습이 이미 진행 중 — 이번 실행은 건너뛴다")
+            return
         try:
+            logger.info("Starting model training...")
             # Prepare training data
             X_train, X_val, y_train, y_val = self.trainer.prepare_training_data()
 
@@ -87,16 +114,20 @@ class XGBoostMLService:
                 logger.warning("Insufficient training data")
                 return
 
-            # Train model
-            metrics = self.trainer.train(self.model, X_train, y_train, X_val, y_val)
+            # 서빙 인스턴스(self.model)와 분리된 새 모델로 학습한다 — 예측 중 모델 교체 금지
+            fresh = XGBoostModel()
+            metrics = self.trainer.train(fresh, X_train, y_train, X_val, y_val)
 
-            # Save model
-            model_path = os.path.join(
-                self.config.MODEL_PATH,
-                "xgboost_model.pkl"
-            )
-            os.makedirs(self.config.MODEL_PATH, exist_ok=True)
-            self.model.save(model_path)
+            # 저장 위치: champion 은 승격 게이트만 바꾼다. 재학습 산출물은 후보 디렉터리로.
+            out_dir = retrain_output_dir(self.config.MODEL_PATH)
+            os.makedirs(out_dir, exist_ok=True)
+            model_path = os.path.join(out_dir, "xgboost_model.pkl")
+            fresh.save(model_path)
+            if os.path.abspath(out_dir) != os.path.abspath(self.config.MODEL_PATH):
+                logger.warning(
+                    "재학습 산출물을 후보 디렉터리에 저장했다(승격 게이트 미통과 — champion/ 무변경): %s",
+                    model_path,
+                )
 
             # Track model version
             self.model_manager.save_model_version(
@@ -108,6 +139,18 @@ class XGBoostMLService:
 
         except Exception as e:
             logger.error(f"Training failed: {e}")
+        finally:
+            self._train_lock.release()
+
+    def _launch_retrain(self):
+        """스케줄러(단일 스레드)를 붙잡지 않도록 재학습을 데몬 스레드로 띄운다."""
+        if self._train_lock.locked():
+            logger.warning("재학습이 이미 실행 중 — 이번 스케줄은 건너뛴다")
+            return
+        t = threading.Thread(target=self.train_model, name="scheduled-retrain", daemon=True)
+        t.start()
+        self._retrain_thread = t
+        logger.info("재학습을 백그라운드 스레드로 시작했다(일일 예측 잡은 계속 돈다)")
 
     def run_predictions(self):
         """Run daily predictions for all stocks."""
@@ -209,8 +252,8 @@ class XGBoostMLService:
         """Run on schedule."""
         schedule.every().day.at("19:00").do(self.run_predictions)
 
-        # Retrain weekly
-        schedule.every(self.config.RETRAIN_INTERVAL_DAYS).days.do(self.train_model)
+        # Retrain weekly — 단일 스레드 스케줄러를 붙잡지 않도록 데몬 스레드로 (CG626)
+        schedule.every(self.config.RETRAIN_INTERVAL_DAYS).days.do(self._launch_retrain)
 
         logger.info("ML Service started. Predictions daily at 19:00.")
         self._running = True
