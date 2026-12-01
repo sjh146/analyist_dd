@@ -32590,7 +32590,65 @@
    "registered": "2026-12-02T05:29:19+09:00",
    "attempts": 1,
    "command_verified_at": "2026-12-02T05:29:19+09:00"
-  }
+  },
+ {
+  "id": "CG635",
+  "kind": "measurement_integrity",
+  "owner": "engineer",
+  "affects_model": false,
+  "status": "done",
+  "priority": 2,
+  "est_minutes": 20,
+  "title": "[측정정합성] 배포 챔피언 확률 분포가 39일간 0.10~0.34 로 출렁인다 — 고정 임계값 0.55 의 신호 수는 943→0 (모델 바이너리 불변)",
+  "hypothesis": "신호 수 급감(11-24 402 → 11-30 117 → 12-01 0)이 원천 결손(CG632·CG634 로 반증)이 아니라면, ml_predictions 의 확률 분포 자체가 이동했을 것이다. 임계값 0.55 는 고정이므로 분포 이동은 곧 신호 수 이동이다.",
+  "command": "cd /home/jhshi/analyist_dd && timeout 300 python3 scripts/_cg635_prob_drift.py",
+  "counterfactual": "분포 불변 가정(신호 감소 = 모델 품질/원천 문제) vs 확률 스케일 드리프트 가정",
+  "success": "날짜별 mean·p50·PSI·KS 로 분포 이동을 수치화하고, 이동이 매끄러운 추세인지 단일 절벽인지 구분한다",
+  "result": {
+   "verdict": "분포 드리프트 확인 — 단일 절벽이 아니라 6일 완만한 하락 + 입력결손일의 급압축",
+   "detail": "39일(09-22~12-01): mean 0.0512~0.3399, conf≥0.55 0~943. 레벨: 11-20~24 0.310~0.318 → 11-25 0.269 → 11-27 0.218 → 11-30 0.223(6일 −0.09). 11-24→11-25 짝 3,169종목 mean −0.0407·하락비율 54%·n055 402→227. 11-30→12-01 짝 mean −0.1230·하락비율 73.9%·n055 117→0(PSI 2.98·KS 0.372). 과거 동형 압축: 10-02~10-08 7일 연속(mean 0.05~0.08·n055 0) 후 10-09 회복. 같은 기간 챔피언 바이너리 불변(CG632).",
+   "delta": null,
+   "per_exp": null,
+   "rc": 0
+  },
+  "expected": "고정 절대임계값 대신 분위(top-k) 정책(CG82)의 근거 확보 — 신호 수가 모델 품질이 아니라 스케일에 좌우됨을 수치로 고정",
+  "note": "2026-12-02 06:4x 엔지니어 자율(CG634 후속). 함의: ① 12-01 신호 0 은 '모델이 나빠졌다'가 아니라 입력결손 1일 + 고정문턱의 상호작용 ② 11-25~30 하락은 원천 결손으로 설명되지 않음 ③ 10-02~10-08 처럼 압축이 7일 지속될 수 있으므로 1일 압축을 일시 장애로 단정 금지. 한계: 피처 스냅샷 미저장(CG634)이라 귀속은 CG636 의 재계산 경로로만 가능.",
+  "evidence": "data/reports/cg635_prob_drift.json (39일 daily 통계·PSI·KS·짝 비교)",
+  "created_at": "2026-12-02T06:45:00+09:00",
+  "updated_at": "2026-12-02T06:45:00+09:00",
+  "registered": "2026-12-02T06:45:00+09:00",
+  "attempts": 1,
+  "command_verified_at": "2026-12-02T06:45:00+09:00"
+ },
+ {
+  "id": "CG636",
+  "kind": "measurement_integrity",
+  "owner": "engineer",
+  "affects_model": false,
+  "status": "done",
+  "priority": 2,
+  "est_minutes": 20,
+  "title": "[측정정합성·귀속] 11-24→11-30 확률 하락은 스냅샷 인공물이 아니라 피처 상태 변화다 — 같은 as-of 재계산에서 p50 0.2019→0.0817 재현",
+  "hypothesis": "DB 에 저장된 확률 하락이 '예측 시점 입력 상태'의 인공물이라면 현재 데이터로 같은 날짜를 재계산할 때 하락이 사라져야 한다. 재계산에서도 하락이 재현되면 피처 상태 자체가 변한 것이다.",
+  "command": "docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app timeout 1500 python3 -u scripts/_cg632_live_input_gap.py --date 2026-11-30 --baseline-date 2026-11-24 --n-stocks 40 --out /app/reports/cg636_drift_attr40.json'",
+  "counterfactual": "스냅샷 인공물 가정(재계산 무하락) vs 피처 상태 변화 가정(재계산 하락 재현)",
+  "success": "재계산 점수 p50/max 가 두 날짜에서 같은 방향·크기로 벌어지는지 보고, 신규 전멸 피처를 나열한다",
+  "result": {
+   "verdict": "피처 상태 변화 지지 — 재계산에서 p50 −0.1202 재현(DB −0.1021)",
+   "detail": "40종목 as-of 재계산: 11-24 p50 0.2019·max 0.3549 → 11-30 p50 0.0817·max 0.2735 (Δp50 −0.1202). conf≥0.55 는 양쪽 0/40(재계산 절대수준이 DB 보다 낮음 — CG634 와 동일한 as-of 한계). 신규 전멸 6피처 전부 event 계열(cb_bw·delisting·litigation·macro·new_product·partnership), 그룹별 short 0·event 6.",
+   "delta": null,
+   "per_exp": null,
+   "rc": 0
+  },
+  "expected": "드리프트 귀속의 방향 확정 — 발행 시점 피처 스냅샷 저장(승인) 없이도 '현재 데이터로 재현되는 변화'인지 판별",
+  "note": "2026-12-02 06:5x 엔지니어 자율(CG635 후속). 판정 한계: 절대점수는 DB 와 불일치하므로 상대 비교만 유효. event 6피처 전멸은 CG634 에서 '이벤트 0대체는 점수를 올린다'로 반증된 방향이라 하락의 원인으로 단정하지 않는다 — 원인 귀속에는 피처 스냅샷(발행 계약 변경=승인) 또는 피처별 기여 분해가 필요하다.",
+  "evidence": "services/xgboost-ml/reports/cg636_drift_attr40.json (컨테이너 /app/reports), data/reports/cg635_prob_drift.json",
+  "created_at": "2026-12-02T06:55:00+09:00",
+  "updated_at": "2026-12-02T06:55:00+09:00",
+  "registered": "2026-12-02T06:55:00+09:00",
+  "attempts": 1,
+  "command_verified_at": "2026-12-02T06:55:00+09:00"
+ }
  ],
  "updated": "2026-12-02T02:27:07+09:00"
 }
