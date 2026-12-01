@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T11:47:49",
+  "generated_at": "2026-12-01T13:16:24",
   "journal": "/mnt/c/Users/jhshi/analyist_dd/trader-agent/journal/trade_journal.sqlite3",
   "fee_model": {
     "buy": 0.00015,
@@ -10,26 +10,32 @@
   "journal_has_fees_column": true,
   "journal_fees_populated": true,
   "since": "2026-11-28",
+  "snapshot_coverage": {
+    "trades": 12,
+    "matched_liquidity": 4,
+    "matched_pct": 33.3,
+    "snapshot_codes": 56
+  },
   "total": {
-    "n": 11,
-    "gross_pnl": 2935.0,
-    "fees": 580.0,
-    "net_pnl": 2355.0,
-    "gross_per_trade": 266.8,
-    "net_per_trade": 214.1,
-    "fee_share_of_gross": 19.7,
-    "win_rate_net": 18.2
+    "n": 12,
+    "gross_pnl": 2924.0,
+    "fees": 596.0,
+    "net_pnl": 2328.0,
+    "gross_per_trade": 243.7,
+    "net_per_trade": 194.0,
+    "fee_share_of_gross": 20.4,
+    "win_rate_net": 16.7
   },
   "by_atr_band": {
     "5to7": {
-      "n": 5,
-      "gross_pnl": 389.0,
-      "fees": 336.0,
-      "net_pnl": 53.0,
-      "gross_per_trade": 77.8,
-      "net_per_trade": 10.5,
-      "fee_share_of_gross": 86.4,
-      "win_rate_net": 20.0
+      "n": 6,
+      "gross_pnl": 378.0,
+      "fees": 353.0,
+      "net_pnl": 25.0,
+      "gross_per_trade": 63.0,
+      "net_per_trade": 4.1,
+      "fee_share_of_gross": 93.4,
+      "win_rate_net": 16.7
     },
     "ge7": {
       "n": 6,
@@ -71,6 +77,16 @@
       "gross_per_trade": 0.0,
       "net_per_trade": 0.0,
       "fee_share_of_gross": null,
+      "win_rate_net": 0.0
+    },
+    "monitor max_hold_90m (90.8분 경과)": {
+      "n": 1,
+      "gross_pnl": -11.0,
+      "fees": 17.0,
+      "net_pnl": -28.0,
+      "gross_per_trade": -11.0,
+      "net_per_trade": -27.9,
+      "fee_share_of_gross": -154.0,
       "win_rate_net": 0.0
     },
     "monitor same_day_close exit (당일 청산)": {
@@ -126,14 +142,68 @@
       "win_rate_net": 20.0
     },
     "2026-12-01": {
-      "n": 6,
-      "gross_pnl": 2188.0,
-      "fees": 364.0,
-      "net_pnl": 1824.0,
-      "gross_per_trade": 364.7,
-      "net_per_trade": 303.9,
-      "fee_share_of_gross": 16.7,
-      "win_rate_net": 16.7
+      "n": 7,
+      "gross_pnl": 2177.0,
+      "fees": 381.0,
+      "net_pnl": 1796.0,
+      "gross_per_trade": 311.0,
+      "net_per_trade": 256.5,
+      "fee_share_of_gross": 17.5,
+      "win_rate_net": 14.3
+    }
+  },
+  "by_liquidity": {
+    "100-300eok": {
+      "n": 2,
+      "gross_pnl": -221.0,
+      "fees": 48.0,
+      "net_pnl": -269.0,
+      "gross_per_trade": -110.5,
+      "net_per_trade": -134.4,
+      "fee_share_of_gross": -21.6,
+      "win_rate_net": 0.0
+    },
+    "ge300eok": {
+      "n": 2,
+      "gross_pnl": -545.0,
+      "fees": 126.0,
+      "net_pnl": -671.0,
+      "gross_per_trade": -272.5,
+      "net_per_trade": -335.3,
+      "fee_share_of_gross": -23.1,
+      "win_rate_net": 0.0
+    },
+    "unknown": {
+      "n": 8,
+      "gross_pnl": 3690.0,
+      "fees": 423.0,
+      "net_pnl": 3267.0,
+      "gross_per_trade": 461.3,
+      "net_per_trade": 408.4,
+      "fee_share_of_gross": 11.5,
+      "win_rate_net": 25.0
+    }
+  },
+  "by_prob": {
+    "p>=70": {
+      "n": 4,
+      "gross_pnl": -766.0,
+      "fees": 174.0,
+      "net_pnl": -940.0,
+      "gross_per_trade": -191.5,
+      "net_per_trade": -234.9,
+      "fee_share_of_gross": -22.7,
+      "win_rate_net": 0.0
+    },
+    "unknown": {
+      "n": 8,
+      "gross_pnl": 3690.0,
+      "fees": 423.0,
+      "net_pnl": 3267.0,
+      "gross_per_trade": 461.3,
+      "net_per_trade": 408.4,
+      "fee_share_of_gross": 11.5,
+      "win_rate_net": 25.0
     }
   }
 }
