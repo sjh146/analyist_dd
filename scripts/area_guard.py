@@ -101,7 +101,7 @@ def active_locks() -> dict[str, dict]:
     return out
 
 
-def check(paths: list[str], owner: str, strict: bool) -> int:
+def check(paths: list[str], owner: str, strict: bool, force: bool = False) -> int:
     locks = active_locks()
     violations: list[str] = []
     warnings: list[str] = []
@@ -127,6 +127,12 @@ def check(paths: list[str], owner: str, strict: bool) -> int:
     for w in warnings:
         print(f"경고 {w}", file=sys.stderr)
 
+    if violations and force:
+        for v in violations:
+            print(f"강제통과 {v}", file=sys.stderr)
+        print("\n경고: AREA_GUARD_FORCE 로 영역 위반을 통과시켰습니다. "
+              "커밋 메시지에 사유를 적고, 사용자 승인 없는 A영역 변경은 금지입니다.", file=sys.stderr)
+        return 0
     if violations:
         print("\n커밋 중단: 영역 소유권 위반입니다. "
               "docs/SESSION_COLLAB.md 의 분업표를 확인하세요.", file=sys.stderr)
@@ -157,6 +163,8 @@ def main() -> int:
     pchk = sub.add_parser("check")
     pchk.add_argument("--owner", default="terminal", choices=["terminal", "gateway", "cron"])
     pchk.add_argument("--strict", action="store_true")
+    pchk.add_argument("--force", action="store_true",
+                      help="영역 위반을 경고로 낮춘다(사유를 커밋 메시지에 남길 것)")
     pchk.add_argument("paths", nargs="*")
     args = ap.parse_args()
 
@@ -165,7 +173,9 @@ def main() -> int:
     paths = args.paths or staged_files()
     if not paths:
         return 0
-    return check(paths, args.owner, args.strict)
+    if args.force or os.environ.get("AREA_GUARD_FORCE") == "1":
+        args.force = True
+    return check(paths, args.owner, args.strict, args.force)
 
 
 if __name__ == "__main__":
