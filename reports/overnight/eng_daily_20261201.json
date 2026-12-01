@@ -1,0 +1,189 @@
+{
+  "role": "quant-model-engineer",
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T22:34:52+09:00",
+  "challenger": {
+    "dir": "app/models/champion_cand",
+    "retrained_at": "2026-12-01T12:11:59",
+    "n_rows": 11582,
+    "n_features": 210,
+    "up_rate": 0.4227,
+    "val_single_split_ensemble_auc": 0.5817,
+    "val_deployed_substance_auc": 0.5751,
+    "robust_oos": {
+      "folds_requested": 5,
+      "folds_evaluated": 3,
+      "fold_aucs": [
+        0.5332,
+        0.3846,
+        0.5158
+      ],
+      "fold_mean": 0.4779,
+      "fold_std": 0.0663,
+      "pooled": 0.486,
+      "expectancy_pct": -0.0975,
+      "expectancy_t": -0.43,
+      "n_sessions": 113,
+      "n_trades": 1771,
+      "halves": {
+        "front_pct": -0.1205,
+        "back_pct": -0.0748,
+        "stable": "neither"
+      },
+      "filter": "체결성(당일등락<25%)·수수료 왕복 0.21%p·top3 균등·익일시가 청산"
+    },
+    "promote_dry_run": {
+      "status": "kept_incumbent",
+      "reason": "돈 기준 게이트 거부: 순기대 -0.098%p ≤ 문턱 +0.000%p; 분할표본 불안정(앞 -0.1205 / 뒤 -0.0748)",
+      "champion_baseline": 0.5548,
+      "champion_baseline_source": "robust_auc.json",
+      "summary_out": "app/reports/ml_result_20261201.json",
+      "verdict": "거부(승격 없음 → 재기동 불필요)"
+    }
+  },
+  "champion": {
+    "auc_txt": 0.554776,
+    "robust_auc_json": {
+      "metric": "ensemble_auc",
+      "protocol": "단일분할 val split",
+      "recorded_at": "2026-11-27T13:30:54"
+    },
+    "fold_stats_2fold": {
+      "folds": [
+        0.5241,
+        0.5096
+      ],
+      "mean": 0.5169,
+      "std": 0.0072,
+      "measured_at": "2026-11-29T22:18:58"
+    }
+  },
+  "same_run_walk_forward_today": {
+    "when": "2026-12-01 17:19~17:37 KST",
+    "panel": "panel_prod200_v6o_mho.npz (build 2026-11-29 15:07)",
+    "n_codes": 200,
+    "n_dates": 314,
+    "folds": 5,
+    "arms": {
+      "CG182_ctl_h5": {
+        "fold_means": [
+          0.5222,
+          0.5301,
+          0.523,
+          0.5381,
+          0.5621
+        ],
+        "mean": 0.5351,
+        "std": 0.0147
+      },
+      "CG182b_momfam_h5": {
+        "fold_means": [
+          0.5257,
+          0.534,
+          0.524,
+          0.5406,
+          0.5746
+        ],
+        "mean": 0.5398,
+        "std": 0.0184
+      },
+      "CG182_momdrop_h5": "no-op A/B(5/5 폴드 동일) → 판정불가"
+    },
+    "delta_momfam_vs_ctl": 0.0047,
+    "note": "오늘 이미 5폴드 측정 완료 → 재실행은 같은 표본 재채점이라 생략. 대조군 0.5351 은 등록 기준선 0.5406 대비 -0.0055(패널 레벨 잡음)."
+  },
+  "live_score_gate": {
+    "generated_at": "2026-12-01T21:46:03",
+    "conf": 0.55,
+    "n_universe": 300,
+    "candidate_signals": 0,
+    "champion_signals": 0,
+    "candidate_max": 0.5388,
+    "champion_max": 0.5497,
+    "verdict": "차단",
+    "token": "blocked",
+    "finding": "게이트가 swing(KOSDAQ 300) 유니버스를 채점 — 라이브 screeners=daytrading 뿐. 배포 챔피언 자신도 0신호."
+  },
+  "traded_path_predictions": {
+    "date": "2026-11-30",
+    "rows": 3170,
+    "max_conf": 0.724,
+    "rows_ge_0.55": 117,
+    "note": "거래 경로(ml_predictions)는 문턱 초과 신호가 존재 — 게이트 유니버스와 다르다"
+  },
+  "dq_leak_gate": {
+    "stock_constant_ratio": 0.4242,
+    "threshold": 0.5,
+    "market_level_count": 18,
+    "market_level_threshold": 45,
+    "null_ratio_high_count": 1,
+    "coverage_illusion_count": 61,
+    "coverage_illusion_model_window": 0,
+    "illusion_at_120d": 0,
+    "asof_violations": 0,
+    "oldest_age_days": 7.71,
+    "alive_xsec": 180,
+    "feature_count": 209,
+    "verdict": "통과"
+  },
+  "scoreboard": {
+    "robust_auc": 0.5519,
+    "registered_baseline": 0.5406,
+    "delta": 0.0113,
+    "cycles_without_improvement": 23
+  },
+  "forward_scorecard": {
+    "h1": {
+      "n_dates": 23,
+      "pooled": 0.5468,
+      "daily": 0.5064,
+      "top10_delta_pct": 0.384,
+      "t": 0.62,
+      "champion_topk_pct": 1.317,
+      "pool_pct": 0.52,
+      "champion_delta_pct": 0.797,
+      "champion_t": 0.88,
+      "account_k10_pct_per_session": 0.217,
+      "unfilled_per_day": 3.48
+    },
+    "h5": {
+      "n_dates": 19,
+      "pooled": 0.585,
+      "daily": 0.5132,
+      "top10_delta_pct": -1.761,
+      "t": -1.89,
+      "champion_delta_pct": -1.273,
+      "champion_t": -1.03,
+      "account_k10_pct_per_session": -2.142
+    },
+    "caveat": "⚠판본혼합 champ:14d·v1.0:9d"
+  },
+  "driver_tick": {
+    "at": "2026-12-01T22:28:05+09:00",
+    "runnable_pending": 0,
+    "gated": {
+      "CG466": "2026-12-02T19:30",
+      "FAC-03": "2026-12-02T19:30",
+      "CG617": "2026-12-09T20:10",
+      "CG464": "2026-12-14T23:00",
+      "CG621": "2026-12-23T20:00"
+    },
+    "top_needs_setup": [
+      "CG191",
+      "CG256",
+      "CG350",
+      "CG446"
+    ],
+    "note": "전부 승인 대기 또는 CG443 선행 — 오늘 승격 가능한 새 pending 없음"
+  },
+  "new_backlog": {
+    "id": "CG624",
+    "status": "needs_setup",
+    "approval_required": true
+  },
+  "artifacts": [
+    "app/reports/ml_result_20261201.json",
+    "/app/reports/overnight/cg182b_wf_summary.json",
+    "/app/reports/overnight/forward_scorecard.json"
+  ]
+}

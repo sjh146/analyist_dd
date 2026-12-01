@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-01T21:16:54+09:00",
+  "updated_at": "2026-12-01T22:34:52+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -12,6 +12,24 @@
     "07. 백로그 `command` 의 플래그는 **스크립트 파서에서 실재를 확인**한 뒤 등록하라 — champion_robust_eval 은 --out 만 받는다(--json-out 없음). 2026-11-17 CG306 이 이 오타로 rc=2 두 번, CG310 에도 같은 오타가 남아 있었다. 등록 시 `--help` 대조 1줄이면 막을 수 있다."
   ],
   "items": [
+    {
+      "id": "CG624",
+      "title": "[측정정합성·승인] 승격 '라이브 스코어' 게이트가 라이브에 없는 swing 경로를 잰다 — 배포 챔피언 자신도 0신호",
+      "status": "needs_setup",
+      "owner": "engineer",
+      "kind": "measurement_integrity",
+      "priority": 1,
+      "affects_model": false,
+      "hypothesis": "gate_promote_live_score.py 는 후보 신호 수를 _swing_ensemble_weight_probe.py 로 세는데, 그 프로브는 swing_screener 의 KOSDAQ 유니버스(get_kosdaq_stocks → n=300)를 쓴다. 라이브 trader screeners 는 daytrading 뿐이므로, 이 게이트는 '거래되지 않는 경로'의 점수 분포로 승격을 차단한다.",
+      "counterfactual": "같은 날짜·같은 후보를 daytrading 유니버스·스코어러로 채점한 신호 수(병기: swing 유니버스 값)",
+      "success": "① 같은 날짜에 champion vs candidate 를 daytrading 유니버스로 채점해 문턱(conf) 초과 신호 수를 비교 ② 그 값으로 차단/허용을 판정 ③ swing 유니버스 값은 정보용 병기 ④ 배포 챔피언이 자기 게이트를 통과하는지 sanity check(불통과면 문턱·유니버스 재검토를 승인 항목으로)",
+      "command": null,
+      "est_minutes": 30,
+      "setup_needed": "리뷰보드 승인 필요: 승격 게이트의 측정 경로(유니버스·스코어러)를 바꾸는 것은 승격/발행 계약 변경이다. 승인 후 gate_promote_live_score.py 가 daytrading 경로 프로브를 호출하도록 배선하고, 기존 swing 값은 로그에 병기한다.",
+      "note": "2026-12-01 22:3x 엔지니어 자율 신설. 실측 근거: data/reports/promote_live_score_gate.json (21:46) — conf 0.55, n_universe 300, candidate_signals 0 / champion_signals 0, candidate_max 0.5388 / champion_max 0.5497, verdict 차단, 토큰 status=blocked. 스크립트 근거: scripts/_swing_ensemble_weight_probe.py L28 `import swing_screener as ss`, L66 `ss.get_kosdaq_stocks(pg)`; 라이브 설정: /mnt/c/Users/jhshi/trader-agent/config_live.json L2-4 screeners=[\"daytrading\"]. 대조: 같은 기간 거래 경로 저장 예측(ml_predictions 2026-11-30) 3,170행 중 117행 ≥0.55, 최대 0.7240 — 즉 거래 경로에는 신호가 있는데 게이트 유니버스에는 없다. 함의: CG170(AUC 눈금 혼용)·CG191(순기대 표본 미개방)와 함께 승격 차단 3중 구조 — 후보 품질과 무관하게 통과 불가.",
+      "created_at": "2026-12-01T22:34:52+09:00",
+      "updated_at": "2026-12-01T22:34:52+09:00"
+    },
     {
       "id": "CG573",
       "title": "[유니버스 교차·라벨축] CG572 의 LBL_overnight_h1 짝 Δ+0.0288(4/5폴드·150종목)이 200종목 유니버스에서 부호를 유지하는가 — 조정 축은 유니버스에서 뒤집힌 전례(CG11: 49종목 신호 → 150u 전 성분 하회)가 있다",
@@ -32267,6 +32285,29 @@
       "metric": "forward_money_delta",
       "est_minutes": 6,
       "note": "2026-12-01T21:16:54+09:00 엔지니어 자율(장외 틱). 코드: scripts/forward_scorecard.py 에 --score-smooth 추가(기본 0=OFF, 옵션 OFF 실행이 패치 전과 비트동일 확인). 스무딩은 (code,version) 단위 — 버전 경계를 넘으면 모델 혼합이 되기 때문."
+    },
+    {
+      "id": "CG623",
+      "kind": "audit",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 2,
+      "created_at": "2026-12-01T22:25:00+09:00",
+      "updated_at": "2026-12-01T22:25:00+09:00",
+      "title": "[측정정합성] CG622 가 'pooled 만 오르고 daily 는 불변'을 잡았다 — 그 이상치가 전체 실험군에 얼마나 퍼져 있나 (기존 스윕 372 arm 회고 감사)",
+      "hypothesis": "CG622(스코어 스무딩)는 pooled AUC Δ+0.0215 를 만들면서 daily 횡단면 AUC 를 +0.0000 밖에 못 올렸다. 이것이 그 arm 특유의 현상인지, 우리 판정 지표 전반이 날짜간 효과를 재는 구조적 결함인지 — 기존 스윕 요약(둘 다 기록됨)으로 재학습 없이 즉시 답할 수 있다.",
+      "arm": "Δpooled 와 Δdaily 를 같은 런 짝으로 각각 계산(230쌍)",
+      "counterfactual": "같은 런 기준 arm(LS_quant_q30_h5 우선)",
+      "command": "cd /home/jhshi/analyist_dd && python3 scripts/cg622_pooled_vs_daily_audit.py --out reports/overnight/cg622_audit.json",
+      "success": "① 부호일치율 ≥0.85 ② spearman ≥0.8 ③ |Δpooled|≥0.02 인데 daily Δ<+0.005 인 'pooled 전용 통과' 0건 → 지표 건전(스톨은 arm 공간 탓) / 깨지면 스코어보드 프로토콜 변경을 리뷰보드에 올린다",
+      "result": {
+        "verdict": "지표 건전(결함 가설 기각) — 23사이클 스톨은 실재, 지표 착시 아님",
+        "rc": 0,
+        "detail": "159개 요약·372 arm·같은 런 짝 230쌍: Δpooled vs Δdaily 부호일치율 0.9304 · spearman 0.9495 · |Δpooled|≥0.02 37쌍 중 daily Δ<+0.005 **0쌍** · median |Δpooled| 0.0058 vs |Δdaily| 0.0074 · pooled−daily 수준차 median +0.0002(−0.037~+0.025). 즉 스윕 패널에서는 두 지표가 사실상 같은 것을 잰다 → 문턱을 daily 로 바꿔도 과거 판정은 뒤집히지 않는다.",
+        "caveat": "CG622(스무딩)는 이 일반 패턴의 **예외**로 확인됐다 — 스무딩은 스코어 스케일을 날짜 간에 맞춰 pooled 만 올렸고 daily·돈은 악화. 즉 'pooled 만 오르는 arm'은 존재하지만 드물고, 그런 arm 은 돈 지표에서 반드시 걸러진다. 전방 경로의 pooled 0.5468 vs daily 0.5064 격차(0.04)는 스윕에서 재현되지 않음 = 발행 경로 특유 현상, 별건."
+      },
+      "note": "2026-12-01 22:2x 엔지니어 자율(장외 틱 · 실행가능 pending 0건·규칙 4 · load1 5.8 로 신규 학습 금지). 신설 도구 scripts/cg622_pooled_vs_daily_audit.py(표준 라이브러리만·0.8초·읽기 전용). 의의: 23사이클 무개선이 '지표 착시'인지 먼저 배제 → 배제됨 → 남은 결론은 'arm 공간이 실제로 0' 이므로 새 레버 승인 요청(②)의 근거가 강해진다. 스코어보드·기준선 변경 없음(승인 대상 아님)."
     }
   ],
   "updated": "2026-12-01T21:16:54+09:00"
