@@ -32493,17 +32493,17 @@
    "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app python -u scripts/_signal_drought_guard_test.py'",
    "success": "20/20 PASS · 실 DB 백테스트에서 12-01(0건)만 가뭄으로 잡고 11-30(117건)·11-27(100건)은 통과 · 증거 파일 signal_drought_2026-12-01.json",
    "expected": "신호가 마르는 날(원천 결손·스케일 붕괴·모델 이상)이 발행 즉시 CRITICAL 로 남아, '왜 오늘 매매가 없지'를 사후에 추적할 수 있다",
-   "note": "2026-12-02 05:1x 엔지니어 자율. 구현: app/inference/day_guard.py::signal_drought_reason/check_and_report_signal_drought + app/storage/postgres_storage.py::recent_signal_counts + app/main.py::run_predictions 배선(감지·표시 전용 — 발행 목록·모델 불변). 기준선: 직전 10날짜의 같은 문턱 신호 수 중앙값. 판정: 0건=zero_signals · 중앙값 20% 미만=below_baseline · 기준선<20 이면 판정 안 함(오탐 차단). 실측 신호수(conf≥0.55): 11-16 609 → 11-17 466 → 11-18 187(공매도 수집 붕괴 시작) → 11-26~30 100~160 → 12-01 **0**. 기준선 중앙값 433. 배포: 2026-12-02 05:17 KST docker restart 로 코드 반영(재기동 직후 예측 실행 중). 컨테이너에는 pytest 가 없어 자체점검 스크립트로 검증했다.",
+   "note": "2026-12-02 05:1x 엔지니어 자율. 구현: app/inference/day_guard.py::signal_drought_reason/check_and_report_signal_drought + app/storage/postgres_storage.py::recent_signal_counts + app/main.py::run_predictions 배선(감지·표시 전용 — 발행 목록·모델 불변). 기준선: 직전 10날짜의 같은 문턱 신호 수 중앙값. 판정: 0건=zero_signals · 중앙값 20% 미만=below_baseline · 기준선<20 이면 판정 안 함(오탐 차단). 실측 신호수(conf≥0.55): 11-16 609 → 11-17 466 → 11-18 187(공매도 수집 붕괴 시작) → 11-26~30 100~160 → 12-01 **0**. 기준선 중앙값 433. 배포: 2026-12-02 05:17 KST docker restart 로 코드 반영(재기동 직후 예측 실행 중). 컨테이너에는 pytest 가 없어 자체점검 스크립트로 검증했다. | 2026-12-02T05:24 실 배포 검증: 재기동 직후 예측(2026-12-01·3,170행)에서 CRITICAL 발생 — '신호 가뭄 감지(zero_signals): conf≥0.55 신호 0건 / 예측 3170행 — 기준선(중앙값) 193.5건 대비 급감' · 증거 services/xgboost-ml/reports/signal_drought_2026-12-01.json. 같은 실행에서 CG161 재실행 혼합 가드도 rerun_no_add 로 정상 동작.",
    "evidence": "scripts/_signal_drought_guard_test.py(20/20) · services/xgboost-ml/reports/signal_drought_2026-12-01.json",
    "result": {
     "verdict": "구현·검증 완료 — 12-01 만 가뭄으로 잡음(기준선 433 vs 0)",
-    "detail": "20/20 PASS · A(판정 8) B(파일규약 5) C(배선 3) D(실DB 4)",
+    "detail": "20/20 PASS · A(판정 8) B(파일규약 5) C(배선 3) D(실DB 4) · 실 배포 검증: 05:24 KST 재기동 예측에서 CRITICAL 발생(기준선 193.5 vs 0)",
     "delta": null,
     "per_exp": null,
     "rc": 0
    },
    "created_at": "2026-12-02T05:20:54+09:00",
-   "updated_at": "2026-12-02T05:20:54+09:00",
+   "updated_at": "2026-12-02T05:26:29+09:00",
    "registered": "2026-12-02T05:20:54+09:00",
    "attempts": 1,
    "command_verified_at": "2026-12-02T05:20:54+09:00"
@@ -32537,6 +32537,27 @@
    "registered": "2026-12-02T05:21:15+09:00",
    "attempts": 1,
    "command_verified_at": "2026-12-02T05:21:15+09:00"
+  },
+  {
+   "id": "CG633",
+   "status": "needs_setup",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement_integrity",
+   "affects_model": false,
+   "est_minutes": 30,
+   "title": "[발행계약·승인] 신호 0 스냅샷을 그대로 발행하지 않는다 — 원천 커버리지 미달 시 예측 보류/재실행(가드로 감지는 완료)",
+   "hypothesis": "12-01 은 minute_close_bars·krx_short_selling 이 0행인 상태에서 예측이 돌아 3,170행 전부 문턱 아래로 나왔고, 그 스냅샷이 그대로 발행됐다. 감지(CG631)만으로는 '왜 오늘 매매가 없나'를 사후에 알 뿐, 신호를 되살리지 못한다.",
+   "counterfactual": "현행: 원천 커버리지와 무관하게 19:00 UTC 잡이 예측을 발행하고, 부족분은 0 대체된다(온디맨드 재실행·보류 없음)",
+   "success": "① 예측 직전 원천 커버리지(분봉·공매도·이벤트·뉴스) 체크 ② 미달이면 N분 뒤 1회 재시도(백필 대기) ③ 여전히 미달이면 발행은 하되 signal_drought 증거에 원천 커버리지를 첨부 ④ 다음날 신호 수가 기준선 50% 이상으로 회복",
+   "expected": "원천 결손일의 '조용한 무신호 발행'이 줄고, 발행 스냅샷의 입력 품질이 기록으로 남는다",
+   "setup_needed": "리뷰보드 승인 필요: 발행 스케줄·재시도 정책 변경은 발행 계약 변경(헌장 §3-B). 승인 시 구현: run_predictions 앞에 coverage_check(date) → 미달이면 schedule 재예약(1회) + 증거 기록, env 플래그 ML_PREDICT_COVERAGE_GATE 기본 OFF(무회귀).",
+   "note": "2026-12-02 05:2x 엔지니어 자율 신설(CG631·CG632 후속). 실측 근거: 12-01 minute_close_bars 0행 · krx_short_selling 0행 · event_features 최신 11-30 · 신호 0/3,170행(기준선 중앙값 193.5). 검증된 가드 산출물: services/xgboost-ml/reports/signal_drought_2026-12-01.json.",
+   "created_at": "2026-12-02T05:26:29+09:00",
+   "updated_at": "2026-12-02T05:26:29+09:00",
+   "registered": "2026-12-02T05:26:29+09:00",
+   "attempts": 0,
+   "command_verified_at": null
   }
  ],
  "updated": "2026-12-02T02:27:07+09:00"
