@@ -76,3 +76,31 @@ python3 scripts/session_lock.py run quant_board --owner discord --ttl 300 -- \
 | 2026-11-26 | 게이트웨이가 config_live.json edge 4→5 덮어씀 | A 영역 규칙 제정 |
 | 2026-11-28 | 미체결 취소가 일일한도·쿨다운·자본 3중 소모 | 터미널 자체 발견·수정 |
 | 2026-12-01 | 게이트웨이가 고변동성을 문제로 오판 → ATR 손절 제안 철회 | 실측(net) 없이 규칙 제안 금지 |
+
+## 7. 요청 전달 자동화 — pre_llm_call 훅 (2026-12-01)
+
+메일박스(11-30 제거)가 실패한 이유는 "수신자가 폴링하지 않음"이었다. 훅은 **수신자 턴에 붙는다**.
+
+```
+디스코드 세션:  /usr/bin/python3 scripts/ask_inbox.py add --summary "요청" --ref "경로"
+터미널 세션:    턴 시작 시 아래 컨텍스트가 user 메시지에 자동 주입됨
+                "[게이트웨이 요청 대기 N건] ... ASK001 ..."
+                답을 적고 → /usr/bin/python3 scripts/ask_inbox.py answer ASK001 --note "요약"
+```
+
+| 항목 | 값 |
+|---|---|
+| 인박스 | `data/state/ask_inbox.json` |
+| 훅 스크립트 | `~/.hermes/agent-hooks/inject_ask_inbox.sh` |
+| config | `hooks.pre_llm_call` + `hooks_auto_accept: true` |
+| 허용목록 | `~/.hermes/shell-hooks-allowlist.json` |
+| 적용 시점 | **세션 재시작 후** (훅은 시작 시 로드) |
+| 동작 로그 | `data/state/hook_platform.log` |
+
+주의 두 가지:
+1. `cli` 플랫폼에서만 주입한다(discord 세션은 `{}` 반환). 판정 근거는 payload 의 `extra.platform`.
+2. 훅 스크립트를 수정하면 `script_mtime_at_approval` 이 어긋나 **실행이 건너뛰어진다**.
+   수정 후 `hermes hooks doctor` 로 확인하고, 필요하면 허용목록의 mtime 을 갱신한다.
+
+검증(2026-12-01 완료): `hermes hooks doctor` → exists/executable · allowlisted · unchanged · valid JSON.
+수동 페이로드 시험 → `cli` 는 context JSON, `discord` 는 `{}`, rc=0.
