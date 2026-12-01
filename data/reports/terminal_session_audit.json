@@ -1,0 +1,102 @@
+{
+  "checked_at": "2026-12-01T13:22:35",
+  "issues": 5,
+  "axes": [
+    {
+      "name": "A 안전",
+      "issues": [],
+      "facts": {
+        "halt": false,
+        "consecutive_failures": 0,
+        "last_cycle": "2026-12-01T13:22:10",
+        "bridge_timeouts_recent": 0,
+        "bridge_connected": true
+      }
+    },
+    {
+      "name": "B 정합",
+      "issues": [],
+      "facts": {
+        "broker_positions": 0,
+        "journal_open": 0,
+        "ghost": [],
+        "journal_only": []
+      }
+    },
+    {
+      "name": "C 규율",
+      "issues": [],
+      "facts": {
+        "daily_max_trades": 6,
+        "entries_today": 6,
+        "rows_today_incl_cancelled": 7
+      }
+    },
+    {
+      "name": "D 품질",
+      "issues": [
+        "린트 래칫 위반 증가",
+        "테스트 실패 2건"
+      ],
+      "facts": {
+        "lint_rc": 1,
+        "tests_passed": 1911,
+        "tests_failed": 2,
+        "test_checked_at": "2026-12-01T02:56",
+        "commits_7d": 42,
+        "commits_with_test_signal": 21
+      }
+    },
+    {
+      "name": "E 성과",
+      "issues": [
+        "기대값 -671원/건 (표본 52건) — 전략 자체가 음의 기대"
+      ],
+      "facts": {
+        "closed": 52,
+        "realized": -34879,
+        "win_rate": 25.0,
+        "expectancy": -671,
+        "last5_days": {
+          "2026-11-25": -662,
+          "2026-11-26": -277,
+          "2026-11-27": 2313,
+          "2026-11-30": 747,
+          "2026-12-01": 2177
+        },
+        "last5_sum": 4298
+      }
+    },
+    {
+      "name": "F 백로그",
+      "issues": [],
+      "facts": {
+        "open_items": [
+          "T48",
+          "T55",
+          "T56",
+          "T57",
+          "T58",
+          "T60",
+          "T62",
+          "T64",
+          "T67",
+          "T68",
+          "T69"
+        ]
+      }
+    },
+    {
+      "name": "G 계측",
+      "issues": [
+        "algo_json.candidate 에 trading_value 없음 27건 전건 (유동성 구간 판정 불가 — 게이트웨이 스냅샷으로 우회 중)",
+        "청산 실행기록(exit_order/reference_price/exit_quote) 없는 청산 27건 (슬리피지 원인 분해 불가)"
+      ],
+      "facts": {
+        "fees_coverage": "14/27",
+        "candidate_tv_coverage": "0/27",
+        "exit_detail_coverage": "1/27"
+      }
+    }
+  ]
+}
