@@ -277,6 +277,16 @@ def _signal_date(value, fallback=None):
     return None
 
 
+def _next_trading_day(day):
+    """``day`` 다음 거래일(주말·KRX 휴장일 제외). 캘린더를 못 읽으면 주말만 건너뛴다."""
+    cursor = day + timedelta(days=1)
+    for _ in range(14):
+        if cursor.weekday() < 5 and not is_krx_holiday(cursor):
+            return cursor
+        cursor += timedelta(days=1)
+    return cursor
+
+
 def valid_until_for(screener, signal_date, publish_dt):
     """후보 만료 시각(ISO-8601, KST) — 소비자가 후보별 신선도를 판단한다.
 
@@ -291,9 +301,18 @@ def valid_until_for(screener, signal_date, publish_dt):
       계산하고 **발행 당일** 매수하므로(실측 2026-10-07 산출물: signal_date=10-06,
       당일 매수 대상) signal_date 가 아니라 발행일에 고정한다. swing 의 else(+5일) 창을
       물려받으면 사흘 전 단타 신호가 신선한 것처럼 나간다.
+
+    15:30 이후 발행(20:30 야간 발행)이면 그 날 15:30 은 이미 과거다 → **다음 거래일**
+    15:30 으로 롤오버한다. 실측 2026-12-01: 20:30 발행본의 valid_until 이 12-01T15:30
+    이라 태어날 때 만료됐고, 소비자 신선도 게이트가 close·daytrading 40건을 전량
+    차단했다(``PRE filter daytrading: 20 -> 0 (stale/blocked 20)``).
     """
     if screener in ("close", "daytrading"):
         base = publish_dt.replace(hour=15, minute=30, second=0, microsecond=0)
+        if publish_dt >= base:
+            nxt = _next_trading_day(publish_dt.date())
+            base = datetime.combine(nxt, datetime.min.time(), tzinfo=KST).replace(
+                hour=15, minute=30)
     else:
         anchor = _signal_date(signal_date) or publish_dt.date()
         base = datetime.combine(anchor, datetime.min.time(), tzinfo=KST).replace(
@@ -829,7 +848,7 @@ def main(argv=None):
         f.write(text)
     os.replace(tmp, args.output)
     logger.info("발행 완료: %s (%d bytes, generated_at=%s) %s",
-                args.output, len(text), feed["generated_at"], edge_summary)
+                args.output, len(text.encode("utf-8")), feed["generated_at"], edge_summary)
     return 0
 
 
