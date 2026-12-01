@@ -140,37 +140,87 @@ def check_feed(rep: Report) -> None:
               f"발행 {age:.1f}일 전 · 후보 {total}건 · 가격누락 {bad_price} · 낡은신호 {len(stale)}", "트레이더")
 
 
-def check_consumer_threshold(rep: Report) -> None:
-    """FEED-2 (MT116): 피드 점수가 소비자 문턱을 넘는 신호가 실제로 있는가.
+def _trader_config_paths():
+    """트레이더 실행 설정(config_live.json) 후보 경로 — 환경변수 → 라이브 repo → 옛 junction."""
+    return [p for p in (
+        os.environ.get("TRADER_AGENT_DIR"),
+        "/mnt/c/Users/jhshi/trader-agent",
+        "/mnt/c/Users/jhshi/analyist_dd/trader-agent",
+    ) if p]
 
-    확률 피드(score_kind=calibrated_prob)에서 score/100 이 문턱 미만이면 소비자는 그 전략을 통째로
-    거부한다 — 2026-10-01 승격이 이 이유로 3세션 무진입을 만들었다. 승격 게이트는 AUC만 본다.
+
+def _load_trader_config():
+    """실행 중인 소비자 설정을 읽는다(스크리너 목록·엣지 문턱). 못 읽으면 None."""
+    for base in _trader_config_paths():
+        path = os.path.join(base, "config_live.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except Exception:
+            continue
+    return None
+
+
+def check_consumer_threshold(rep: Report) -> None:
+    """FEED-2 (MT116): **라이브 화면**의 후보가 소비자 게이트를 실제로 통과하는가.
+
+    왜 재조준(2026-12-01 리뷰보드 승인): 이전 검사는 swing/close 고정이었다. 지금 라이브
+    경로는 daytrading 하나뿐(``config_live.json`` screeners=['daytrading'])이라 경로가
+    꺼진 swing 의 확률 문턱 실패(0/20)가 매일 FAIL 로 떠도 실제로 막히는 것은 없었고,
+    정작 라이브 화면(daytrading)은 아무도 검사하지 않았다. 이제 설정에서 라이브 스크리너를
+    읽어 그 게이트(엣지 문턱·점수 문턱)를 검사하고, 꺼진 경로는 판정에서 제외한다.
     """
     if not os.path.exists(FEED):
         rep.check("FEED-2", "소비자 문턱(MT116)", False, "피드 파일 없음", "엔지니어↔트레이더")
         return
     d = json.load(open(FEED, encoding="utf-8"))
     cands = d.get("candidates") or {}
+    cfg = _load_trader_config()
+    if cfg is None:
+        rep.check("FEED-2", "소비자 문턱(MT116)", False,
+                  "트레이더 config_live.json 읽기 실패 — 라이브 화면 판정 불가", "트레이더")
+        return
+    live = [s for s in (cfg.get("screeners") or []) if isinstance(s, str)]
+    edge_gate = cfg.get("min_edge_score_by_screener") or {}
+    score_gate = cfg.get("r1_min_avg_score") or {}
+    prob_gate = cfg.get("r1_min_avg_prob") or {}
     detail = []
     ok = True
-    checked_any = False
-    for strat in ("swing", "close"):
+    for strat in live:
         items = _items_of(cands.get(strat))
         if not items:
-            detail.append(f"{strat}: 후보 0건(소비자 무시)")
+            ok = False
+            detail.append(f"{strat}: 후보 0건(라이브 경로 정지)")
             continue
         kind = items[0].get("score_kind")
-        thr = SWING_PROB_THRESHOLD if strat == "swing" else CLOSE_PROB_THRESHOLD
-        if kind == "calibrated_prob":
-            checked_any = True
-            above = sum(1 for c in items if (c.get("score") or 0) / 100.0 > thr)
+        parts = [f"{strat}: {len(items)}건 kind={kind}"]
+        gate = edge_gate.get(strat)
+        if gate is not None:
+            passed = sum(1 for c in items if (c.get("edge_score") is not None)
+                         and float(c["edge_score"]) >= float(gate))
+            ok = ok and passed >= 1
+            parts.append(f"엣지≥{gate} = {passed}건")
+        elif kind == "calibrated_prob" and prob_gate.get(strat) is not None:
+            above = sum(1 for c in items if (c.get("score") or 0) / 100.0 > float(prob_gate[strat]))
             ok = ok and above >= 1
-            detail.append(f"{strat}: 확률>{thr} = {above}/{len(items)}건")
+            parts.append(f"확률>{prob_gate[strat]} = {above}건")
+        elif score_gate.get(strat) is not None:
+            above = sum(1 for c in items if (c.get("score") or 0) >= float(score_gate[strat]))
+            ok = ok and above >= 1
+            parts.append(f"점수≥{score_gate[strat]} = {above}건")
         else:
-            detail.append(f"{strat}: score_kind={kind} (문턱검사 생략)")
-    if not checked_any:
-        detail.append("확률 피드 없음 → 문턱 검사 대상 없음")
-    rep.check("FEED-2", "소비자 문턱(MT116)", ok, " · ".join(detail), "엔지니어↔트레이더")
+            parts.append("설정된 문턱 없음(R1 무차단)")
+        scores = [c.get("score") for c in items if c.get("score") is not None]
+        if scores:
+            parts.append(f"점수 {min(scores):.1f}~{max(scores):.1f}")
+        detail.append(" ".join(parts))
+    off = [k for k in cands if k not in live]
+    if off:
+        detail.append("경로 꺼짐(판정 제외): " + ", ".join(sorted(off)))
+    if not live:
+        ok = False
+        detail.append("config_live.json 에 라이브 스크리너가 없음")
+    rep.check("FEED-2", "소비자 문턱(MT116·라이브 화면)", ok, " · ".join(detail), "엔지니어↔트레이더")
 
 
 def check_news_filter_window(rep: Report) -> None:
