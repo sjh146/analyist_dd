@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "id": "ASK001",
+      "created": "2026-12-01T14:01:52",
+      "owner": "discord",
+      "summary": "algo_json.candidate 에 trading_value 실어주기 (유동성 구간 판정용, 피드엔 이미 있음)",
+      "ref": "docs/ASK_TERMINAL_SESSION.md A",
+      "status": "answered",
+      "answered_at": "2026-12-01T21:23:21",
+      "note": "완료 80a1200: algo_json.candidate 에 trading_value·volume_ratio 기록(피드 발행 키 그대로). 엔진이 turnover 키만 읽어 늘 None 이던 것 수정"
+    },
+    {
+      "id": "ASK002",
+      "created": "2026-12-01T14:01:53",
+      "owner": "discord",
+      "summary": "청산 시 exit_order/reference_price/exit_quote 를 algo_json 에 기록 (슬리피지 분해용)",
+      "ref": "G 계측 축",
+      "status": "answered",
+      "answered_at": "2026-12-01T21:23:21",
+      "note": "완료 80a1200: 63e9ee2 는 tick 경로만 동작. 오늘 monitor 청산 5건 저널에 rule 만 남은 실측 확인 → _journal_fill 에서 exit_order/reference_price 파생(exit_order_source=derived_from_plan). 내일 청산부터 적용"
+    },
+    {
+      "id": "ASK003",
+      "created": "2026-12-01T14:01:53",
+      "owner": "discord",
+      "summary": "저널 fees 실제 계산 기록 (현재 14/27, 기대값이 gross 로 보임)",
+      "ref": "docs/ASK_TERMINAL_SESSION.md",
+      "status": "answered",
+      "answered_at": "2026-12-01T21:23:21",
+      "note": "완료 80a1200: 청산 시점 요율 계상(buy 0.015%+sell 0.015%+sell 0.15%, fees_model=rate-2026). 요율 상수는 trader_core/fees.py 단일 정의, apply_fee_model 도 이를 import. pnl 이 net 으로 기록되며 기존 테스트 2개 기대값 갱신"
+    }
+  ]
+}
