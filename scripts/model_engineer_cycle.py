@@ -1695,13 +1695,17 @@ def parse_baseline_protocol_gap(path, mtime_floor, item=None) -> dict:
             if name == ref:
                 continue
             ds = [round(x - y, 4) for x, y in zip(a["folds"], arms[ref]["folds"])]
+            _sd = statistics.pstdev(ds)
+            _se = _sd / (len(ds) ** 0.5) if len(ds) > 1 else 0.0
             pairs[name] = {
                 "vs": ref,
                 "deltas": ds,
                 "mean": round(statistics.mean(ds), 4),
-                "std": round(statistics.pstdev(ds), 4),
+                "std": round(_sd, 4),
                 "pos": sum(1 for x in ds if x > 0),
                 "n": len(ds),
+                "se": round(_se, 4),
+                "t": (round(statistics.mean(ds) / _se, 2) if _se > 0 else None),
             }
     reg = item.get("registered_baseline_value")
     gap = None
@@ -7289,7 +7293,9 @@ def judge_baseline_protocol_gap(item, parsed) -> tuple:
         p = pairs.get(name)
         if p:
             line += (f" · 짝Δ vs {p['vs']} {p['mean']:+.4f}"
-                     f"(양(+) {p['pos']}/{p['n']} [{', '.join(f'{x:+.4f}' for x in p['deltas'])}])")
+                     f"(양(+) {p['pos']}/{p['n']} [{', '.join(f'{x:+.4f}' for x in p['deltas'])}]"
+                     + (f" · 짝 t {p['t']:+.2f}" if isinstance(p.get("t"), (int, float)) else "")
+                     + ")")
             if best_d is None or p["mean"] > best_d:
                 best_arm, best_d = name, p["mean"]
         parts.append(line)
@@ -7315,7 +7321,9 @@ def judge_baseline_protocol_gap(item, parsed) -> tuple:
             verdict = "악화"
         else:
             verdict = "노이즈"
-        detail += f" → 최고 후보 {best_arm} 짝Δ {best_d:+.4f}"
+        detail += (f" → 최고 후보 {best_arm} 짝Δ {best_d:+.4f}"
+                   + (f" (짝 t {pb['t']:+.2f}{' — |t|<2, 레벨 잡음 구간' if abs(pb['t']) < 2 else ''})"
+                      if isinstance(pb.get("t"), (int, float)) else ""))
     else:
         detail += " → 짝 Δ 계산 불가(폴드 키 불일치/기준 arm 미측정)"
     return verdict, detail, best_d

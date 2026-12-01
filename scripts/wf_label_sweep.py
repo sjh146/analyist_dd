@@ -1527,6 +1527,12 @@ CONFIGS = [
     {"id": "CG450_intraday_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
      "desc": "CG450 arm — Naver 전구간 분봉 close-only 피처 포함(같은 패널·같은 폴드·같은 시드)"},
 
+    {"id": "CG621_ctl_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "exclude_names": ["id_*"],
+     "desc": "CG621 대조군 — KIS 전구간 봉(391) 패치 패널에서 인트라데이(id_*) 열 제외(같은 런·같은 행)"},
+    {"id": "CG621_intraday_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "desc": "CG621 arm — KIS 전구간 봉(OHLC·거래대금) 피처 포함. CG450(Naver close-only)과 다른 정보계열"},
+
     {"id": "LBL_close_h1", "kind": "quantile", "horizon": 1, "q": 0.30, "select": "top30",
      "desc": "CG529 대조군 — h1 종가→종가 라벨(현행 청산 규칙과 불일치)"},
     {"id": "LBL_overnight_h1", "kind": "quantile", "horizon": 1, "q": 0.30, "select": "top30",

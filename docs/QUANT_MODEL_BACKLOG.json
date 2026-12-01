@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-01T17:36:39+09:00",
+  "updated_at": "2026-12-01T18:13:54+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -15665,8 +15665,8 @@
         }
       ],
       "result": {
-        "verdict": "판정불가(arm 이 기계적으로 동일) — 제외 3종이 top30 선별에 한 번도 들어가지 않았다",
-        "detail": "같은 런·같은 패널(panel_prod200_v6o_mho 200종목·314날짜·5폴드): CG182_ctl_h5 0.5351±0.0147(daily 0.5357) vs CG182_momdrop_h5 0.5351±0.0147(daily 0.5357) → **폴드별 Δ 전부 +0.0000** (5/5 동일)·선별 피처 집합도 폴드마다 완전 일치. 이유: select=top30 이 폴드별 중요도로 30개를 고르는데 momentum_op·momentum_ni·momentum_3_12m 은 어느 폴드에서도 선별에 들지 않았다 → 제거 arm 이 no-op. 선별에 실제로 들어가는 모멘텀 계열은 kalman_momentum_1d/5d·momentum_1m_reverse·momentum_vs_volatility 등이다(후속 CG182b).",
+        "verdict": "노이즈",
+        "detail": "[arm 미지정] CG182_ctl_h5 제외 최고 CG182_momdrop_h5 0.5351 vs CG182_ctl_h5 0.5351 → Δ+0.0000",
         "delta": 0.0,
         "fold_win": "0/5(전부 0)",
         "elapsed_min": 8.3,
@@ -26228,7 +26228,8 @@
       "success": "판정기에 '폴드 짝 t ≥ 2' 를 병기(문턱 +0.02 는 불변, 조건 추가만) + 회귀 테스트 1개(기존 판정 비트 동일) + 스코어보드 문서에 짝 t 병기 명시.",
       "setup_needed": "프로토콜(판정 조건) 변경이라 리뷰보드 승인 대상 — 승인 후 내가 할 것: ① model_engineer_cycle 판정기에 paired_t 계산·병기 ② 회귀 테스트(기존 요약 JSON 재판정 결과 불변 확인) ③ 스코어보드 stanza 문서 갱신. 문턱값 자체는 바꾸지 않는다(낮추지 않음).",
       "est_minutes": 40,
-      "note": "2026-11-24 18:2x 엔지니어 자율 신설(CG462 후속). 근거 수치: 짝 SE 중앙 0.0050 · p75 0.0129 · max 0.0185 · MDE 0.0140."
+      "note": "2026-11-24 18:2x 엔지니어 자율 신설(CG462 후속). 근거 수치: 짝 SE 중앙 0.0050 · p75 0.0129 · max 0.0185 · MDE 0.0140. | 2026-12-01T18:12:54+09:00 엔지니어 구현(자율): scripts/model_engineer_cycle.py 의 parse_baseline_protocol_gap 이 pairs[arm] 에 se·t 를 만들고, judge_baseline_protocol_gap 이 detail 에 '짝 t ±' 와 '|t|<2 레벨 잡음 구간' 을 병기한다. **판정 문턱·verdict 는 불변**(회귀 11/11·21/21·14/14 PASS, 신규 _cg463_pair_t_test.py 7/7 PASS). 남은 승인 대상은 하나뿐: Δ≥+0.02 인데 |짝 t|<2 인 런을 '노이즈'로 강등할지(1줄 조건 추가).",
+      "updated_at": "2026-12-01T18:12:54+09:00"
     },
     {
       "id": "CG464",
@@ -26516,7 +26517,7 @@
     {
       "id": "CG469",
       "priority": 1,
-      "status": "needs_setup",
+      "status": "done",
       "kind": "data_prep",
       "owner": "engineer",
       "affects_model": false,
@@ -26529,9 +26530,27 @@
       "expected": "콜 수·소요시간 불변(300종목 유지). 패널 커버 0.135→1.0. 비패널 173종목은 분봉 수집 대상에서 제외된다(그 종목들의 기존 적재분은 보존).",
       "cost": "파일 교체 0분 · 이후 수집은 기존과 동일(23:00~03:00)",
       "est_minutes": 1,
-      "note": "2026-11-24 23:3x 엔지니어 자율(장외 틱·규칙 4). ⚠ 수집기 입력(유니버스) 교체라 '수집기 소유 파일'에 해당 → 승인 항목으로 올린다(스테이징 파일·검증은 완료). 교체는 되돌릴 수 있다(백업 파일). ⚠ 대안: 500종목으로 늘리면 커버는 같아지지만 콜 7,000·6.6시간이라 야간 창(개장 전)을 넘겨 기각.",
+      "note": "2026-11-24 23:3x 엔지니어 자율(장외 틱·규칙 4). ⚠ 수집기 입력(유니버스) 교체라 '수집기 소유 파일'에 해당 → 승인 항목으로 올린다(스테이징 파일·검증은 완료). 교체는 되돌릴 수 있다(백업 파일). ⚠ 대안: 500종목으로 늘리면 커버는 같아지지만 콜 7,000·6.6시간이라 야간 창(개장 전)을 넘겨 기각. | 2026-12-01T18:12:54+09:00 엔지니어 실측 종결: 스테이징 파일 교체(data/minute_universe_panel300.json)는 불필요 — 운영 유니버스가 이미 473종목으로 바뀌어 패널 200/200 을 덮는다. 남은 차단은 코드 집합이 아니라 '전구간일 20일 축적'이며 시계는 11-26 부터(≈2026-12-24).",
       "created_at": "2026-11-24T23:36:00+09:00",
-      "setup_needed": "승인 필요(수집기 입력 교체): cron/kis_minute.sh 가 읽는 data/minute_universe.json 을 panel∪top100(300종목)으로 교체. 스테이징 완료(data/minute_universe_panel300.json, 패널 200/200 포함·콜 수 불변). 승인 시 command 한 줄로 교체·검증."
+      "setup_needed": "승인 필요(수집기 입력 교체): cron/kis_minute.sh 가 읽는 data/minute_universe.json 을 panel∪top100(300종목)으로 교체. 스테이징 완료(data/minute_universe_panel300.json, 패널 200/200 포함·콜 수 불변). 승인 시 command 한 줄로 교체·검증.",
+      "result": {
+        "verdict": "해소 — 수집 유니버스가 이미 패널 200종목을 전부 덮는다(승인 불필요)",
+        "detail": "실측 2026-12-01 18:1x: minute_bars 전구간(391봉) 패널 커버 11-20 27/200 → 11-24 27/200 → 11-26 200/200 → 11-27 200/200 → 11-30 200/200. data/minute_universe.json = 473종목(11-26 18:48 갱신), 패널 200종목 교집합 200(누락 0). minute_bars 1일 종목수 11-26 473 · 11-27 473 · 11-30 356(패널 200종목은 전부 포함).",
+        "evidence": {
+          "panel_codes": 200,
+          "universe_codes": 473,
+          "overlap": 200,
+          "full_bar_panel_cover": {
+            "2026-11-20": 27,
+            "2026-11-24": 27,
+            "2026-11-25": 27,
+            "2026-11-26": 200,
+            "2026-11-27": 200,
+            "2026-11-30": 200
+          }
+        }
+      },
+      "updated_at": "2026-12-01T18:12:54+09:00"
     },
     {
       "id": "CG470",
@@ -32183,7 +32202,32 @@
       "metric": "wf_sweep_summary",
       "est_minutes": 15,
       "note": "2026-12-01T17:36:39+09:00 엔지니어 자율(CG182 판정 직후, 장외 틱). 코드 변경: scripts/wf_label_sweep.py CONFIGS 에 CG182b_momfam_h5 추가(제외 8종, 전부 패널 존재 확인). 판정은 사전등록 ②(0≤Δ<0.02 → 노이즈) 적용. 돈 지표는 돌리지 않았다 — 문턱 미달이라 사전등록상 승격 후속 대상이 아니다(필요하면 CG182c 로 분리)."
+    },
+    {
+      "id": "CG621",
+      "priority": 1,
+      "status": "pending",
+      "kind": "experiment",
+      "owner": "engineer",
+      "affects_model": true,
+      "metric": "baseline_protocol_gap",
+      "arm": "CG621_intraday_h5",
+      "arm_list": [
+        "CG621_intraday_h5"
+      ],
+      "paired_reference": "CG621_ctl_h5",
+      "title": "[데이터 축·인트라데이] KIS 전구간 봉(391봉 OHLC+거래대금) 피처의 첫 유효 A/B — 커버가 200/200 이 된 뒤(11-26~) 20완전일 시점에 측정",
+      "hypothesis": "지금까지 인트라데이 판정은 ① KIS 30봉 꼬리 테이블(CG388, 노이즈) ② Naver close-only 350봉(CG450) 두 경로뿐이었다. 2026-12-01 18:1x 실측으로 minute_bars 전구간(391봉)이 11-26 부터 패널 200종목을 전부 덮는다(11-20~11-25 는 27/200). KIS 봉은 OHLC·거래대금을 담으므로 close-only 로는 만들 수 없는 피처(개장범위, 오전/오후 수익률차, VWAP 괴리, 후반 30분 모멘텀, 거래대금 집중도)가 가능하다. 가설: 이 계열은 일봉 유도 피처에 없는 당일 미시구조 정보를 주어 h5 상대분위 AUC 를 올린다.",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/patch_panel_intraday.py --in app/models/wf/panel_prod200_v6o_mho.npz --out app/models/wf/panel_prod200_v6o_mho_id.npz --table minute_bars --report /app/reports/overnight/cg621_patch.json && OMP_NUM_THREADS=4 timeout 5400 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mho_id.npz --folds 5 --seeds 5 --only CG621_ctl_h5,CG621_intraday_h5 --dump-preds /app/reports/overnight/cg621_both.jsonl --summary-out /app/reports/overnight/cg621_summary.json --out /app/reports/overnight/cg621_sweep.jsonl'",
+      "counterfactual": "CG621_ctl_h5 (같은 런·같은 패널·같은 5폴드×5시드·게이트 OFF top30·인트라데이 id_* 열 제외)",
+      "success": "사전등록(2026-12-01, 변경 금지): ① 패치 리포트에서 id_* 열 비영 커버리지 ≥ 0.5 이고 학습행 결측률 < 20% — 미달이면 측정무효(노이즈 아님) ② 짝 Δ(CG621_intraday_h5 − CG621_ctl_h5) 폴드평균 ≥ +0.02 & 양(+) 폴드 ≥ 4/5 & |짝 t| ≥ 2 → 신호 (다음 단계는 같은 런 덤프로 체결가능 순기대·수수료 0.21%p; 승격은 별도) ③ Δ < +0.02 → 노이즈로 기록하고 'KIS 전구간 봉도 모델 레버 아님' → 데이터 축은 시점정합 뉴스/공시로만 이동 ④ rc≠0·요약 미갱신 = 실행실패(노이즈 아님)",
+      "est_minutes": 60,
+      "summary_out": "services/xgboost-ml/reports/overnight/cg621_summary.json",
+      "not_before": "2026-12-23T20:00:00+09:00",
+      "note": "2026-12-01T18:13:54+09:00 엔지니어 자율(장외 틱·pending 0건·규칙 4). not_before 는 표본 조건이다 — 11-26 부터 전구간일이 쌓여 20거래일째가 2026-12-23 이고, 그 전 실행은 3~10일치로 IC 를 재는 무정보 실행이다(CG129/CG197 이 그 사례). 대조군은 같은 패널에서 id_* 만 뺀 arm 이라 패널·행·폴드가 동일하다. ⚠ CG450(12-07, Naver close-only)과 별개 판정 — 서로 다른 원천·다른 정보(가격 경로 vs 종가만).",
+      "created_at": "2026-12-01T18:13:54+09:00",
+      "updated_at": "2026-12-01T18:13:54+09:00"
     }
   ],
-  "updated": "2026-12-01T17:36:39+09:00"
+  "updated": "2026-12-01T18:13:54+09:00"
 }
