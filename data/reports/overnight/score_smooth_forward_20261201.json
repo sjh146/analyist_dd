@@ -1,0 +1,172 @@
+{
+  "experiment": "CG622 score smoothing (종목별 예측 스코어 N일 단순평균)",
+  "generated_at": "2026-12-01T21:16:54+09:00",
+  "source": "ml_predictions (전방 표본) × market_data 실현수익, scripts/forward_scorecard.py --score-smooth",
+  "protocol": {
+    "metric": "forward top-k 체결가능 순기대 %p/세션 vs 그날 체결가능 풀평균",
+    "fee_roundtrip_pct": 0.21,
+    "fillable": "당일등락 <25% & <29.9% · 거래대금 ≥10억",
+    "topk": 10,
+    "auc_pooled": "confidence vs r_h>0 전량 (날짜 간 스케일 포함)",
+    "auc_daily": "날짜별 횡단면 AUC 평균",
+    "regression": "옵션 OFF 실행이 패치 전과 비트동일(확인)"
+  },
+  "arms": {
+    "s0": {
+      "score_smooth_span": 0,
+      "predictions_rows": 146928,
+      "model_versions": {
+        "v1.0": 63436,
+        "champ-20261002T024420-0.5513": 83492
+      },
+      "mixed_version_dates": 0,
+      "kpi": {
+        "h1": {
+          "n_dates": 23,
+          "pooled_auc": 0.5468,
+          "daily_auc_mean": 0.5064,
+          "topk_net_mean_pct": 0.556,
+          "pool_net_mean_pct": 0.172,
+          "delta_mean_pct": 0.384,
+          "delta_t": 0.62,
+          "split_half_pct": [
+            0.669,
+            0.122
+          ],
+          "kept_ratio": 0.2785,
+          "topk_pos_dates": 9
+        },
+        "h5": {
+          "n_dates": 19,
+          "pooled_auc": 0.585,
+          "daily_auc_mean": 0.5132,
+          "topk_net_mean_pct": -3.771,
+          "pool_net_mean_pct": -2.01,
+          "delta_mean_pct": -1.761,
+          "delta_t": -1.89,
+          "split_half_pct": [
+            -2.305,
+            -1.273
+          ],
+          "kept_ratio": 0.2824,
+          "topk_pos_dates": 6
+        }
+      }
+    },
+    "s3": {
+      "score_smooth_span": 3,
+      "predictions_rows": 146928,
+      "model_versions": {
+        "v1.0": 63436,
+        "champ-20261002T024420-0.5513": 83492
+      },
+      "mixed_version_dates": 0,
+      "kpi": {
+        "h1": {
+          "n_dates": 23,
+          "pooled_auc": 0.565,
+          "daily_auc_mean": 0.5066,
+          "topk_net_mean_pct": -0.547,
+          "pool_net_mean_pct": 0.172,
+          "delta_mean_pct": -0.719,
+          "delta_t": -1.84,
+          "split_half_pct": [
+            -1.285,
+            -0.2
+          ],
+          "kept_ratio": 0.2785,
+          "topk_pos_dates": 4
+        },
+        "h5": {
+          "n_dates": 19,
+          "pooled_auc": 0.5656,
+          "daily_auc_mean": 0.5106,
+          "topk_net_mean_pct": -1.461,
+          "pool_net_mean_pct": -2.01,
+          "delta_mean_pct": 0.548,
+          "delta_t": 0.3,
+          "split_half_pct": [
+            2.632,
+            -1.327
+          ],
+          "kept_ratio": 0.2824,
+          "topk_pos_dates": 9
+        }
+      }
+    },
+    "s5": {
+      "score_smooth_span": 5,
+      "predictions_rows": 146928,
+      "model_versions": {
+        "v1.0": 63436,
+        "champ-20261002T024420-0.5513": 83492
+      },
+      "mixed_version_dates": 0,
+      "kpi": {
+        "h1": {
+          "n_dates": 23,
+          "pooled_auc": 0.5683,
+          "daily_auc_mean": 0.5062,
+          "topk_net_mean_pct": -0.516,
+          "pool_net_mean_pct": 0.172,
+          "delta_mean_pct": -0.689,
+          "delta_t": -1.34,
+          "split_half_pct": [
+            -0.988,
+            -0.414
+          ],
+          "kept_ratio": 0.2785,
+          "topk_pos_dates": 7
+        },
+        "h5": {
+          "n_dates": 19,
+          "pooled_auc": 0.5678,
+          "daily_auc_mean": 0.5073,
+          "topk_net_mean_pct": -3.423,
+          "pool_net_mean_pct": -2.01,
+          "delta_mean_pct": -1.414,
+          "delta_t": -1.79,
+          "split_half_pct": [
+            -1.014,
+            -1.773
+          ],
+          "kept_ratio": 0.2824,
+          "topk_pos_dates": 5
+        }
+      }
+    }
+  },
+  "verdict": "노이즈(악화) — pooled AUC 는 +0.0215 로 사전문턱 +0.02 를 넘지만 일별 횡단면 AUC 는 +0.0000, 돈 Δ 는 −1.07%p 악화 → 축 종결",
+  "key_numbers": {
+    "h1_pooled_auc": {
+      "s0": 0.5468,
+      "s3": 0.565,
+      "s5": 0.5683
+    },
+    "h1_daily_auc": {
+      "s0": 0.5064,
+      "s3": 0.5066,
+      "s5": 0.5062
+    },
+    "h1_topk_net_pct": {
+      "s0": 0.556,
+      "s3": -0.547,
+      "s5": -0.516
+    },
+    "h1_delta_pct": {
+      "s0": 0.384,
+      "s3": -0.719,
+      "s5": -0.689
+    },
+    "h1_delta_t": {
+      "s0": 0.62,
+      "s3": -1.84,
+      "s5": -1.34
+    }
+  },
+  "caveats": [
+    "전방 표본 23일(h1) · 19일(h5) — h5 표본 부족",
+    "판본혼합: champ 14일 · v1.0 9일(날짜 단위 혼합 표기)",
+    "스무딩은 모델 버전 경계를 넘지 않게 (code, version) 단위로 계산"
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-01T19:07:50+09:00",
+  "updated_at": "2026-12-01T21:16:54+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -26400,23 +26400,31 @@
           "detail": "minute_close_bars 2026-11-10~2026-11-27 · 완전일 14/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 883 · 20일 도달 추정 2026-12-08 · KIS minute_bars 커버 1.0(23일). 남은 완전일 6개.",
           "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261130-193102.log",
           "elapsed_min": 4.6
+        },
+        {
+          "ts": "2026-12-01T20:19:20+09:00",
+          "rc": 0,
+          "verdict": "진행 — 완전일 +1 적재",
+          "detail": "minute_close_bars 2026-11-10~2026-11-30 · 완전일 15/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 896 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(24일). 남은 완전일 5개.",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261201-201244.log",
+          "elapsed_min": 6.6
         }
       ],
       "result": {
         "verdict": "진행 — 완전일 +1 적재",
-        "detail": "minute_close_bars 2026-11-10~2026-11-27 · 완전일 14/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 883 · 20일 도달 추정 2026-12-08 · KIS minute_bars 커버 1.0(23일). 남은 완전일 6개.",
+        "detail": "minute_close_bars 2026-11-10~2026-11-30 · 완전일 15/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 896 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(24일). 남은 완전일 5개.",
         "delta": null,
         "per_exp": null,
         "rc": 0
       },
       "repeat": "daily",
       "repeat_at": "19:30",
-      "not_before": "2026-12-01T19:30:00+09:00",
+      "not_before": "2026-12-02T19:30:00+09:00",
       "outcome": "minute_close_bars 2026-11-10~2026-11-24 · 완전일 11/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 837 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 0.135(20일). 남은 완전일 9개.",
       "finished_at": "2026-11-25T18:07:08+09:00",
       "rearmed": {
-        "ts": "2026-11-30T19:35:39+09:00",
-        "next": "2026-12-01T19:30:00+09:00",
+        "ts": "2026-12-01T20:19:20+09:00",
+        "next": "2026-12-02T19:30:00+09:00",
         "note": "repeat=daily — 다음 날 같은 시각 재실행(완전일 누적용)"
       }
     },
@@ -27571,7 +27579,7 @@
       "affects_model": false,
       "priority": 3,
       "status": "pending",
-      "not_before": "2026-12-01T19:30:00+09:00",
+      "not_before": "2026-12-02T19:30:00+09:00",
       "metric": "factor_signals",
       "title": "[팩터·상시] 팩터 5전략 신호 경로 일일 점검 — 게이트일 여부를 먼저 판정해 '신호 0' 오알람을 막는다",
       "hypothesis": "신호 0 은 대개 게이트 밖(설계)이고, 진짜 실패는 유니버스 붕괴(<500) 또는 게이트일 신호 0 이다.",
@@ -27606,16 +27614,24 @@
           "detail": "asof 2026-11-29 · 전체 4355종목 중 유니버스 763 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
           "log": "data/reports/me_cycle/logs/me_cycle_FAC-03_20261130-000735.log",
           "elapsed_min": 0.1
+        },
+        {
+          "ts": "2026-12-01T21:07:30+09:00",
+          "rc": 0,
+          "verdict": "게이트 밖 — 신호 0은 정상(측정일 오류로 오알람 금지)",
+          "detail": "asof 2026-12-01 · 전체 4355종목 중 유니버스 760 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
+          "log": "data/reports/me_cycle/logs/me_cycle_FAC-03_20261201-210724.log",
+          "elapsed_min": 0.1
         }
       ],
       "rearmed": {
-        "ts": "2026-11-30T00:07:40+09:00",
-        "next": "2026-12-01T19:30:00+09:00",
+        "ts": "2026-12-01T21:07:31+09:00",
+        "next": "2026-12-02T19:30:00+09:00",
         "note": "repeat=daily — 다음 날 같은 시각 재실행(완전일 누적용)"
       },
       "result": {
         "verdict": "게이트 밖 — 신호 0은 정상(측정일 오류로 오알람 금지)",
-        "detail": "asof 2026-11-29 · 전체 4355종목 중 유니버스 763 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
+        "detail": "asof 2026-12-01 · 전체 4355종목 중 유니버스 760 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
         "delta": null,
         "per_exp": null,
         "rc": 0
@@ -32227,7 +32243,31 @@
       "note": "2026-12-01T18:13:54+09:00 엔지니어 자율(장외 틱·pending 0건·규칙 4). not_before 는 표본 조건이다 — 11-26 부터 전구간일이 쌓여 20거래일째가 2026-12-23 이고, 그 전 실행은 3~10일치로 IC 를 재는 무정보 실행이다(CG129/CG197 이 그 사례). 대조군은 같은 패널에서 id_* 만 뺀 arm 이라 패널·행·폴드가 동일하다. ⚠ CG450(12-07, Naver close-only)과 별개 판정 — 서로 다른 원천·다른 정보(가격 경로 vs 종가만). | 2026-12-01T19:1x 엔지니어: 등록 timeout 5400→5700 정정(est 60분×5%+버퍼, 구동기 자기모순 경고 해소). 판정 프로토콜 무변경.",
       "created_at": "2026-12-01T18:13:54+09:00",
       "updated_at": "2026-12-01T18:13:54+09:00"
+    },
+    {
+      "id": "CG622",
+      "kind": "experiment",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 1,
+      "created_at": "2026-12-01T21:16:54+09:00",
+      "updated_at": "2026-12-01T21:16:54+09:00",
+      "title": "[모델 축·배포가능] 종목별 예측 스코어를 최근 3~5일 단순평균하면 전방 순기대가 오르는가 — 횡단면 rank 와 달리 스트리밍 추론 경로에 그대로 배포 가능한 축",
+      "hypothesis": "예측 스코어의 날짜 간 잡음이 top-k 순위를 매일 뒤집는다면, 종목 자신의 과거 스코어만 쓰는 시간 스무딩이 순위 안정성을 높여 체결가능 순기대를 올린다(전종목 배치 추론 불필요 → 배포 가능).",
+      "arm": "score_smooth span=3 / span=5 (ml_predictions confidence 를 (code,version)별 최근 N 예측일 평균으로 대체)",
+      "counterfactual": "span=0 (원 스코어, 같은 런·같은 날짜·같은 체결성 필터·같은 top10)",
+      "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 && python3 scripts/forward_scorecard.py --score-smooth 3 --out /tmp/fs_s3.json",
+      "success": "사전 등록: h1 체결가능 순기대 Δ(top-k − 풀평균) ≥ +0.1%p & t≥2 & 앞/뒤 절반 both_positive & topk_net_mean > 0 → 신호. pooled AUC 상승만으로는 판정하지 않는다.",
+      "result": {
+        "verdict": "노이즈(악화) — 축 종결",
+        "detail": "전방 23일(h1)·19일(h5). h1 pooled AUC 0.5468→0.5650(span3, Δ+0.0182)→0.5683(span5, Δ+0.0215) 로 span5 는 사전문턱 +0.02 를 넘지만 **일별 횡단면 AUC 는 0.5064→0.5066/0.5062 로 불변(+0.0000)**. 돈: top-k 순기대 +0.556%→−0.547%(s3)/−0.516%(s5), Δ(arm−풀) +0.384→−0.719/−0.689%p, t +0.62→−1.84/−1.34, 앞/뒤 절반 [−1.285,−0.200]/[−0.988,−0.414] (both_positive ✗). h5: Δ +0.548%(s3, t0.30, halves +2.632/−1.327 불안정) / −1.414%(s5) → 노이즈. 해석: pooled AUC 는 날짜 간 스코어 스케일 차이를 채점한다 — 스무딩이 그 분산을 줄여 AUC 만 올리고 당일 순위(=실제 매매 근거)는 그대로거나 나빠진다.",
+        "evidence": "data/reports/overnight/score_smooth_forward_20261201.json"
+      },
+      "metric": "forward_money_delta",
+      "est_minutes": 6,
+      "note": "2026-12-01T21:16:54+09:00 엔지니어 자율(장외 틱). 코드: scripts/forward_scorecard.py 에 --score-smooth 추가(기본 0=OFF, 옵션 OFF 실행이 패치 전과 비트동일 확인). 스무딩은 (code,version) 단위 — 버전 경계를 넘으면 모델 혼합이 되기 때문."
     }
   ],
-  "updated": "2026-12-01T18:13:54+09:00"
+  "updated": "2026-12-01T21:16:54+09:00"
 }

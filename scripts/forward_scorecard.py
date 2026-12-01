@@ -101,6 +101,32 @@ def _dedupe_latest(rows):
     return out
 
 
+def smooth_scores(preds, span):
+    """종목별 예측 스코어를 '최근 span 예측일 단순평균'으로 대체한다(당일 포함, span>=2).
+
+    왜 이 축인가: 예측 스코어의 날짜 간 잡음이 순위를 흔들면 top-k 가 매일 뒤집힌다.
+    스무딩은 **종목 자신의 과거 스코어만** 쓰므로 횡단면 rank 와 달리 당일 전종목 배치 추론이
+    필요 없다 → 현행 스트리밍 추론 경로(app/inference/predictor.py)로 그대로 배포 가능하다.
+
+    모델 버전 경계는 넘지 않는다((code, version) 키) — 버전이 바뀌면 다른 모델의 스코어를
+    평균하게 되어 '스무딩'이 아니라 '모델 혼합'이 된다.
+    """
+    hist = defaultdict(list)  # (code, ver) -> [(pdate, conf)]
+    for code, pdate, ver, conf in preds:
+        hist[(str(code), str(ver))].append((str(pdate)[:10], float(conf)))
+    series = {k: sorted(v) for k, v in hist.items()}
+    idx = {k: {d: i for i, (d, _) in enumerate(v)} for k, v in series.items()}
+    out = []
+    for code, pdate, ver, conf in preds:
+        k = (str(code), str(ver))
+        ser = series[k]
+        i = idx[k][str(pdate)[:10]]
+        lo = max(0, i - span + 1)
+        vals = [v for _, v in ser[lo:i + 1]]
+        out.append((code, pdate, ver, sum(vals) / len(vals)))
+    return out
+
+
 def fillable_ok(code, days, closes, tvals, i, max_day_chg=25.0,
                 limit_up_pct=LIMIT_UP_PCT, min_value=1e9):
     """체결 가능성 판정. True=체결가능 / False=체결불가(상한가·급등·저거래대금) / None=판정자료 없음.
@@ -336,6 +362,9 @@ def main() -> int:
                     help="ml_predictions.model_version 필터 — 버전이 섞인 pooled 판정을 막는다(CG378)")
     ap.add_argument("--capitals", default="247000,1000000",
                     help="자본 제약 계좌 시뮬 자본(원, 쉼표) — CG561 실계좌 24.7만 + 비교용 100만")
+    ap.add_argument("--score-smooth", type=int, default=0,
+                    help=">1 이면 종목별 예측 스코어를 최근 N 예측일 단순평균으로 대체 "
+                         "(0/1 = OFF, 현행 비트동일). 스트리밍 추론 경로로 배포 가능한 축.")
     args = ap.parse_args()
 
     fee_rt = args.fee_buy + args.fee_sell + args.tax_sell
@@ -349,6 +378,11 @@ def main() -> int:
                 + "ORDER BY 1,2,5",
                 ((args.model_version,) if args.model_version else ()))
     preds = _dedupe_latest(cur.fetchall())
+    smooth_span = 0
+    if args.score_smooth and args.score_smooth > 1:
+        smooth_span = args.score_smooth
+        preds = smooth_scores(preds, args.score_smooth)
+
     # 모델 버전별 표본 수 — 승격/롤백 전후를 나눠 볼 수 있게 함께 낸다(model_version 귀속).
     ver_counts: dict = defaultdict(int)
     for _, _, ver, _ in preds:
@@ -456,6 +490,7 @@ def main() -> int:
     payload = {"generated_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
                "predictions_rows": len(preds),
                "model_versions": dict(ver_counts),
+               "score_smooth_span": smooth_span,
                "fee_roundtrip_pct": round(fee_rt * 100.0, 4),
                "result": res}
     print(json.dumps(payload, ensure_ascii=False, indent=2))
