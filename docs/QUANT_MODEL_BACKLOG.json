@@ -32558,6 +32558,36 @@
    "registered": "2026-12-02T05:26:29+09:00",
    "attempts": 0,
    "command_verified_at": null
+  },
+  {
+   "id": "CG634",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement_integrity",
+   "affects_model": false,
+   "metric": "live_input_gap",
+   "est_minutes": 25,
+   "title": "[측정정합성·귀속] 신호 공급 급감(11-17 466 → 11-30 117 → 12-01 0)의 원천 귀속 — 공매도·이벤트 0대체는 원인이 아니다(부분 규명)",
+   "hypothesis": "신호 수 급감이 원천 결손(공매도 수집 붕괴·이벤트 피처 결손) 때문에 생겼다면, 같은 날짜·같은 종목에서 그 그룹을 0으로 만든 대조 채점이 같은 방향·크기의 하락을 재현해야 한다.",
+   "counterfactual": "2026-11-27 · 40종목 · 동일 피처벡터에서 (A) 그대로 (B) short_* 3개 0 (C) event/calendar 20개 0",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app python -u scripts/_cg632_live_input_gap.py --only-date 2026-11-27 --n-stocks 40 --zero-group short --out /app/reports/cg634_short0.json'",
+   "success": "B−A 가 신호 수 급감을 설명할 만큼 커야(예: p90 −30% 이상) 귀속 성립 · 작으면(<1%) 그 가설을 닫는다",
+   "expected": "신호 감소의 원인을 원천 결손에서 떼어내고, 남은 후보(확률 스케일 드리프트·서빙 스냅샷 부재)로 좁힌다",
+   "note": "2026-12-02 05:3x 엔지니어 자율. 실측(40종목·11-27): A p50 0.0755 · p90 0.1886 · mean 0.0992 → B(short 0) mean 0.0989(**−0.0003, −0.3%**) → 공매도 수집 붕괴는 신호 급감의 원인이 아니다. C(event 0) p50 0.1959 · p90 0.2771 · mean 상승 → 이벤트 결손은 점수를 **올리는** 방향이라 12-01 압축의 원인도 아니다(부호 반대). 참고 실측: 11-16 신호 609건 중 **371건(61%)이 정확히 0.5689 상수블록**(ETF/ETN, CG159) — 11-17 부터 ETF/ETN 필터 ON(4,350→3,165행)으로 사라졌다. 즉 11-16→11-17 감소는 정크 제거다. ⚠ 남은 미규명: 11-17 466 → 11-18 187 → 11-26~30 100~160 → 12-01 0 의 하락은 어느 원천 결손으로도 재현되지 않았다. 재계산 절대점수가 DB(11-30 max 0.724)와 불일치(p90 0.19)해 **as-of 스냅샷 없이는 확정 불가** — 확정에는 발행 시 피처 요약 저장이 선행 조건(발행 계약 변경=승인). 이 항목은 새 성능 레버가 아니라 원인 귀속이며, 전량 재계산은 읽기 전용·40종목이라 CPU 부하가 작다.",
+   "evidence": "data/reports/cg634_ab_base.json · cg634_ab_short0.json · cg634_ab_event0.json · ml_predictions 11-16~11-19 상수블록 실측(0.5689×371)",
+   "result": {
+    "verdict": "부분 규명 — 공매도·이벤트 0대체는 원인 아님(Δ −0.3% / 부호 반대), 확률 스케일 드리프트는 미확정",
+    "detail": "A vs B mean 0.0992→0.0989 · A vs C p90 0.1886→0.2771 · 11-16 상수블록 371/609",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   },
+   "created_at": "2026-12-02T05:29:19+09:00",
+   "updated_at": "2026-12-02T05:29:19+09:00",
+   "registered": "2026-12-02T05:29:19+09:00",
+   "attempts": 1,
+   "command_verified_at": "2026-12-02T05:29:19+09:00"
   }
  ],
  "updated": "2026-12-02T02:27:07+09:00"

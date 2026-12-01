@@ -71,6 +71,9 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--models-dir", default="/app/app/models")
     ap.add_argument("--out", default=OUT_DEFAULT)
+    ap.add_argument("--zero-group", default=None,
+                    help="이 그룹(short/event/news/sns/kalman/macro)에 속한 피처를 0 으로 만든 뒤 채점한다(입력결손 A/B)")
+    ap.add_argument("--only-date", default=None, help="이 날짜만 측정(빠른 A/B)")
     a = ap.parse_args()
 
     import logging
@@ -104,16 +107,23 @@ def main() -> int:
         "models_dir": champ,
     }
     vecs = {}
-    for dt in (a.date, a.baseline_date):
+    _dates = (a.only_date,) if a.only_date else (a.date, a.baseline_date)
+    for dt in _dates:
         vectors, zeros = build_once(pipeline, codes, dt, feature_names)
         if not vectors:
             print(f"{dt}: 벡터 0개 — 측정 불가")
             out["dates"][dt] = {"n": 0}
             continue
+        zero_pat = GROUPS.get(a.zero_group) if a.zero_group else None
+        zeroed = [f for f in feature_names if zero_pat and re.search(zero_pat, f)]
         scores = []
         for code, vec in vectors.items():
-            s = model.predict_single(vec)["confidence"]
-            scores.append(float(s))
+            v = vec.copy()
+            if zeroed:
+                idx = [i for i, f in enumerate(feature_names) if f in set(zeroed)]
+                v[idx] = 0.0
+            sc = model.predict_single(v)["confidence"]
+            scores.append(float(sc))
         nonzero_frac = 1.0 - (sum(zeros.values()) / float(len(vectors) * len(feature_names)))
         grp = {}
         for g, pat in GROUPS.items():
@@ -134,6 +144,8 @@ def main() -> int:
                 "mean": round(float(np.mean(scores)), 4),
                 "n_ge_055": int(sum(1 for s in scores if s >= 0.55)),
             },
+            "zeroed_group": a.zero_group,
+            "n_zeroed_features": len(zeroed),
             "n_all_zero_features": len(all_zero),
             "all_zero_features": all_zero,
         }
