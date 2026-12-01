@@ -117,6 +117,39 @@ class PostgresStorage:
         finally:
             self._put_conn(conn)
 
+    def recent_signal_counts(
+        self,
+        before_date: str,
+        confidence_threshold: float = 0.55,
+        limit: int = 10,
+    ) -> Optional[list]:
+        """직전 날짜들의 '문턱 초과 신호 수'(읽기 전용, 2026-12-02 CG631).
+
+        왜: 2026-12-01 스냅샷은 3,170행 전부 conf≤0.3748(≥0.55 **0행**)이었는데도 그 사실이
+        어디에도 남지 않았다(전일 11-30 은 ≥0.55 117행). 신호 수의 기준선이 있어야 '가뭄'을
+        판정할 수 있다. 주말·휴장 중복 날짜(직전 거래일과 값이 같은 행)는 신호 수가 같으므로
+        중앙값에 무해하다. 실패하면 None(가드는 발행을 막지 않는다).
+        """
+        conn = self._get_conn()
+        if not conn:
+            return None
+        try:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT prediction_date::text, "
+                "count(*) FILTER (WHERE confidence >= %s) AS n_signals, count(*) AS n_rows "
+                "FROM ml_predictions WHERE prediction_date < %s "
+                "GROUP BY 1 ORDER BY 1 DESC LIMIT %s",
+                (float(confidence_threshold), before_date, int(limit)),
+            )
+            rows = cur.fetchall()
+            cur.close()
+            return [{"date": r[0], "n_signals": int(r[1]), "n_rows": int(r[2])} for r in rows]
+        except Exception:  # noqa: BLE001
+            return None
+        finally:
+            self._put_conn(conn)
+
     def get_training_data(self, days: int = 365) -> Optional[pd.DataFrame]:
         """Get training data from market_data."""
         conn = self._get_conn()

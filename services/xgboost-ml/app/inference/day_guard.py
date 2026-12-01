@@ -350,3 +350,115 @@ def check_and_report_stale_model(
         logger.error("승격≠재기동 증거 파일 기록 실패(dir=%s): %s", target_dir, exc)
         out["report_error"] = str(exc)
     return out
+
+
+# --- 신호 가뭄 가드 (CG631, 2026-12-02) --------------------------------------
+# WHY(실측): 2026-12-01 예측 스냅샷은 3,170행 전부 confidence ≤ 0.3748 · **conf≥0.55 0행**
+# (전일 11-30: 최대 0.7240 · ≥0.55 117행) → 라이브는 그날 신호를 한 건도 받지 못했다.
+#   · champion 모델 바이너리는 10-01 이후 불변 → 모델 교체가 아니다.
+#   · 같은 날 원천 결손: minute_close_bars 0행 · krx_short_selling 0행 · event_features 최신 11-30.
+#   · 재기동 직후 1회성도 아니다 — 04:00 KST 정규 잡(created_at 12-01 19:02Z)에서 **재현**됐다.
+# CG160(퇴화일)은 '전 종목 같은 값'만 잡으므로 이 경우(분산은 있으나 전부 문턱 아래)는 통과한다.
+# 즉 '신호 0'이라는 사실 자체가 어디에도 남지 않았다 → 발행 직전에 **신호 가뭄**을 감지·기록한다.
+# 감지·표시 전용(발행 목록·모델 불변)이라 승인 없이 배선 가능. 발행 차단/재실행 정책은 승인 대상.
+SIGNAL_DROUGHT_FILE_PREFIX = "signal_drought_"
+SIGNAL_CONFIDENCE_DEFAULT = 0.55
+SIGNAL_DROUGHT_MIN_BASELINE = 20      # 기준선(과거 신호수 중앙값)이 이보다 작으면 판정하지 않는다
+SIGNAL_DROUGHT_RATIO = 0.2            # 기준선의 20% 미만이면 가뭄
+
+
+def _median(values: Sequence) -> Optional[float]:
+    xs = sorted(float(v) for v in values if v is not None)
+    if not xs:
+        return None
+    mid = len(xs) // 2
+    if len(xs) % 2:
+        return xs[mid]
+    return (xs[mid - 1] + xs[mid]) / 2.0
+
+
+def signal_drought_reason(
+    n_signals: Optional[int],
+    baseline_median: Optional[float],
+    *,
+    min_baseline: int = SIGNAL_DROUGHT_MIN_BASELINE,
+    drought_ratio: float = SIGNAL_DROUGHT_RATIO,
+) -> Optional[str]:
+    """신호 수가 기준선 대비 가뭄인가. 판정 불가면 None.
+
+    기준선이 없거나 min_baseline 미만이면 **판정하지 않는다**(오탐 방지 — 표본 없는 날).
+    반환: 'zero_signals' | 'below_baseline' | None
+    """
+    if n_signals is None or baseline_median is None:
+        return None
+    try:
+        n = int(n_signals)
+        base = float(baseline_median)
+    except (TypeError, ValueError):
+        return None
+    if base < float(min_baseline):
+        return None
+    if n <= 0:
+        return "zero_signals"
+    if float(n) < base * float(drought_ratio):
+        return "below_baseline"
+    return None
+
+
+def check_and_report_signal_drought(
+    n_signals: Optional[int],
+    baseline_counts: Optional[Sequence] = None,
+    *,
+    confidence_threshold: float = SIGNAL_CONFIDENCE_DEFAULT,
+    n_predictions: Optional[int] = None,
+    date: Optional[str] = None,
+    report_dir: Optional[str] = None,
+    min_baseline: int = SIGNAL_DROUGHT_MIN_BASELINE,
+    drought_ratio: float = SIGNAL_DROUGHT_RATIO,
+) -> Dict:
+    """신호 가뭄 감지·표시(CG631). 반환 = 판정 dict(테스트·감사용). 예외를 밖으로 던지지 않는다.
+
+    baseline_counts = 직전 거래일들의 **같은 문턱 신호 수** 목록(예: 최근 10일).
+    기준선 = 그 중앙값. n_signals 가 0 이거나 기준선 20% 미만이면 CRITICAL + 증거 파일.
+    """
+    base_med = _median(baseline_counts or [])
+    reason = signal_drought_reason(
+        n_signals, base_med, min_baseline=min_baseline, drought_ratio=drought_ratio
+    )
+    resolved_date = date or datetime.now().strftime("%Y-%m-%d")
+    out = {
+        "metric": "signal_drought_guard",
+        "date": resolved_date,
+        "confidence_threshold": confidence_threshold,
+        "n_predictions": n_predictions,
+        "n_signals": n_signals,
+        "baseline_median": base_med,
+        "baseline_n": len(list(baseline_counts or [])),
+        "drought": reason is not None,
+        "reason": reason,
+        "report_path": None,
+        "checked_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    if reason is None:
+        return out
+
+    logger.critical(
+        "신호 가뭄 감지(%s): conf≥%.2f 신호 %s건 / 예측 %s행 — 기준선(중앙값) %s건 대비 급감. "
+        "원천 결손(분봉·공매도·이벤트) 여부를 확인하라(모델·발행 목록은 변경하지 않는다).",
+        reason, confidence_threshold, n_signals, n_predictions, base_med,
+    )
+    target_dir = (
+        report_dir
+        or os.environ.get(DEGENERATE_DAY_REPORT_DIR_ENV)
+        or DEFAULT_REPORT_DIR
+    )
+    try:
+        os.makedirs(target_dir, exist_ok=True)
+        path = os.path.join(target_dir, f"{SIGNAL_DROUGHT_FILE_PREFIX}{resolved_date}.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, ensure_ascii=False, indent=2, sort_keys=True)
+        out["report_path"] = path
+    except Exception as exc:  # noqa: BLE001
+        logger.error("신호 가뭄 증거 파일 기록 실패(dir=%s): %s", target_dir, exc)
+        out["report_error"] = str(exc)
+    return out

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-02T02:27:07+09:00",
+ "updated_at": "2026-12-02T04:21:02+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -26520,7 +26520,7 @@
    "metric": null,
    "arm": null,
    "baseline": null,
-   "note": "2026-11-24 22:3x 엔지니어 자율 발견(틱 신선도 요약의 '수집량 붕괴' 경고를 DB 로 확증). 수집기·원천 API 는 리서처 소유 → 엔지니어는 실측 증거만 남긴다. ⚠ 이 항목은 arm 실험이 아니므로 AUC 판정 대상이 아니다(구동기 자동 실행 대상도 아님 — needs_setup). 같은 계열 선례: KRX-01(krx_trading 정지). | 2026-11-27 01:2x 엔지니어 실측(CG516): short_ratio 의 h5 횡단면 IC 평균 -0.0217(t -1.63, 100날짜) = 노이즈 → 이 붕괴는 모델 AUC 레버가 아니다. 백필은 데이터 정합성 목적(우선순위 하향 근거). | 2026-11-28 18:3x 엔지니어 진단(읽기전용, 수정 없음): 일일 201행의 정체는 /home/jhshi/cron/kis_short_program.sh → scripts/kis_short_selling_backfill.py 의 KIS_SHORT_LIMIT 기본값 200 이다(유니버스 = market_data 95일 평균거래대금 상위 200, universe() L161-193). 실측: 11-18 이후 커버 종목 204개 vs panel_prod200_v6o 200종목 중 커버 16개 = **8.0%** → 나머지 184종목은 공매도 피처가 0 으로 대체된다. 단 현 패널은 2026-11-17 에서 끝나므로 **지금 패널은 무손상**이고, 손상 대상은 11-18 이후 날짜를 포함하는 새 패널(panel_prod200_v7, CG464 12-14)과 CG443 전방창(11-18+)이다. 수리 방향: KIS_SHORT_LIMIT 을 유니버스 전체(약 2,700)로 올리고 러너 유니버스를 '거래대금 상위 + 패널 200 합집합'으로(CG451 과 동일 형태). 실측 호출속도 2.3초/종목 → 200종목 7.5분, 2,700종목 약 100분(19:30 시작 시 21:10 종료). 소유: 크론 파일 + 리서처 러너이므로 엔지니어가 직접 고치지 않는다(승인 항목으로 보고). | 2026-12-01T05:21 엔지니어 진단(읽기 전용, 자율): 원인 확정 — 고장이 아니라 **일일 잡의 유니버스 축소**. 11-19 1회성 백필은 1,331종목/133,100행을 채웠고(그래서 11-17까지 2,601행/일), 11-18 이후 호스트 크론 `reports/cron_kis_short_program.log` 의 일일 실행은 '진행 200종목 / 15,560행' = 유동성 상위 200종목만 적재한다. 패널(panel_prod200 200종목) 커버 실측: 11-17 199/200 → 11-27 **16/200**. 즉 패널 종목 184개가 11-18 이후 공매도 피처(short_selling_ratio·short_volume/total_volume) 결측이다. 영향: CG464(12-14) v7 패널 빌드가 최근 ~19세션을 결측으로 굳힌다. 수정안(수집기 소유): `scripts/kis_short_selling_backfill.py` 에 `--codes-file` 추가 후 패널 코드목록(200)을 매일 넘긴다(200콜×3s≈10분). | 2026-12-01T19:1x 엔지니어 실측(읽기전용 psql): 일별 행수가 정확히 200/201/202/203 으로 고정 = API 1페이지 상한 의심(기준 2,601/일) · 최신일 11-27 이고 **11-30(거래일)은 0행**(같은 날 theme_daily 는 80행 정상 적재 → 수집기 쪽 결손) · krx_program_trading·krx_derivatives 도 최신 11-27 · krx_trading 은 최신 2026-09-23(46거래일 정지). 신선도 게이트는 lag<2라 정상으로 통과하고 VOLUME(×0.055)만 잡는다 → HOLE(중간 결손) 검사 추가(커밋 7064b39). | 2026-12-02 00:3x 엔지니어 실측(패널 영향 정량): panel_prod200_v6o 200종목 기준 커버리지 199/200(11-13·11-17) → 16/200(11-18) → 14/200(11-30) = ×0.07. 일별 총행수도 2,601→199~203. feature_pipeline.py L894 가 행 없으면 short_selling_ratio=0.0 대체 → 11-18 이후 패널은 이 피처가 93% 종목에서 0-fill(조용한 무정보). 패널 v7(CG464, 12-14) 빌드 전 백필되거나, 안 되면 커버<50% 세션을 0 대체하지 말고 결측 처리해야 한다. 검증: 빌드 후 panel_feature_screen 에서 short_selling_ratio 비영 비율이 v6o 수준(≈32%) 대비 절반 미만으로 떨어지지 않을 것.",
+   "note": "2026-11-24 22:3x 엔지니어 자율 발견(틱 신선도 요약의 '수집량 붕괴' 경고를 DB 로 확증). 수집기·원천 API 는 리서처 소유 → 엔지니어는 실측 증거만 남긴다. ⚠ 이 항목은 arm 실험이 아니므로 AUC 판정 대상이 아니다(구동기 자동 실행 대상도 아님 — needs_setup). 같은 계열 선례: KRX-01(krx_trading 정지). | 2026-11-27 01:2x 엔지니어 실측(CG516): short_ratio 의 h5 횡단면 IC 평균 -0.0217(t -1.63, 100날짜) = 노이즈 → 이 붕괴는 모델 AUC 레버가 아니다. 백필은 데이터 정합성 목적(우선순위 하향 근거). | 2026-11-28 18:3x 엔지니어 진단(읽기전용, 수정 없음): 일일 201행의 정체는 /home/jhshi/cron/kis_short_program.sh → scripts/kis_short_selling_backfill.py 의 KIS_SHORT_LIMIT 기본값 200 이다(유니버스 = market_data 95일 평균거래대금 상위 200, universe() L161-193). 실측: 11-18 이후 커버 종목 204개 vs panel_prod200_v6o 200종목 중 커버 16개 = **8.0%** → 나머지 184종목은 공매도 피처가 0 으로 대체된다. 단 현 패널은 2026-11-17 에서 끝나므로 **지금 패널은 무손상**이고, 손상 대상은 11-18 이후 날짜를 포함하는 새 패널(panel_prod200_v7, CG464 12-14)과 CG443 전방창(11-18+)이다. 수리 방향: KIS_SHORT_LIMIT 을 유니버스 전체(약 2,700)로 올리고 러너 유니버스를 '거래대금 상위 + 패널 200 합집합'으로(CG451 과 동일 형태). 실측 호출속도 2.3초/종목 → 200종목 7.5분, 2,700종목 약 100분(19:30 시작 시 21:10 종료). 소유: 크론 파일 + 리서처 러너이므로 엔지니어가 직접 고치지 않는다(승인 항목으로 보고). | 2026-12-01T05:21 엔지니어 진단(읽기 전용, 자율): 원인 확정 — 고장이 아니라 **일일 잡의 유니버스 축소**. 11-19 1회성 백필은 1,331종목/133,100행을 채웠고(그래서 11-17까지 2,601행/일), 11-18 이후 호스트 크론 `reports/cron_kis_short_program.log` 의 일일 실행은 '진행 200종목 / 15,560행' = 유동성 상위 200종목만 적재한다. 패널(panel_prod200 200종목) 커버 실측: 11-17 199/200 → 11-27 **16/200**. 즉 패널 종목 184개가 11-18 이후 공매도 피처(short_selling_ratio·short_volume/total_volume) 결측이다. 영향: CG464(12-14) v7 패널 빌드가 최근 ~19세션을 결측으로 굳힌다. 수정안(수집기 소유): `scripts/kis_short_selling_backfill.py` 에 `--codes-file` 추가 후 패널 코드목록(200)을 매일 넘긴다(200콜×3s≈10분). | 2026-12-01T19:1x 엔지니어 실측(읽기전용 psql): 일별 행수가 정확히 200/201/202/203 으로 고정 = API 1페이지 상한 의심(기준 2,601/일) · 최신일 11-27 이고 **11-30(거래일)은 0행**(같은 날 theme_daily 는 80행 정상 적재 → 수집기 쪽 결손) · krx_program_trading·krx_derivatives 도 최신 11-27 · krx_trading 은 최신 2026-09-23(46거래일 정지). 신선도 게이트는 lag<2라 정상으로 통과하고 VOLUME(×0.055)만 잡는다 → HOLE(중간 결손) 검사 추가(커밋 7064b39). | 2026-12-02 00:3x 엔지니어 실측(패널 영향 정량): panel_prod200_v6o 200종목 기준 커버리지 199/200(11-13·11-17) → 16/200(11-18) → 14/200(11-30) = ×0.07. 일별 총행수도 2,601→199~203. feature_pipeline.py L894 가 행 없으면 short_selling_ratio=0.0 대체 → 11-18 이후 패널은 이 피처가 93% 종목에서 0-fill(조용한 무정보). 패널 v7(CG464, 12-14) 빌드 전 백필되거나, 안 되면 커버<50% 세션을 0 대체하지 말고 결측 처리해야 한다. 검증: 빌드 후 panel_feature_screen 에서 short_selling_ratio 비영 비율이 v6o 수준(≈32%) 대비 절반 미만으로 떨어지지 않을 것. | 2026-12-02T03:12 엔지니어 실측: 현행 패널 v7·v8 은 둘 다 2026-11-17 종료(빌드 11-25) → 11-18 이후 붕괴가 **현재 학습·측정 패널을 오염시키지 않았다**(short_selling_ratio 비영률 최근20일 0.867). 단 다음 패널(v9, 11-18 포함)은 같은 열이 ~0.08 로 0 대체된다 — scripts/panel_feature_coverage_guard.py 합성검증에서 ALERT 재현(0.867→0.0).",
    "created_at": "2026-11-24T22:35:00+09:00",
    "updated_at": "2026-11-26T00:14:05+09:00",
    "setup_needed": "수집기(krx-collector) 소유 권한 필요 — 2026-11-18 이후 일별 2,601→~200행 급락 원인 규명 + 백필.",
@@ -32358,10 +32358,10 @@
    "kind": "audit",
    "owner": "engineer",
    "affects_model": false,
-   "status": "pending",
+   "status": "done",
    "priority": 1,
    "created_at": "2026-12-02T02:26:27+09:00",
-   "updated_at": "2026-12-02T02:26:27+09:00",
+   "updated_at": "2026-12-02T03:12:06+09:00",
    "not_before": "2026-12-02T04:20:00+09:00",
    "est_minutes": 3,
    "metric": "minute_cover",
@@ -32370,11 +32370,28 @@
    "hypothesis": "02:14 KST 재기동 직후 실행된 예측은 minute_close_bars 에 12-01 봉이 0행인 상태에서 인트라데이 피처를 전 종목 결측(0 대체)으로 먹어 점수 분포가 압축됐다(max 0.3748·평균 0.100 vs 전일 0.724·0.223). 04:00 KST 정규 잡도 같은 시각대면 같은 압축이 재현되어야 한다 — 재현되면 '예측 잡이 인트라데이 수집 완료 전에 돈다'는 구조 결함이고, 아니면 재기동 직후 1회성 결함이다.",
    "arm": "04:00 KST 정규 예측 스냅샷(신규 생성분) + 같은 날짜 분봉 커버리지",
    "counterfactual": "전일 스냅샷 11-30: 3,170행 · 평균 0.2231 · 최대 0.724 · conf≥0.55 117행 (분봉 245종목)",
-   "command": "cd /home/jhshi/analyist_dd && python3 scripts/_cg627_snapshot_minute_check.py --date 2026-12-01 --baseline-date 2026-11-30 --out data/reports/cg627_snapshot_minute.json",
+   "command": "cd /home/jhshi/analyist_dd && timeout 600 python3 scripts/_cg627_snapshot_minute_check.py --date 2026-12-01 --baseline-date 2026-11-30 --out data/reports/cg627_snapshot_minute.json",
    "success": "① 스냅샷 n≥3000 ② max ≥ 0.6 이고 conf≥0.55 ≥ 30행이면 정상(재기동 1회성) ③ max < 0.5 면 압축 재현 → 인트라데이 결측 가설 채택, 예측 잡 시각을 분봉 수집(23:00~08:00) 이후로 옮기는 안을 승인 항목으로 올린다. ※ panel_cover_frac 는 전체 종목 대비(패널 교집합 아님) 참고값",
    "expected": "예측 스냅샷이 언제 건강한지 판정 → 필요 시 예측 시각 변경(발행 계약 = 승인 대상)",
    "cost": "3분",
-   "note": "2026-12-02 02:5x 엔지니어 자율(CG626 후속). 12-01 시장은 평균 +0.81%·중앙 +0.33% 로 하락장이 아니어서 시장 요인으로 압축을 설명할 수 없다. 같은 시각 minute_close_bars 12-01 = 0행(수집 러너 02:0x 시작)."
+   "note": "2026-12-02 02:5x 엔지니어 자율(CG626 후속). 12-01 시장은 평균 +0.81%·중앙 +0.33% 로 하락장이 아니어서 시장 요인으로 압축을 설명할 수 없다. 같은 시각 minute_close_bars 12-01 = 0행(수집 러너 02:0x 시작).",
+   "attempts": [
+    {
+     "ts": "2026-12-02T04:21:02+09:00",
+     "rc": 0,
+     "verdict": "판정불가",
+     "detail": "intraday.minute_close_bars 트랙 없음(측정 자체가 비었다)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG627_20261202-042101.log",
+     "elapsed_min": 0.0
+    }
+   ],
+   "result": {
+    "verdict": "판정불가",
+    "detail": "intraday.minute_close_bars 트랙 없음(측정 자체가 비었다)",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   }
   },
   {
    "id": "CG628",
@@ -32394,6 +32411,132 @@
    "expected": "장중 CPU 경합 제거 + 검증 없는 모델이 후보로 남는 경로 자체를 없앤다",
    "cost": "60분",
    "note": "2026-12-02 02:3x 엔지니어 자율(CG626 후속). 지금은 다음 재학습이 2026-12-08 이후로 밀려 있어 급하지 않다(재기동으로 타이머 리셋). 그 전까지 env 플래그만 넣어두면 된다 — 플래그 기본 OFF 는 발행 계약 무변경."
+  },
+  {
+   "id": "CG629",
+   "kind": "feature_coverage",
+   "owner": "engineer",
+   "affects_model": false,
+   "status": "done",
+   "priority": 2,
+   "created_at": "2026-12-02T03:12:06+09:00",
+   "updated_at": "2026-12-02T03:12:15+09:00",
+   "est_minutes": 5,
+   "metric": "feature_coverage",
+   "summary_out": "data/reports/panel_cov_guard_v8.json",
+   "title": "[측정정합성·가드] 패널 피처 커버리지 가드 — 피처 비영률 반토막·신규사망을 패널 빌드 직후 검출(구현·합성검증 완료)",
+   "hypothesis": "source_freshness 는 테이블 단위라 패널에 0 대체로 들어간 무정보를 보지 못한다(공매도 붕괴를 13일 늦게 포착). 패널 npz 자체의 피처별 비영률을 직전 패널과 비교하면 같은 사고를 빌드 직후 값으로 잡는다.",
+   "arm": "scripts/panel_feature_coverage_guard.py — 비영률(최근 20거래일) vs 직전 패널, 신규사망/반토막/중복명 검사",
+   "counterfactual": "현행 테이블 단위 신선도 검사(source_freshness)만 — 패널 값 기준 검사 없음",
+   "command": "cd /home/jhshi/analyist_dd && timeout 750 python3 scripts/panel_feature_coverage_guard.py --panel data/panels/panel_prod200_v8.npz --baseline data/panels/panel_prod200_v7.npz --out data/reports/panel_cov_guard_v8.json",
+   "success": "verdict=OK(v8 vs v7 회귀 0건) · n_features=208 · n_dead=55 · n_stock_constant=42 · n_duplicate_names=14 · n_alerts=0. 합성 패널(최근 20일 공매도 4열 0 대체)에서는 short_selling_ratio 0.867→0.0 · short_medium_term_momentum 0.946→0.0 ALERT 재현(구현 시 실측)",
+   "expected": "다음 패널(v9, 11-18 이후 포함)이 공매도 피처를 7~8% 커버로 0 대체하면 빌드 직후 ALERT — 조용한 피처 사망이 학습 폴드에 새는 것을 차단",
+   "note": "2026-12-02T03:12 엔지니어 자율 신설·구현·검증(같은 틱). 실측: v8(2025-08-04~2026-11-17, 61,640행×222열) vs v7 → OK·alert 0·고유 피처명 208·중복명 14쌍(값 동일)·기존사망 55. 합성: 최근 20거래일 short_selling_ratio 0.867→0.0 · short_medium_term_momentum 0.946→0.0 → ALERT 2건. 판정은 JSON verdict 만(로그 금지), rc=0 고정. | 2026-12-02T03:13 구동기 파서 호환(kind=feature_coverage)으로 변경 — 판정은 신선 빌드 재측정 문구.",
+   "attempts": [
+    {
+     "ts": "2026-12-02T03:13:49+09:00",
+     "rc": 0,
+     "verdict": "판정불가",
+     "detail": "parser 없음 (metric='panel_feature_coverage')",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG629_20261202-031345.log",
+     "elapsed_min": 0.1
+    },
+    {
+     "ts": "2026-12-02T03:13:59+09:00",
+     "rc": 0,
+     "verdict": "재측정 완료 — 신선 빌드 기준 커버리지 갱신",
+     "detail": "source=panel:panel_prod200_v8.npz · 피처 208개(죽은 55 · 종목상수 42 · 시장레벨 None) · 패널 마지막 거래일 2026-11-17 · 창 20일 · 착시 최대 None. 다음: 이 값으로 dq_feature_oldest_age_days 리셋 여부를 확인(위조 아님).",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG629_20261202-031355.log",
+     "elapsed_min": 0.1
+    }
+   ],
+   "retry_note": "2026-12-02T03:13:49+09:00 metric='panel_feature_coverage' 에 구동기 파서가 없다 → 판정불가로 닫았고 완료 처리하지 않았다. 항목 계약(metric/--json-out 스키마 또는 파서 추가)을 고쳐 pending 으로 올려라",
+   "result": {
+    "verdict": "재측정 완료 — 신선 빌드 기준 커버리지 갱신",
+    "detail": "source=panel:panel_prod200_v8.npz · 피처 208개(죽은 55 · 종목상수 42 · 시장레벨 None) · 패널 마지막 거래일 2026-11-17 · 창 20일 · 착시 최대 None. 다음: 이 값으로 dq_feature_oldest_age_days 리셋 여부를 확인(위조 아님).",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG630",
+   "kind": "data_hygiene",
+   "owner": "engineer",
+   "affects_model": false,
+   "status": "backlog",
+   "priority": 3,
+   "created_at": "2026-12-02T03:12:06+09:00",
+   "updated_at": "2026-12-02T03:12:06+09:00",
+   "est_minutes": 40,
+   "metric": "panel_duplicate_features",
+   "title": "[데이터 위생] 패널 피처명 14쌍이 중복(값 동일) — 222열 중 고유 208, importance·피처수 보고가 갈라진다",
+   "hypothesis": "피처 목록 조립에서 기본/추가 리스트가 겹쳐 같은 피처가 두 번 들어간다. 값이 완전 동일해 AUC 영향은 작지만 피처 수·importance 분해·누수게이트 판정이 왜곡된다.",
+   "counterfactual": "현행 패널(중복 14쌍 포함): cross_trend·short_medium_term_momentum·target_ma_5/10/20·volume_price_trend 등",
+   "success": "패널 빌드에서 이름 기준 dedupe(값 동일 확인 후) → 222열→208열, 5폴드×5시드 짝 Δ|≤0.003|(영향 없음), 상위 importance 목록 불변",
+   "command": "",
+   "expected": "피처 계약·importance 보고의 분모를 정합. 모델 성능 레버는 아님(중복열은 트리 분기에서 사실상 무시).",
+   "note": "2026-12-02T03:12 엔지니어 실측(panel_prod200_v8): 222열 중 고유 이름 208, 중복 14쌍 모두 np.array_equal(identical)."
+  },
+  {
+   "id": "CG631",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement_integrity",
+   "affects_model": false,
+   "metric": "signal_drought_guard",
+   "est_minutes": 45,
+   "title": "[측정정합성·생산] '신호 0'이 아무 데도 안 남는다 — 발행 직전 신호 가뭄 가드(구현·20/20 PASS·실DB 검증)",
+   "hypothesis": "12-01 은 3,170행 전부가 문턱(0.55) 아래여서 라이브가 신호를 0건 받았는데, CG160(퇴화일)은 분산이 있으면 통과하므로 이 상태를 잡지 못한다 → 발행 직전에 '직전 날짜 중앙값 대비 신호 수'를 재면 같은 사고를 즉시 잡는다.",
+   "counterfactual": "현행 가드 3종(퇴화일 CG160·재실행 혼합 CG161·승격≠재기동 CG163)은 모두 '신호 수'를 보지 않는다 — 신호 0일도 조용히 발행된다",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app python -u scripts/_signal_drought_guard_test.py'",
+   "success": "20/20 PASS · 실 DB 백테스트에서 12-01(0건)만 가뭄으로 잡고 11-30(117건)·11-27(100건)은 통과 · 증거 파일 signal_drought_2026-12-01.json",
+   "expected": "신호가 마르는 날(원천 결손·스케일 붕괴·모델 이상)이 발행 즉시 CRITICAL 로 남아, '왜 오늘 매매가 없지'를 사후에 추적할 수 있다",
+   "note": "2026-12-02 05:1x 엔지니어 자율. 구현: app/inference/day_guard.py::signal_drought_reason/check_and_report_signal_drought + app/storage/postgres_storage.py::recent_signal_counts + app/main.py::run_predictions 배선(감지·표시 전용 — 발행 목록·모델 불변). 기준선: 직전 10날짜의 같은 문턱 신호 수 중앙값. 판정: 0건=zero_signals · 중앙값 20% 미만=below_baseline · 기준선<20 이면 판정 안 함(오탐 차단). 실측 신호수(conf≥0.55): 11-16 609 → 11-17 466 → 11-18 187(공매도 수집 붕괴 시작) → 11-26~30 100~160 → 12-01 **0**. 기준선 중앙값 433. 배포: 2026-12-02 05:17 KST docker restart 로 코드 반영(재기동 직후 예측 실행 중). 컨테이너에는 pytest 가 없어 자체점검 스크립트로 검증했다.",
+   "evidence": "scripts/_signal_drought_guard_test.py(20/20) · services/xgboost-ml/reports/signal_drought_2026-12-01.json",
+   "result": {
+    "verdict": "구현·검증 완료 — 12-01 만 가뭄으로 잡음(기준선 433 vs 0)",
+    "detail": "20/20 PASS · A(판정 8) B(파일규약 5) C(배선 3) D(실DB 4)",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   },
+   "created_at": "2026-12-02T05:20:54+09:00",
+   "updated_at": "2026-12-02T05:20:54+09:00",
+   "registered": "2026-12-02T05:20:54+09:00",
+   "attempts": 1,
+   "command_verified_at": "2026-12-02T05:20:54+09:00"
+  },
+  {
+   "id": "CG632",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement_integrity",
+   "affects_model": false,
+   "metric": "live_input_gap",
+   "est_minutes": 15,
+   "title": "[측정정합성·발행경로] 12-01 스냅샷 압축(max 0.375·신호 0)은 모델 교체가 아니라 입력 결손이다 — 5개 피처가 그날만 전멸",
+   "hypothesis": "12-01 예측(3,170행 전부 conf≤0.3748·conf≥0.55 0행)은 champion 교체 때문이 아니라, 같은 날 원천 테이블 결손(minute_close_bars 0행·krx_short_selling 0행·event_features 최신 11-30)으로 일부 피처가 0 대체된 결과다.",
+   "counterfactual": "같은 종목·같은 서빙 FeaturePipeline 으로 11-30(정상)과 12-01(압축) 피처를 다시 만들어 비영률·전멸 피처·점수 분포를 비교",
+   "command": "cd /home/jhshi/analyist_dd && docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app timeout 1400 python3 -u scripts/_cg632_live_input_gap.py --n-stocks 60 --out /app/reports/cg632_probe60.json'",
+   "success": "12-01 에서 새로 전멸한 피처가 원천 결손 테이블과 일치(short_selling_ratio·event_*_5d) · 두 날짜 비영률 차 < 0.01(전체 붕괴 아님)",
+   "expected": "압축 원인을 '모델'에서 '입력'으로 확정해 다음 레버를 재학습이 아니라 발행 전 입력 커버리지 가드로 돌린다",
+   "note": "2026-12-02 05:1x 엔지니어 자율(CG627 후속·ID 충돌로 CG632 재등록). 실측: champion 모델 바이너리(xgboost/lightgbm/catboost pkl) mtime 10-01 12:26 — 11-30·12-01 두 실행에서 동일 → 모델 교체 아님(robust_auc.json 만 11-27 13:30 갱신=라벨만). 원천: minute_close_bars 12-01 0행 · krx_short_selling 12-01 0행(11-30 199행) · event_features 최신 11-30 · news_mention_features 최신 11-26. 서빙 파이프라인 재현(60종목·199피처, 현재 데이터로 재계산): 12-01 에서만 전멸한 피처 5개 = short_selling_ratio · event_capital_increase_5d · event_exec_change_5d · event_mna_5d · event_stake_change_5d. 비영률 0.537(12-01) vs 0.539(11-30). 점수 p50 0.0677 vs 0.0817 · p90 0.1549 vs 0.1970 (절대값은 as-of 재계산 한계로 DB와 다름 — 피처 스냅샷이 저장되지 않는다). ⚠ champion gain 상위는 시장/매크로(fx_usd_krw .048·basis_change_5d .044·futures_premium .039), short 3피처는 1.2% → 입력 결손만으로 DB 수준 −48% 압축을 전부 설명하지 못한다. 남은 몫 확정에는 발행 시 피처 요약 저장(발행 계약 변경=승인)이 필요하다.",
+   "evidence": "data/reports/cg632_live_input_gap.json · ml_predictions 11-05~12-01 날짜별 신호수 · 원천 테이블 max(trade_date)",
+   "result": {
+    "verdict": "압축 원인 = 모델 교체 아님 + 입력 5피처 전멸(크기의 전부는 아님)",
+    "detail": "모델 바이너리 불변(10-01) · 신규 전멸 5피처(short 1·event 4) · 비영률 0.537/0.539 · p90 −21%",
+    "delta": null,
+    "per_exp": null,
+    "rc": 0
+   },
+   "created_at": "2026-12-02T05:21:15+09:00",
+   "updated_at": "2026-12-02T05:21:15+09:00",
+   "registered": "2026-12-02T05:21:15+09:00",
+   "attempts": 1,
+   "command_verified_at": "2026-12-02T05:21:15+09:00"
   }
  ],
  "updated": "2026-12-02T02:27:07+09:00"

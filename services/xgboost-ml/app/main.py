@@ -22,8 +22,10 @@ from app.inference.predictor import Predictor, filter_prediction_universe
 from app.inference.day_guard import (
     check_and_report_degenerate_day,
     check_and_report_prior_run,
+    check_and_report_signal_drought,
     check_and_report_stale_model,
     champion_newest_mtime,
+    SIGNAL_CONFIDENCE_DEFAULT,
 )
 from app.storage.postgres_storage import PostgresStorage
 from app.metrics_integration import init_metrics, on_features_computed, on_prediction, on_feature_count
@@ -204,6 +206,30 @@ class XGBoostMLService:
             )
         except Exception as _e:  # 가드가 발행을 막지 않는다
             logger.debug("승격≠재기동 가드 생략(CG163): %s", _e)
+
+        # 신호 가뭄 가드(CG631, 2026-12-02): 그날 문턱 초과 신호 수를 **직전 날짜들의 중앙값**과
+        # 비교해 0 이거나 20% 미만이면 로그 CRITICAL + `signal_drought_<날짜>.json` 을 남긴다.
+        # 실측: 2026-12-01 스냅샷은 3,170행 전부 conf≤0.3748(≥0.55 **0행**)이었고 원천(분봉·공매도·
+        # 이벤트)이 0 대체였다 — CG160(퇴화일)은 분산이 있어 통과하므로 이 경우를 잡지 못했다.
+        # **모델·발행 목록 불변**(감지·표시 전용 = 승인 불필요 범위). 차단/재실행 정책은 승인 대상.
+        try:
+            _conf = float(os.environ.get("SIGNAL_DROUGHT_CONF", SIGNAL_CONFIDENCE_DEFAULT))
+            _n_sig = sum(
+                1 for p in predictions if float(p.get("confidence") or 0.0) >= _conf
+            )
+            _base = (
+                self.pg_storage.recent_signal_counts(predictions[0]["prediction_date"], _conf)
+                if predictions else None
+            )
+            check_and_report_signal_drought(
+                _n_sig,
+                [b["n_signals"] for b in (_base or [])],
+                confidence_threshold=_conf,
+                n_predictions=len(predictions),
+                date=predictions[0]["prediction_date"] if predictions else None,
+            )
+        except Exception as _e:  # noqa: BLE001 — 가드가 발행을 막지 않는다
+            logger.debug("신호 가뭄 가드 생략(CG631): %s", _e)
 
         # Store predictions.  한 건의 저장 실패가 루프 전체를 중단시키면 안 된다
         # (2026-09-28: Postgres 가 연결을 끊자 예외가 새어나가 그날 예측이 0행이 됐다).

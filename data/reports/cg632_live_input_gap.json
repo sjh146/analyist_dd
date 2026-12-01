@@ -1,0 +1,192 @@
+{
+ "metric": "live_input_gap",
+ "date": "2026-12-01",
+ "baseline_date": "2026-11-30",
+ "n_stocks_requested": 60,
+ "n_features": 199,
+ "dates": {
+  "2026-12-01": {
+   "n": 60,
+   "nonzero_frac": 0.5373,
+   "groups": {
+    "short": {
+     "n": 3,
+     "zero_frac": 0.4333
+    },
+    "event": {
+     "n": 20,
+     "zero_frac": 0.8967
+    },
+    "news": {
+     "n": 2,
+     "zero_frac": 0.9167
+    },
+    "sns": {
+     "n": 31,
+     "zero_frac": 0.9075
+    },
+    "kalman": {
+     "n": 7,
+     "zero_frac": 0.5619
+    },
+    "macro": {
+     "n": 9,
+     "zero_frac": 0.0
+    }
+   },
+   "scores": {
+    "p50": 0.0677,
+    "p90": 0.1549,
+    "max": 0.2979,
+    "mean": 0.0831,
+    "n_ge_055": 0
+   },
+   "n_all_zero_features": 37,
+   "all_zero_features": [
+    "authenticity_avg",
+    "credit_balance_change",
+    "cycle_down",
+    "cycle_up",
+    "etf_flow_5d",
+    "event_capital_increase_5d",
+    "event_cb_bw_5d",
+    "event_delisting_5d",
+    "event_disaster_5d",
+    "event_exec_change_5d",
+    "event_litigation_5d",
+    "event_macro_5d",
+    "event_mna_5d",
+    "event_new_product_5d",
+    "event_partnership_5d",
+    "event_patent_5d",
+    "event_realized_5d",
+    "event_recall_5d",
+    "event_stake_change_5d",
+    "krx_total_trading_value",
+    "margin_balance_change",
+    "momentum_3_12m",
+    "negative_ratio",
+    "pbr_current",
+    "per_current",
+    "rank_ma_position_5",
+    "rank_return_20d",
+    "rank_return_5d",
+    "rank_volatility_20d",
+    "rank_volume_ratio_20",
+    "rank_volume_ratio_5",
+    "roe",
+    "short_selling_ratio",
+    "sns_bot_filtered_count",
+    "sns_sentiment_score_best_lag",
+    "sns_sentiment_score_lag_sign",
+    "value_ncav"
+   ]
+  },
+  "2026-11-30": {
+   "n": 60,
+   "nonzero_frac": 0.5389,
+   "groups": {
+    "short": {
+     "n": 3,
+     "zero_frac": 0.4167
+    },
+    "event": {
+     "n": 20,
+     "zero_frac": 0.8858
+    },
+    "news": {
+     "n": 2,
+     "zero_frac": 0.9167
+    },
+    "sns": {
+     "n": 31,
+     "zero_frac": 0.9048
+    },
+    "kalman": {
+     "n": 7,
+     "zero_frac": 0.5524
+    },
+    "macro": {
+     "n": 9,
+     "zero_frac": 0.0
+    }
+   },
+   "scores": {
+    "p50": 0.0817,
+    "p90": 0.197,
+    "max": 0.2735,
+    "mean": 0.0952,
+    "n_ge_055": 0
+   },
+   "n_all_zero_features": 34,
+   "all_zero_features": [
+    "authenticity_avg",
+    "credit_balance_change",
+    "cycle_down",
+    "cycle_up",
+    "etf_flow_5d",
+    "event_cb_bw_5d",
+    "event_delisting_5d",
+    "event_disaster_5d",
+    "event_litigation_5d",
+    "event_macro_5d",
+    "event_market_liquidity_5d",
+    "event_new_product_5d",
+    "event_partnership_5d",
+    "event_patent_5d",
+    "event_realized_5d",
+    "event_recall_5d",
+    "event_regulation_5d",
+    "krx_total_trading_value",
+    "margin_balance_change",
+    "momentum_3_12m",
+    "negative_ratio",
+    "pbr_current",
+    "per_current",
+    "rank_ma_position_5",
+    "rank_return_20d",
+    "rank_return_5d",
+    "rank_volatility_20d",
+    "rank_volume_ratio_20",
+    "rank_volume_ratio_5",
+    "roe",
+    "sns_bot_filtered_count",
+    "sns_sentiment_score_best_lag",
+    "sns_sentiment_score_lag_sign",
+    "value_ncav"
+   ]
+  }
+ },
+ "models_dir": "/app/app/models/champion",
+ "newly_dead_on_date": [
+  "event_capital_increase_5d",
+  "event_exec_change_5d",
+  "event_mna_5d",
+  "event_stake_change_5d",
+  "short_selling_ratio"
+ ],
+ "newly_dead_groups": {
+  "short": [
+   "short_selling_ratio"
+  ],
+  "event": [
+   "event_capital_increase_5d",
+   "event_exec_change_5d",
+   "event_mna_5d",
+   "event_stake_change_5d"
+  ],
+  "news": [],
+  "sns": [],
+  "kalman": [],
+  "macro": []
+ },
+ "revived_on_baseline": [
+  "event_market_liquidity_5d",
+  "event_regulation_5d"
+ ],
+ "delta": {
+  "max_ratio": 1.0892,
+  "p90_ratio": 0.7863,
+  "mean_delta": -0.0121
+ }
+}
