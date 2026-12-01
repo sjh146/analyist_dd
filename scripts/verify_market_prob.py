@@ -108,6 +108,45 @@ def entry_stats(day: str) -> dict:
     }
 
 
+def write_ledger_record(record: dict, path: str = LEDGER) -> int:
+    """같은 date 행은 교체한다(멱등) — 재실행이 채점 원장을 중복 집계시키지 않게 한다.
+
+    WHY(2026-12-01 실측): 지수 일봉(index_daily)이 krx_offline(19:40) 이후에만 들어와서
+    18:10 크론 채점은 index=[] 로 기록되고, 백필 후 재실행하면 같은 date 행이 또 append 되어
+    하루에 2~3행이 쌓였다(11-27·11-30 각 3행, 12-01 2행). 원장을 읽는 쪽이 합산하면
+    적중률·Brier 가 중복 가중되고, 빈 index 행이 분모에 들어가 적중률이 희석된다.
+    """
+    rows: list[str] = []
+    replaced = 0
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.rstrip("\n")
+            if not line.strip():
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                rows.append(line)
+                continue
+            if str(rec.get("date")) == str(record.get("date")):
+                replaced += 1
+                continue
+            rows.append(line)
+    rows.append(json.dumps(record, ensure_ascii=False))
+    def _date_key(ln: str) -> str:
+        try:
+            return str(json.loads(ln).get("date") or "")
+        except (json.JSONDecodeError, AttributeError):
+            return ""
+
+    rows.sort(key=_date_key)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(rows) + "\n")
+    os.replace(tmp, path)
+    return replaced
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=None)
@@ -160,8 +199,7 @@ def main() -> int:
     record = {"date": day, "generated_at": datetime.now().astimezone().isoformat(),
               "index": rows, "entries": stats}
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-    with open(LEDGER, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    replaced = write_ledger_record(record)
 
     for r in rows:
         print(f"{r['code']}: p_up {r['p_up']} → 실제 {r['actual_ret_pct']:+.2f}% "
@@ -169,7 +207,7 @@ def main() -> int:
               f"(오차 {r['gap_err_pct']})")
     print(f"진입 {stats.get('entries')}건 중 배율기록 {stats.get('with_mult')}건 "
           f"· 평균배율 {stats.get('mult_mean')} · 배율별 {stats.get('by_mult')}")
-    print(f"기록: {LEDGER}")
+    print(f"기록: {LEDGER} (같은 date 기존 {replaced}행 교체)")
     return 0
 
 

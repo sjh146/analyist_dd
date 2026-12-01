@@ -77,18 +77,38 @@ def load() -> dict:
     return SEED
 
 
-def realized_stats() -> dict:
+def realized_stats(fee_rate: float = 0.0018) -> dict:
+    """실현 net 기대값 — fees 컬럼이 아니라 요율로 비용을 계산한다.
+
+    WHY(2026-12-01): 브리지 미연결 구간은 journal.fees 가 0원이라 `coalesce(fees,0)>0`
+    필터를 쓰면 44건 중 33건만 남아 표본이 편향되고, 남은 행조차 비용이 일부만 반영된다
+    (실측: fees>0 12행 = 11-23~11-26 구간). 미체결 취소행(청산가=진입가)은 거래가 아니므로 제외.
+    """
     try:
         conn = sqlite3.connect(JOURNAL)
-        row = conn.execute(
-            "select count(*), avg(pnl), sum(pnl) from trades "
-            "where exit_ts is not null and exit_price > 0 and coalesce(fees,0) > 0"
-        ).fetchone()
+        rows = conn.execute(
+            "select pnl, qty, price, exit_price, exit_reason from trades "
+            "where exit_ts is not null and exit_price > 0 and pnl is not null"
+        ).fetchall()
+        fee_rows = conn.execute(
+            "select count(*) from trades where exit_ts is not null and coalesce(fees,0) > 0"
+        ).fetchone()[0]
         conn.close()
-        n, avg, tot = row
-        return {"closed": n or 0, "avg_net": float(avg or 0), "sum_net": float(tot or 0)}
     except sqlite3.Error:
         return {"closed": 0, "avg_net": 0.0, "sum_net": 0.0}
+
+    nets = []
+    for pnl, qty, price, exit_price, reason in rows:
+        why = (reason or "").lower()
+        if "cancel" in why or "unfilled" in why or "orphan" in why:
+            continue
+        if price and abs(float(exit_price) - float(price)) < 1e-9:
+            continue
+        nets.append(float(pnl) - fee_rate * float(exit_price) * float(qty or 0))
+    if not nets:
+        return {"closed": 0, "avg_net": 0.0, "sum_net": 0.0, "fee_recorded_rows": fee_rows}
+    return {"closed": len(nets), "avg_net": sum(nets) / len(nets), "sum_net": sum(nets),
+            "fee_recorded_rows": fee_rows}
 
 
 def main() -> int:
