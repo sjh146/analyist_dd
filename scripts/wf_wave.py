@@ -228,8 +228,52 @@ def dedupe_names(names):
     return out
 
 
+def _read_codes_file(path):
+    """--codes-file 파서: 한 줄에 6자리 코드(쉼표 뒤 주석 허용). 순서 보존·중복 제거."""
+    out = []
+    seen = set()
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            c = line.strip().split(",")[0].strip()
+            if c.isdigit() and len(c) == 6 and c not in seen:
+                seen.add(c)
+                out.append(c)
+    return out
+
+
+def _codes_file_sig(path):
+    """패널 재사용/체크포인트 비교용 코드집합 서명(내용 해시 + 개수)."""
+    if not path:
+        return None
+    import hashlib
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+        return {"sha1": hashlib.sha1(raw).hexdigest()[:12],
+                "n": len(_read_codes_file(path))}
+    except OSError:
+        return {"sha1": None, "n": None}
+
+
+def _filter_codes_present(pg, codes, since, min_days=20):
+    """DB 에 실제로 (since 이후) min_days 이상 있는 코드만 남긴다 — 없는 코드를 조용히
+    빌드에 넣으면 패널 행 수가 말없이 줄어 '유니버스가 다른 패널'이 된다."""
+    if not codes:
+        return []
+    cur = pg.cursor()
+    try:
+        cur.execute(
+            "SELECT stock_code FROM market_data WHERE stock_code = ANY(%s) "
+            "AND trade_date >= %s GROUP BY stock_code HAVING COUNT(*) >= %s",
+            (codes, since, min_days))
+        ok = {r[0] for r in cur.fetchall()}
+    finally:
+        cur.close()
+    return [c for c in codes if c in ok]
+
+
 def select_panel_codes(pg, limit, universe="curated", universe_seed=0, log=print,
-                       **universe_opts):
+                       codes_file=None, days=None, end_date=None, **universe_opts):
     """패널 유니버스 코드 선택 — 실험(curated) vs **프로덕션(prod)** 경로 정렬용.
 
     왜(2026-09-28, CG10/CG9): 지금까지 모든 스윕은 `train_curated._select_universe`
@@ -244,7 +288,29 @@ def select_panel_codes(pg, limit, universe="curated", universe_seed=0, log=print
       "prod"               — 프로덕션 학습기와 **같은 함수**로 선택(옵션은 무시되고 로그로 알린다).
                              ⚠ prod 는 KOSPI+KOSDAQ 혼합이므로 패널 파일명을 반드시 새로 써라
                              (예: panel_prod200.npz) — 기존 패널을 덮으면 대조군이 사라진다.
+      codes_file           — 고정 코드 목록(한 줄 1코드). 수집기와 같은 코드집합으로 패널을
+                             만들어 '수집 커버리지 게이트'를 구조적으로 통과시키는 실험용 경로
+                             (2026-12-03 CG644). 프로덕션 유니버스 규칙은 건드리지 않는다.
     """
+    if codes_file:
+        import datetime as _dt
+        codes = _read_codes_file(codes_file)
+        if not codes:
+            raise RuntimeError(f"--codes-file 에 유효 코드가 없다: {codes_file}")
+        _end = (_dt.datetime.strptime(end_date, "%Y-%m-%d") if end_date
+                else _dt.datetime.now())
+        _since = (_end - _dt.timedelta(days=int(days or 420))).strftime("%Y-%m-%d")
+        # 짧은 창(45일 idwin 등)에서 20거래일 요구는 전 종목을 떨어뜨린다(실측: 25→0).
+        _min_days = max(3, min(20, int(0.5 * int(days or 420))))
+        present = _filter_codes_present(pg, codes, _since, min_days=_min_days)
+        dropped = [c for c in codes if c not in set(present)]
+        log(f"universe[codes_file]: {len(codes)} → {len(present)} 종목 "
+            f"(since={_since}, min_days={_min_days} 미만/미존재 제외 {len(dropped)}"
+            + (f": {','.join(dropped[:10])}" if dropped else "") + ")")
+        if len(present) < 20:
+            raise RuntimeError(
+                f"--codes-file 유효 종목 {len(present)} < 20 — 유니버스가 너무 좁다({codes_file})")
+        return present
     if universe in (None, "curated"):
         return tc._select_universe(pg, limit, **universe_opts)
     if universe != "prod":
@@ -259,7 +325,7 @@ def select_panel_codes(pg, limit, universe="curated", universe_seed=0, log=print
 
 
 def build_panel(cache, limit, days, log=print, end_date=None, universe="curated",
-                universe_seed=0, **universe_opts):
+                universe_seed=0, codes_file=None, **universe_opts):
     """패널을 만들거나 재사용한다 — **패널 경로 단위 advisory 락**으로 감싼 공개 진입점.
 
     백로그 RB2b ①: 같은 `--panel` 경로에 두 프로세스가 동시에 들어가면 ①같은 체크포인트 교차
@@ -275,11 +341,11 @@ def build_panel(cache, limit, days, log=print, end_date=None, universe="curated"
     with panel_meta.PanelLock(cache, mode=mode, log=log):
         return _build_panel_locked(cache, limit, days, log=log, end_date=end_date,
                                    universe=universe, universe_seed=universe_seed,
-                                   **universe_opts)
+                                   codes_file=codes_file, **universe_opts)
 
 
 def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="curated",
-                        universe_seed=0, **universe_opts):
+                        universe_seed=0, codes_file=None, **universe_opts):
     """패널 캐시를 만들거나 재사용한다(호출자가 락을 이미 잡았다고 가정).
 
     end_date: 빌드 구간의 끝 날짜(YYYY-MM-DD). 기본 None = 실행 시각(now).
@@ -341,6 +407,8 @@ def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="
         # PANEL_META_STRICT=1 일 때만 불일치를 예외로 올린다(사이드카 없는 레거시 패널은 막지 않음).
         _req = {"universe": universe, "universe_seed": universe_seed, "limit": limit,
                 "days": days,
+                "codes_file": (os.path.basename(codes_file) if codes_file else None),
+                "codes_sig": _codes_file_sig(codes_file),
                 # 슬라이스한 경우 파일 스냅샷의 끝(_pmax)으로 비교한다 — 우리가 의도적으로
                 # 잘라 쓴 것이므로 'end_date 불일치'로 경고하면 진짜 불일치(유니버스·limit)가
                 # 이 노이즈에 묻힌다. 실제 슬라이스 사실은 위 로그 한 줄로 남는다.
@@ -362,8 +430,9 @@ def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="
     pg = ml.connect_pg()
     try:
         codes = select_panel_codes(pg, limit, universe=universe, universe_seed=universe_seed,
-                                   log=log, **universe_opts)
-        log(f"universe[{universe}]: {len(codes)} 종목 (limit={limit})")
+                                   log=log, codes_file=codes_file, days=days,
+                                   end_date=end_date, **universe_opts)
+        log(f"universe[{('codes_file' if codes_file else universe)}]: {len(codes)} 종목 (limit={limit})")
         pipeline = ml.FeaturePipeline(pg_conn=pg)
         end = (datetime.strptime(end_date, "%Y-%m-%d") if end_date
                else datetime.now())
@@ -420,6 +489,8 @@ def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="
             "universe": universe,
             "universe_seed": universe_seed,
             "universe_opts": {k: v for k, v in universe_opts.items() if v is not None},
+            "codes_file": (os.path.basename(codes_file) if codes_file else None),
+            "codes_sig": _codes_file_sig(codes_file),
             "limit": limit,
             "days": days,
             "end_date": end_date,
@@ -640,6 +711,11 @@ def main():
                     help="prod 유니버스 셔플 시드(프로덕션 학습기와 동일하게 0)")
     ap.add_argument("--universe-report", action="store_true",
                     help="패널을 빌드하지 않고 **유니버스 코드만** 조회해 보고(DB 전용 검증)")
+    # 고정 코드집합 경로(2026-12-03 CG644): 수집기(minute_cover_codes --include-panel)와 같은
+    # 코드집합으로 실험 패널을 만든다. 기본 None = 현행 경로 그대로(비트동일).
+    # ⚠ --panel 새 경로 필수 — 기본 파일명을 덮으면 기준선 대조군이 사라진다.
+    ap.add_argument("--codes-file", default=None,
+                    help="고정 코드 목록(한 줄 1코드) — 실험 전용 유니버스(프로덕션 규칙 불변)")
     # ── 캐시 파일명 (2026-09-28 CG10 배선) ──────────────────────────────────────
     # 캐시는 **파일명으로만** 구분된다. 기본값은 현행(panel_{days}.npz)이지만, 유니버스를
     # 바꾼 실행은 반드시 새 파일명을 써야 한다 — 안 그러면 기준선 패널을 덮어 **대조군이
@@ -671,8 +747,8 @@ def main():
     else:
         cache = args.panel or f"/app/app/models/wf/panel_{args.days}.npz"
         # prod 유니버스 + 기본 파일명 조합은 **기준선 패널 덮어쓰기** 사고를 낸다 → 거부.
-        if args.universe == "prod" and not args.panel:
-            print("거부: --universe prod 는 --panel 새 경로가 필수다 "
+        if (args.universe == "prod" or args.codes_file) and not args.panel:
+            print("거부: --universe prod / --codes-file 은 --panel 새 경로가 필수다 "
                   "(기본값이면 기준선 패널을 덮어 대조군이 사라진다). "
                   "예: --panel /app/app/models/wf/panel_prod200.npz")
             return 2
@@ -685,7 +761,8 @@ def main():
            f"days={args.days} limit={args.limit} folds={args.folds} seeds={args.seeds}")
     df, names = build_panel(cache, args.limit, args.days, log=ml.log,
                             end_date=args.end_date, universe=args.universe,
-                            universe_seed=args.universe_seed)
+                            universe_seed=args.universe_seed,
+                            codes_file=args.codes_file)
     base_names = [n for n in names if n in df.columns]
     all_dates = sorted(df["date"].astype(str).unique())
     ml.log(f"panel rows={len(df)} dates={len(all_dates)} "
