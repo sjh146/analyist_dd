@@ -84,6 +84,9 @@ def collect() -> list[dict]:
         if not payload:
             continue
         generated_at = str(payload.get("generated_at") or payload.get("date") or "")
+        feed_date = str(payload.get("date") or "")[:10]
+        if not feed_date and generated_at:
+            feed_date = generated_at[:10]
         for row in iter_items(payload):
             code = row.get("stock_code")
             if not code:
@@ -92,7 +95,7 @@ def collect() -> list[dict]:
                 "captured_at": datetime.now().isoformat(timespec="seconds"),
                 "screener": screener,
                 "generated_at": generated_at,
-                "feed_date": payload.get("date"),
+                "feed_date": feed_date,
             }
             for k in KEEP:
                 if k in row:

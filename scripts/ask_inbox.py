@@ -75,7 +75,8 @@ def cmd_list(args) -> int:
         print("  인박스 비어 있음")
         return 0
     for i in data["items"]:
-        mark = "PENDING" if i.get("status") == "pending" else "answered"
+        mark = {"pending": "PENDING", "working": "WORKING", "answered": "ANSWERED"}.get(
+            str(i.get("status")), str(i.get("status")).upper())
         print(f"  [{mark:8}] {i['id']} {i.get('created')} · {i.get('summary')}")
         if i.get("note"):
             print(f"             ↳ {i['note'][:160]}")
