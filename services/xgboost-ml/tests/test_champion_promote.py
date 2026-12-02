@@ -12,6 +12,7 @@ import os
 import pytest
 
 from app.training.champion_promote import promote
+from app.training import champion_promote as cp
 
 
 def _write_candidate(
@@ -53,6 +54,15 @@ def _write_champion(d: str, auc: float) -> str:
     with open(os.path.join(d, "auc.txt"), "w") as f:
         f.write(f"{auc:.6f}\n")
     return d
+
+
+def _write_live_gate(tmp_path, candidate="cand", status="passed", detail="ok"):
+    """승격 라이브 스코어 게이트 토큰(champion_promote 가 읽는 형식)."""
+    from datetime import datetime
+    p = tmp_path / "promote_live_score_gate.json"
+    p.write_text(json.dumps({"candidate": candidate, "status": status,
+                             "detail": detail, "ts": datetime.now().isoformat()}))
+    return p
 
 
 def test_promotes_better_candidate(tmp_path):
@@ -125,9 +135,10 @@ def test_auc_file_mismatch_is_rejected(tmp_path):
     assert res["status"] == "invalid_candidate"
 
 
-def test_dry_run_leaves_champion_untouched(tmp_path):
+def test_dry_run_leaves_champion_untouched(tmp_path, monkeypatch):
     cand = _write_candidate(str(tmp_path / "cand"), auc=0.70)
     champ = _write_champion(str(tmp_path / "champion"), auc=0.50)
+    monkeypatch.setattr(cp, "LIVE_SCORE_GATE_PATH", str(_write_live_gate(tmp_path)))
 
     res = promote(cand, champ, min_auc=0.55, dry_run=True)
 
@@ -135,3 +146,39 @@ def test_dry_run_leaves_champion_untouched(tmp_path):
     assert res["status"] == "would_promote"
     with open(os.path.join(champ, "auc.txt")) as f:
         assert abs(float(f.read().strip()) - 0.50) < 1e-6
+
+
+def test_dry_run_reports_would_block_live_score(tmp_path, monkeypatch):
+    """dry-run 이 라이브 스코어 게이트를 건너뛰고 would_promote 를 내면 운영자가 오독한다.
+
+    실측(2026-12-02): 후보 champion_cand 는 ensemble_auc 0.5787(기준선 0.5548)·순기대 +0.2043 으로
+    would_promote 였지만, 같은 후보의 라이브 토큰은 status=blocked(문턱 0.55 초과 0건, 최대 0.4776)
+    이라 실제 실행은 blocked_live_score 로 거부된다. 상태를 분리해 오독을 없앤다.
+    """
+    cand = _write_candidate(str(tmp_path / "cand"), auc=0.70)
+    champ = _write_champion(str(tmp_path / "champion"), auc=0.50)
+    gate = _write_live_gate(tmp_path, candidate="cand", status="blocked",
+                            detail="후보 신호 0건(문턱 0.55 초과)")
+    monkeypatch.setattr(cp, "LIVE_SCORE_GATE_PATH", str(gate))
+    monkeypatch.setenv("PROMOTE_LIVE_SCORE_ENFORCE", "1")
+
+    res = cp.promote(cand, champ, min_auc=0.55, dry_run=True)
+
+    assert res["promoted"] is False
+    assert res["status"] == "would_block_live_score"
+    assert "라이브 스코어 게이트" in res["reason"]
+    assert res["live_score_gate"]["ok"] is False
+    with open(os.path.join(champ, "auc.txt")) as f:
+        assert abs(float(f.read().strip()) - 0.50) < 1e-6
+
+
+def test_dry_run_missing_live_gate_is_not_a_pass(tmp_path, monkeypatch):
+    """게이트 파일이 없으면 실제 실행은 막힌다(코드: ok=False) — dry-run 도 같은 답을 내야 한다."""
+    cand = _write_candidate(str(tmp_path / "cand"), auc=0.70)
+    champ = _write_champion(str(tmp_path / "champion"), auc=0.50)
+    monkeypatch.setattr(cp, "LIVE_SCORE_GATE_PATH", str(tmp_path / "nope.json"))
+    monkeypatch.setenv("PROMOTE_LIVE_SCORE_ENFORCE", "1")
+
+    res = cp.promote(cand, champ, min_auc=0.55, dry_run=True)
+
+    assert res["status"] == "would_block_live_score"

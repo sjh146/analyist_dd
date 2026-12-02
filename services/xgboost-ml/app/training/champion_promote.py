@@ -480,6 +480,12 @@ def promote(
         return result
 
     if dry_run:
+        if not live_gate["ok"]:
+            result["status"] = "would_block_live_score"
+            result["reason"] = ("dry-run: 수치 게이트는 통과하나 라이브 스코어 게이트가 실제 승격을 "
+                                "막는다 — " + live_gate["why"])
+            logger.warning("dry-run: would be blocked by live score gate: %s", live_gate["why"])
+            return result
         result["status"] = "would_promote"
         result["reason"] = "dry-run: incumbent left untouched"
         logger.info("dry-run: would promote %.4f over baseline %.4f (%s)",

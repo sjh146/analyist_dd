@@ -2763,6 +2763,7 @@ def judge_promote_dryrun(item, parsed) -> tuple:
 
 
     verdict = {"would_promote": "게이트 통과(승격후보 생성)",
+               "would_block_live_score": "수치 게이트 통과·라이브 스코어 차단(미승격)",
                "kept_incumbent": "후보 생성·게이트 거부",
                "promoted": "승격됨(비-dry-run)",
                "blocked_live_score": "게이트 통과·라이브 스코어 차단(미승격)",
