@@ -1,0 +1,114 @@
+{
+  "finished_at": "2026-12-02T15:22:11+00:00",
+  "config": {
+    "days": 25,
+    "end_date": "2026-12-02",
+    "limit": 200,
+    "universe": "prod",
+    "universe_seed": 0,
+    "universe_report": false,
+    "panel": "/app/app/models/wf/panel_prod200_d25_1202.npz",
+    "folds": 2,
+    "seeds": 1,
+    "smoke": false,
+    "summary_out": "/app/reports/overnight/cg643_wf_summary.json"
+  },
+  "best": {
+    "exp": "WF4",
+    "desc": "h6 + top40 (분할 편차 최소)",
+    "ts": "2026-12-02T15:22:10+00:00",
+    "status": "ok",
+    "folds": {
+      "fold2": {
+        "train_rows": 232,
+        "test_rows": 456,
+        "test_from": "2026-11-19",
+        "test_to": "2026-11-24",
+        "mean": 0.42842028316405045,
+        "std": NaN,
+        "ens_pred_auc": 0.42842028316405045,
+        "n_features": 40,
+        "up_rate": 0.5
+      }
+    },
+    "fold_mean": 0.42842028316405045,
+    "fold_std": NaN,
+    "fold_min": 0.42842028316405045,
+    "fold_max": 0.42842028316405045,
+    "ens_mean": 0.42842028316405045,
+    "n_folds_run": 1
+  },
+  "results": [
+    {
+      "exp": "WF1",
+      "desc": "승자: h8 + 분위0.3 + top30",
+      "ts": "2026-12-02T15:22:09+00:00",
+      "status": "failed",
+      "folds": {}
+    },
+    {
+      "exp": "WF2",
+      "desc": "h8 + 분위0.3 + top40",
+      "ts": "2026-12-02T15:22:09+00:00",
+      "status": "failed",
+      "folds": {}
+    },
+    {
+      "exp": "WF3",
+      "desc": "h5 + 분위0.3 + top30",
+      "ts": "2026-12-02T15:22:09+00:00",
+      "status": "ok",
+      "folds": {
+        "fold2": {
+          "train_rows": 348,
+          "test_rows": 458,
+          "test_from": "2026-11-19",
+          "test_to": "2026-11-24",
+          "mean": 0.36608760321122785,
+          "std": NaN,
+          "ens_pred_auc": 0.36608760321122785,
+          "n_features": 30,
+          "up_rate": 0.5
+        }
+      },
+      "fold_mean": 0.36608760321122785,
+      "fold_std": NaN,
+      "fold_min": 0.36608760321122785,
+      "fold_max": 0.36608760321122785,
+      "ens_mean": 0.36608760321122785,
+      "n_folds_run": 1
+    },
+    {
+      "exp": "WF4",
+      "desc": "h6 + top40 (분할 편차 최소)",
+      "ts": "2026-12-02T15:22:10+00:00",
+      "status": "ok",
+      "folds": {
+        "fold2": {
+          "train_rows": 232,
+          "test_rows": 456,
+          "test_from": "2026-11-19",
+          "test_to": "2026-11-24",
+          "mean": 0.42842028316405045,
+          "std": NaN,
+          "ens_pred_auc": 0.42842028316405045,
+          "n_features": 40,
+          "up_rate": 0.5
+        }
+      },
+      "fold_mean": 0.42842028316405045,
+      "fold_std": NaN,
+      "fold_min": 0.42842028316405045,
+      "fold_max": 0.42842028316405045,
+      "ens_mean": 0.42842028316405045,
+      "n_folds_run": 1
+    },
+    {
+      "exp": "WF5",
+      "desc": "h8 + lr0.02 d3 est2000",
+      "ts": "2026-12-02T15:22:11+00:00",
+      "status": "failed",
+      "folds": {}
+    }
+  ]
+}

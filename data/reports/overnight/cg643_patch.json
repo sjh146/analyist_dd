@@ -1,0 +1,152 @@
+{
+  "src": "/app/app/models/wf/panel_prod200_d25_1202.npz",
+  "dst": "/app/app/models/wf/panel_prod200_d25_1202_idc.npz",
+  "table": "minute_close_bars",
+  "feature_family": "close_only(idc_ · 종가+누적거래량)",
+  "rows": 3452,
+  "rows_scanned": 3452,
+  "rows_with_bars": 1210,
+  "with_bars_ratio": 0.350521,
+  "date_range": [
+    "2026-11-09",
+    "2026-12-02"
+  ],
+  "n_codes": 192,
+  "n_features_before": 224,
+  "n_features_after": 238,
+  "minute_bars_rows_loaded": 263510,
+  "columns": {
+    "idc_open30_ret": {
+      "nonzero": 1033,
+      "nonzero_ratio": 0.299247,
+      "min": -0.14304932951927185,
+      "max": 0.21870286762714386
+    },
+    "idc_open30_range": {
+      "nonzero": 1080,
+      "nonzero_ratio": 0.312862,
+      "min": 0.0,
+      "max": 0.21021020412445068
+    },
+    "idc_open30_slope": {
+      "nonzero": 1057,
+      "nonzero_ratio": 0.306199,
+      "min": -0.019999999552965164,
+      "max": 0.01321974117308855
+    },
+    "idc_open30_up_ratio": {
+      "nonzero": 1047,
+      "nonzero_ratio": 0.303302,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "idc_open30_realvol": {
+      "nonzero": 1063,
+      "nonzero_ratio": 0.307937,
+      "min": 0.0,
+      "max": 0.07258156687021255
+    },
+    "idc_open30_vol_share": {
+      "nonzero": 1093,
+      "nonzero_ratio": 0.316628,
+      "min": 0.0,
+      "max": 0.9637462496757507
+    },
+    "idc_close30_ret": {
+      "nonzero": 1010,
+      "nonzero_ratio": 0.292584,
+      "min": -0.10000000149011612,
+      "max": 0.09878542274236679
+    },
+    "idc_close30_range": {
+      "nonzero": 1122,
+      "nonzero_ratio": 0.325029,
+      "min": 0.0,
+      "max": 0.1305263191461563
+    },
+    "idc_close30_slope": {
+      "nonzero": 1094,
+      "nonzero_ratio": 0.316918,
+      "min": -0.014839241281151772,
+      "max": 0.023333333432674408
+    },
+    "idc_close30_up_ratio": {
+      "nonzero": 1076,
+      "nonzero_ratio": 0.311703,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "idc_close30_realvol": {
+      "nonzero": 1099,
+      "nonzero_ratio": 0.318366,
+      "min": 0.0,
+      "max": 0.03610101714730263
+    },
+    "idc_close30_vol_share": {
+      "nonzero": 1148,
+      "nonzero_ratio": 0.332561,
+      "min": 0.0,
+      "max": 0.875
+    },
+    "idc_am_pm_ret_diff": {
+      "nonzero": 1195,
+      "nonzero_ratio": 0.346176,
+      "min": -0.2825121581554413,
+      "max": 0.2711791396141052
+    },
+    "idc_n_bars": {
+      "nonzero": 1210,
+      "nonzero_ratio": 0.350521,
+      "min": 0.0,
+      "max": 381.0
+    }
+  },
+  "date_coverage": {
+    "n_panel_dates": 18,
+    "dates_zero_bars": [
+      "2026-11-09",
+      "2026-12-02"
+    ],
+    "dates_cov_lt50": [
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02"
+    ],
+    "min_coverage": 0.0,
+    "per_date": {
+      "2026-11-09": 0.0,
+      "2026-11-10": 0.125,
+      "2026-11-11": 0.125,
+      "2026-11-12": 0.1562,
+      "2026-11-13": 0.4844,
+      "2026-11-16": 0.4896,
+      "2026-11-17": 0.5,
+      "2026-11-18": 0.4375,
+      "2026-11-19": 0.4271,
+      "2026-11-20": 0.4479,
+      "2026-11-23": 0.5,
+      "2026-11-24": 0.4531,
+      "2026-11-25": 0.4583,
+      "2026-11-26": 0.4479,
+      "2026-11-27": 0.4503,
+      "2026-11-30": 0.4084,
+      "2026-12-01": 0.3979,
+      "2026-12-02": 0.0
+    }
+  },
+  "elapsed_sec": 3.4,
+  "note": "0.0 = 결측(봉 없음). 커버리지가 낮으면 열을 붙여도 top30 선별에 진입하지 않는다(희석계수=비영²·CG67/CG76 실측)."
+}

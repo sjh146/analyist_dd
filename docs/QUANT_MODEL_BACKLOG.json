@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-02T23:14:37+09:00",
+ "updated_at": "2026-12-03T00:33:12+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -25801,7 +25801,7 @@
    "setup_needed": "선행 2건: ① CG617(단기 패널 idwin, 45일 창) rc=0 — 현행 v6o/v7(420일) 패널은 분봉 커버리지가 1.08%/~6% 라 사전문턱 ①(≥0.5)이 도달 불가 ② minute_close_bars 완전일 ≥20(CG466, 추정 12-09 19:30 적재로 충족). 둘 다 차면 pending 승격 — command 는 이미 idwin 패널 기준으로 갱신됨.",
    "created_at": "2026-11-23T19:45:00+09:00",
    "updated_at": "2026-12-01T07:11:56+09:00",
-   "note": "2026-11-23 19:4x 엔지니어 자율(장외 틱·pending 0건·규칙 4). 근거 실측: minute_close_bars 774,428행 · 452종목 · 9일(2026-11-10~11-20) · 중앙 353봉/종목·일(전 구간 381분의 93%). ⚠ 이 항목은 CG388/KIS 경로와 **별개 판정**이다(CG388 은 봉 30 테이블). ⚠ 승격은 이 루프에서 하지 않는다. | 2026-11-24 07:5x 엔지니어 구현 완료(커밋 1ca8294): ① intraday_features 에 close_only_feature_names/compute_close_only_features/normalize_bar_time/diff_cum_volume 추가(idc_ 14피처 · range=종가 기준 · vwap_dev/tv_share 는 원천에 거래대금이 없어 아예 만들지 않음) ② patch_panel_intraday --table minute_bars|minute_close_bars(기본 minute_bars=현행) ③ wf_label_sweep CG450_ctl_h5(exclude idc_*)/CG450_intraday_h5 등록 ④ minute_ | 2026-11-25 실측(엔지니어): 원천 커버리지가 선행 조건의 실체다 — panel_prod200 구간(2025-08-04~2026-11-17)에 분봉이 있는 행은 1.08%(666/61,640, Naver minute_close_bars) · KIS minute_bars 0.61%(id_* 전컬럼 0). CG197 을 이 항목으로 대체했다. 완전일 11/20(2026-11-25 적재, 추정 12-10 도달). || 2026-11-30 20:5x 엔지니어 확인: 선행 ②(패널 커버리지)는 **CG466 의 매일 19:30 Naver 백필로 이미 충족**이다 — 실측(2026-11-30 19:35 CG466) minute_close_bars 완전일 14/20 · 커버 0.99(문턱 0.75) · 봉/일 331 · 종목 883. 따라서 남은 차단요인은 ① 이력 ≥20일 하나뿐(20일 도달 추정 2026-12-08). CG451(수집 크론 유니버스 확대) 승인은 이 항목의 선행이 아니다(KIS 경로/CG197 쪽). | 2026-12-01 07:1x 엔지니어 자율(재등록): **command 의 전제가 틀렸다** — v6o 패널은 분봉 구간을 1.08%(666/61,640행, 314거래일 중 6일)만 덮어 사전문턱 ①(비영 ≥0.5)이 구조적으로 불가다. 그대로 돌리면 ② 미달 → '데이터 축 닫기'라는 **아티팩트 판정**이 난다(다음 패널 v7 420일도 ~6%). → 선행을 CG617(단기 패널 idwin, 45일 창)로 바꾸고 command 를 그 패널 패치로 갱신했다. CG617 rc=0 + 완전일 ≥20 확인 뒤 pending 승격. 문턱 ①②③④ 는 변경 없음(사전등록 유지)."
+   "note": "2026-11-23 19:4x 엔지니어 자율(장외 틱·pending 0건·규칙 4). 근거 실측: minute_close_bars 774,428행 · 452종목 · 9일(2026-11-10~11-20) · 중앙 353봉/종목·일(전 구간 381분의 93%). ⚠ 이 항목은 CG388/KIS 경로와 **별개 판정**이다(CG388 은 봉 30 테이블). ⚠ 승격은 이 루프에서 하지 않는다. | 2026-11-24 07:5x 엔지니어 구현 완료(커밋 1ca8294): ① intraday_features 에 close_only_feature_names/compute_close_only_features/normalize_bar_time/diff_cum_volume 추가(idc_ 14피처 · range=종가 기준 · vwap_dev/tv_share 는 원천에 거래대금이 없어 아예 만들지 않음) ② patch_panel_intraday --table minute_bars|minute_close_bars(기본 minute_bars=현행) ③ wf_label_sweep CG450_ctl_h5(exclude idc_*)/CG450_intraday_h5 등록 ④ minute_ | 2026-11-25 실측(엔지니어): 원천 커버리지가 선행 조건의 실체다 — panel_prod200 구간(2025-08-04~2026-11-17)에 분봉이 있는 행은 1.08%(666/61,640, Naver minute_close_bars) · KIS minute_bars 0.61%(id_* 전컬럼 0). CG197 을 이 항목으로 대체했다. 완전일 11/20(2026-11-25 적재, 추정 12-10 도달). || 2026-11-30 20:5x 엔지니어 확인: 선행 ②(패널 커버리지)는 **CG466 의 매일 19:30 Naver 백필로 이미 충족**이다 — 실측(2026-11-30 19:35 CG466) minute_close_bars 완전일 14/20 · 커버 0.99(문턱 0.75) · 봉/일 331 · 종목 883. 따라서 남은 차단요인은 ① 이력 ≥20일 하나뿐(20일 도달 추정 2026-12-08). CG451(수집 크론 유니버스 확대) 승인은 이 항목의 선행이 아니다(KIS 경로/CG197 쪽). | 2026-12-01 07:1x 엔지니어 자율(재등록): **command 의 전제가 틀렸다** — v6o 패널은 분봉 구간을 1.08%(666/61,640행, 314거래일 중 6일)만 덮어 사전문턱 ①(비영 ≥0.5)이 구조적으로 불가다. 그대로 돌리면 ② 미달 → '데이터 축 닫기'라는 **아티팩트 판정**이 난다(다음 패널 v7 420일도 ~6%). → 선행을 CG617(단기 패널 idwin, 45일 창)로 바꾸고 command 를 그 패널 패치로 갱신했다. CG617 rc=0 + 완전일 ≥20 확인 뒤 pending 승격. 문턱 ①②③④ 는 변경 없음(사전등록 유지). | [2026-12-03 경고·CG643/CG644] 사전문턱 ①(커버리지 ≥0.5)이 A/B 패널을 새로 뽑는 한 도달 불가로 실측됨: 수집 코드집합(panel_prod200_v6o)과 새 prod 패널의 겹침 73/192=38%, 25일 패널 실측 with_bars_ratio 0.3505. CG644(코드집합 고정 승인) 해결 전에는 이 항목을 시작하지 말라 — 시작하면 측정무효로 닫힌다."
   },
   {
    "id": "CG451",
@@ -32996,7 +32996,51 @@
    "created_at": "2026-12-02T23:14:37+09:00",
    "finished_at": "2026-12-02T23:14:37+09:00",
    "est_minutes": 20
+  },
+  {
+   "id": "CG643",
+   "title": "[데이터 축·조기 스크린] 인트라데이(분봉) 단일피처 스크린 — 정식 A/B(12-09) 전에 18일 창에서 신호 유무와 커버리지를 먼저 잰다",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement",
+   "affects_model": false,
+   "arm": null,
+   "metric": "intraday_screen",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 3600 python -u scripts/_cg643_intraday_early_probe.py'",
+   "counterfactual": "라벨 없음(스크린) — 같은 18일 창에서 CG450 사전문턱 ③(단일피처 |AUC−0.5| ≥ 0.044)과 커버리지 ①(≥0.5)을 그대로 적용",
+   "baseline": null,
+   "success": "① 인트라데이 열 커버리지(행 비율) ≥0.5 ② |AUC−0.5| ≥0.044 인 인트라데이 피처 ≥1 ③ 누수(|AUC−0.5|>0.25) 0개. ① 미달이면 스크린 자체가 측정무효 — 판정하지 말고 커버리지 수리를 선행으로 올린다.",
+   "hypothesis": "분봉(종가·누적거래량) 인트라데이 피처 14종에 횡단면 신호가 있으면 12-09 정식 A/B를 기다릴 가치가 있고, 전부 무정보면 그 전에 축을 접거나 데이터 정의를 바꿔야 한다.",
+   "result": "판정: 측정무효(커버리지 ① 미달) + 신호 미달(②). 25거래일 신선 패널(3,452행·192종목·18일 2026-11-09~12-02, h5 라벨 유효 1,498행)에 minute_close_bars 를 붙인 결과 with_bars_ratio 0.3505(1,210/3,452) — 일별 커버도 11-13~12-01 내내 0.40~0.50, 11-09~11-12 는 0~0.16. 14개 인트라데이 열 중 최고는 idc_n_bars AUC 0.5372(edge 0.0372, IC +0.1449 t 3.13)로 사전문턱 0.044 미달. 그 다음 idc_close30_ret 0.4784(IC −0.0956 t −2.03)·idc_close30_slope 0.4857(IC −0.0863 t −2.75)·idc_open30_up_ratio 0.5242(IC +0.0731 t 2.28) — 라벨 12일 표본이라 신호로 쓰지 않는다. 누수 0개.",
+   "evidence": "services/xgboost-ml/reports/overnight/cg643_early_intraday.json · cg643_patch.json · cg643_screen.json · data/reports/overnight/cg643_probe.log",
+   "note": "2026-12-03 00:1x 엔지니어 자율(장외 틱 — 실행 가능 pending 0건: CG464/466/617/621/FAC-03 전건 not_before). 계기: 인트라데이는 조정·기존 데이터 축이 전부 닫힌 뒤 남은 유일한 레버인데 정식 A/B 게이트가 12-09~12-23 이라, 그 전에 신호 유무를 싸게 보려고 최근 25거래일 패널을 고정 구간으로 새로 빌드했다(end_date 2026-12-02). 빌드 8.9분 · 패치/스크린 0.2분. 부수 발견이 본론이 됐다: 수집 코드집합과 패널 코드집합이 38%만 겹쳐 커버리지 게이트가 구조적으로 미달 → CG644 등록.",
+   "created_at": "2026-12-03T00:33:12+09:00",
+   "finished_at": "2026-12-03T00:33:12+09:00",
+   "est_minutes": 25
+  },
+  {
+   "id": "CG644",
+   "title": "[데이터 축·선행/승인] 인트라데이 A/B 커버리지 게이트(≥0.5)가 구조적으로 도달 불가 — 수집 코드집합(패널 v6o)과 A/B 패널(prod 무작위 추출)이 38%만 겹친다",
+   "status": "needs_setup",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement",
+   "affects_model": false,
+   "arm": null,
+   "metric": null,
+   "command": null,
+   "counterfactual": "현행: 분봉 수집 대상 = 피드/저널 ∪ panel_prod200_v6o(11-30 빌드) vs A/B 패널 = panel_prod200_idwin(12-09, --universe prod --limit 200 새 추출)",
+   "baseline": null,
+   "success": "교집합(수집 대상 ∩ A/B 패널) / A/B 패널 코드수 ≥ 0.5 를 실측으로 확인한 뒤에만 CG450·CG621 을 시작한다. 미달이면 실험은 시작 즉시 '측정무효'로 닫힌다.",
+   "hypothesis": "12-09 CG450 은 커버리지 사전문턱 ①(≥0.5)을 만족하지 못해 시작 즉시 무효가 된다 — 원인은 수집기가 아니라 코드집합 불일치다.",
+   "result": "대기(승인 필요) — 실측 근거는 아래 evidence.",
+   "evidence": "실측(2026-12-03): ① panel_prod200_v6o(수집기 --panel 기본값)와 새로 빌드한 panel_prod200_d25_1202(--universe prod --universe-seed 0 --limit 200)의 코드 겹침 73/192 = 38%(jaccard 0.229) ② 그래서 25일 패널에 분봉을 붙이면 with_bars_ratio 0.3505 ③ 원천은 정상: 12-01 기준 미수집 패널코드 000270/003800/005830 에 Naver 가 32,656/4,933/25,787바이트를 반환하는데 DB 행은 0 ④ 16:10 크론은 --include-panel 없이 돌아 피드+저널(~50종목)만 수집(CG451 이 승인 대기).",
+   "note": "2026-12-03 00:2x 엔지니어 자율 등록(CG643 부수 실측). 왜 승인인가: 해결안이 전부 유니버스 규칙에 닿는다 — (a) 분봉 수집 코드집합을 고정 유니버스 파일로 핀(패널 빌드와 무관하게 매일 같은 200종목) 또는 (b) 분봉 수집의 --panel 을 A/B 패널 경로로 지정하고 '패널 빌드→수집' 순서를 뒤집는다. 어느 쪽이든 '유니버스 규칙 변경'이라 헌장 §3-B 리뷰보드 안건이다. 이 항목을 고치지 않으면 12-09·12-23 두 A/B 슬롯이 각각 4시간을 쓰고 '커버리지 미달'로 닫힌다(모델 축 실험은 이미 소진).",
+   "created_at": "2026-12-03T00:33:12+09:00",
+   "finished_at": null,
+   "est_minutes": null
   }
  ],
- "updated": "2026-12-02T07:17:44+09:00"
+ "updated": "2026-12-03T00:33:12+09:00"
 }
