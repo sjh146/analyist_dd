@@ -1,0 +1,32 @@
+{
+ "n_experiment_records": 987,
+ "ens_pooled_minus_mean": {
+  "n": 901,
+  "mean": 0.0008,
+  "median": 0.00067,
+  "min": -0.00692,
+  "max": 0.02319,
+  "pos": 678
+ },
+ "daily_minus_pooled": {
+  "n": 901,
+  "mean": 0.00065,
+  "median": 0.00061,
+  "min": -0.0561,
+  "max": 0.04192,
+  "pos": 558
+ },
+ "fold_trend_last_minus_first": {
+  "n": 915,
+  "mean": 0.01234,
+  "median": 0.01229,
+  "min": -0.25038,
+  "max": 0.27615,
+  "pos": 612
+ },
+ "reading": {
+  "ens_pooled_minus_mean": "+0.01 이상이면 시드앙상블 서빙이 배포 레버",
+  "daily_minus_pooled": "−0.02 이하면 기록 AUC 가 날짜혼합 인공물",
+  "fold_trend_last_minus_first": "체계적 음이면 엣지 감쇠"
+ }
+}
