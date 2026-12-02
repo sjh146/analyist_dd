@@ -1,0 +1,202 @@
+{
+ "metric": "short_coverage_ab",
+ "date": "2026-11-17",
+ "compare_date": "2026-11-26",
+ "n_stocks_requested": 40,
+ "n_features": 199,
+ "short_features": [
+  "short_interest_ratio",
+  "short_medium_term_momentum",
+  "short_selling_ratio"
+ ],
+ "model_gain_top10": [
+  [
+   "fx_usd_krw",
+   0.0483
+  ],
+  [
+   "basis_change_5d",
+   0.0437
+  ],
+  [
+   "futures_premium",
+   0.039
+  ],
+  [
+   "ppi_yoy",
+   0.038
+  ],
+  [
+   "fx_change_1m",
+   0.0356
+  ],
+  [
+   "economic_event_impact",
+   0.0285
+  ],
+  [
+   "economic_event_count_7d",
+   0.0283
+  ],
+  [
+   "basis",
+   0.0235
+  ],
+  [
+   "yield_spread",
+   0.0234
+  ],
+  [
+   "program_trading_ratio",
+   0.0203
+  ]
+ ],
+ "dates": {
+  "2026-11-17": {
+   "n": 40,
+   "short_zero_frac": 0.2333,
+   "base": {
+    "p50": 0.151,
+    "p90": 0.2489,
+    "max": 0.2753,
+    "mean": 0.152,
+    "n_ge_055": 0,
+    "n_ge_060": 0
+   },
+   "short_zeroed": {
+    "p50": 0.1566,
+    "p90": 0.2489,
+    "max": 0.2753,
+    "mean": 0.1533,
+    "n_ge_055": 0,
+    "n_ge_060": 0
+   },
+   "rank_corr_base_vs_zeroed": 0.9969,
+   "delta": {
+    "mean": 0.0013,
+    "n_ge_060": 0,
+    "max": 0.0
+   },
+   "within_date_constant": {
+    "n_features": 62,
+    "n_used_by_model": 31,
+    "gain_share": 0.5099,
+    "top_by_gain": [
+     [
+      "fx_usd_krw",
+      0.0483
+     ],
+     [
+      "basis_change_5d",
+      0.0437
+     ],
+     [
+      "futures_premium",
+      0.039
+     ],
+     [
+      "ppi_yoy",
+      0.038
+     ],
+     [
+      "fx_change_1m",
+      0.0356
+     ],
+     [
+      "economic_event_impact",
+      0.0285
+     ],
+     [
+      "economic_event_count_7d",
+      0.0283
+     ],
+     [
+      "basis",
+      0.0235
+     ],
+     [
+      "yield_spread",
+      0.0234
+     ],
+     [
+      "program_trading_ratio",
+      0.0203
+     ]
+    ]
+   }
+  },
+  "2026-11-26": {
+   "n": 40,
+   "short_zero_frac": 0.425,
+   "base": {
+    "p50": 0.0598,
+    "p90": 0.2131,
+    "max": 0.2964,
+    "mean": 0.093,
+    "n_ge_055": 0,
+    "n_ge_060": 0
+   },
+   "short_zeroed": {
+    "p50": 0.0596,
+    "p90": 0.2131,
+    "max": 0.2964,
+    "mean": 0.0927,
+    "n_ge_055": 0,
+    "n_ge_060": 0
+   },
+   "rank_corr_base_vs_zeroed": 0.9997,
+   "delta": {
+    "mean": -0.0003,
+    "n_ge_060": 0,
+    "max": 0.0
+   },
+   "within_date_constant": {
+    "n_features": 56,
+    "n_used_by_model": 31,
+    "gain_share": 0.5099,
+    "top_by_gain": [
+     [
+      "fx_usd_krw",
+      0.0483
+     ],
+     [
+      "basis_change_5d",
+      0.0437
+     ],
+     [
+      "futures_premium",
+      0.039
+     ],
+     [
+      "ppi_yoy",
+      0.038
+     ],
+     [
+      "fx_change_1m",
+      0.0356
+     ],
+     [
+      "economic_event_impact",
+      0.0285
+     ],
+     [
+      "economic_event_count_7d",
+      0.0283
+     ],
+     [
+      "basis",
+      0.0235
+     ],
+     [
+      "yield_spread",
+      0.0234
+     ],
+     [
+      "program_trading_ratio",
+      0.0203
+     ]
+    ]
+   }
+  }
+ }
+}
