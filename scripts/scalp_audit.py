@@ -134,13 +134,11 @@ def classify_close_gap(row: dict, avg_sell: float, now: datetime) -> dict | None
         return None
     detail = "{0} 저널청산 {1:,.0f} vs 브로커평균매도 {2:,.0f} ({3:+.2f}%)".format(
         row["code"], jp, avg_sell, gap)
-    if not price_is_a_quote(row):
-        return {"kind": "journal_fill_mismatch", "severity": "high",
-                "detail": detail + " — 지정가 청산가와 체결가 불일치"}
     local = now.replace(tzinfo=KST) if now.tzinfo is None else now.astimezone(KST)
     if local.hour * 60 + local.minute < SYNC_DEADLINE_MINUTE:
+        source = "시장가 호가" if price_is_a_quote(row) else "지정가 주문가"
         return {"kind": "exit_slippage_pre_sync", "severity": "info",
-                "detail": detail + " — 시장가 호가 vs 체결가(정정 배치 15:45 이전)"}
+                "detail": detail + " — {0} vs 체결가(정정 배치 15:45 이전)".format(source)}
     return {"kind": "journal_fill_mismatch", "severity": "high",
             "detail": detail + " — 15:45 정정 후 잔존(정정 배치 실패 의심)"}
 

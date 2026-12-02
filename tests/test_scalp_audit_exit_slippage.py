@@ -53,11 +53,20 @@ def test_market_fallback_after_a_limit_miss_is_still_a_quote() -> None:
     assert late["kind"] == "journal_fill_mismatch"
 
 
-def test_limit_exit_gap_is_a_defect_even_before_the_batch() -> None:
-    verdict = scalp_audit.classify_close_gap(
-        _row(exit_order="limit"), 2869.0, datetime(2026, 12, 2, 12, 5, tzinfo=KST))
-    assert verdict["kind"] == "journal_fill_mismatch"
-    assert verdict["severity"] == "high"
+def test_limit_exit_is_also_measured_before_the_batch() -> None:
+    """지정가 청산도 저널에는 주문가가 적힌다 — 2026-12-02 실측 082270.
+
+    지정가 매도 14,200 으로 4주를 청산했는데 브로커 평균매도는 14,169(-0.22%)였다.
+    주문가가 곧 체결가라는 가정이 성립하지 않으므로 정정 전에는 두 유형 모두 측정값이다.
+    """
+    early = scalp_audit.classify_close_gap(
+        _row(exit_order="limit"), 14169.0, datetime(2026, 12, 2, 12, 18, tzinfo=KST))
+    assert early["kind"] == "exit_slippage_pre_sync"
+    assert early["severity"] == "info"
+    late = scalp_audit.classify_close_gap(
+        _row(exit_order="limit"), 14169.0, datetime(2026, 12, 2, 16, 5, tzinfo=KST))
+    assert late["kind"] == "journal_fill_mismatch"
+    assert late["severity"] == "high"
 
 
 def test_gap_inside_the_tolerance_is_silent() -> None:
