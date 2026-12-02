@@ -83,6 +83,27 @@
         "ci95_high": 0.14,
         "sample_since": "overnight 910d Q5 momentum (2023-01~2026-09), 3/4 years positive"
       }
+    },
+    {
+      "id": "R005",
+      "hypothesis": "R004 실행형: D등락률 +3.45~8% · 100~300억 · 등락률 작은 순 K=3 동일가중 → 익일 시가 매도",
+      "metric": "net_per_trade",
+      "target": 0.05,
+      "min_n": 1000,
+      "registered_at": "2026-12-02T19:50:10",
+      "status": "accept",
+      "decided_at": "2026-12-02T19:50:10",
+      "evidence": {
+        "n": 97706,
+        "net_per_trade": 0.00113,
+        "mean_notional": 1.0,
+        "ret_pct": 0.11299999999999999,
+        "sd": 3.7,
+        "t": 8.67,
+        "ci95_low": 0.09,
+        "ci95_high": 0.14,
+        "sample_since": "R004 refine 909일: 등락률3.45~8% 우위(t=9.2) · 100~300억 우위 · breadth T3(+0.20%,t=11.9)"
+      }
     }
   ]
 }
