@@ -124,6 +124,8 @@ def build_json_payload(rows, generated_at=None):
     - model_prob 는 복합점수의 구성요소인 모델 확률을 분리 보존한 값(모델 미가용이면 null).
     - slope_permille 는 kalman_slope 의 ‰ 표기(build_output_rows 가 ×1000 라운딩한 값),
       volume_ratio 는 volume_surge(평균 대비 배수)다.
+    - reason 은 스크리너가 만든 선별 사유 1줄을 **발행 시점 값 그대로** 보존한다
+      (거래량 배수 등은 장중 누적이라 사후 재현값과 다르므로 재현으로 복원할 수 없다).
     """
     items = []
     for r in rows:
@@ -147,6 +149,7 @@ def build_json_payload(rows, generated_at=None):
             "slope_permille": round(float(r["kalman_slope"]), 3),
             "volume_ratio": round(float(r["volume_surge"]), 2),
             "trading_value": (None if r.get("trading_value") is None else float(r["trading_value"])),
+            "reason": str(r.get("reason") or "").strip(),
         })
     return {
         "generated_at": (generated_at or datetime.now(KST)).isoformat(timespec="seconds"),

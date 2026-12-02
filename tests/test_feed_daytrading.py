@@ -49,7 +49,8 @@ def _daytrading_payload():
         "items": [
             {"stock_code": "104200", "stock_name": "NHN벅스", "close_price": 2705.0,
              "score": 64.7, "score_kind": "composite", "signal_date": "2026-10-06",
-             "model_prob": "", "slope_permille": 3.835, "volume_ratio": 4.6},
+             "model_prob": "", "slope_permille": 3.835, "volume_ratio": 4.6,
+             "reason": "모델미가용, 칼만추세 27.5‰, 거래량 4.6배"},
             {"stock_code": "053800", "stock_name": "안랩", "close_price": 90200.0,
              "score": 64.7, "score_kind": "composite", "signal_date": "2026-10-06",
              "model_prob": "", "slope_permille": 2.719, "volume_ratio": 9.55},
@@ -138,6 +139,7 @@ def test_feed_publish_includes_daytrading_key(tmp_path, monkeypatch):
             assert field in item
         assert "ml_prob" not in item  # calibrated_prob 변환 필드가 섞이지 않는다
     top = items[0]
+    assert top["reason"] == "모델미가용, 칼만추세 27.5‰, 거래량 4.6배"
     # 점수 스케일 변환 금지: 64.7(복합점수)은 64.7 그대로 나가야 한다(×100 등 없음).
     assert top["score"] == pytest.approx(64.7)
     assert top["close_price"] == "2705"   # 계약 관례: 주문 지정가로 쓰이는 int 문자열
@@ -216,6 +218,7 @@ def test_screener_json_payload_schema():
     assert top["model_prob"] == pytest.approx(0.583)
     assert top["slope_permille"] == 3.835     # kalman_slope(‰) 그대로
     assert top["volume_ratio"] == 4.6         # volume_surge(배수) 그대로
+    assert top["reason"] == "모델미가용, 칼만추세 27.5‰"
     assert payload["items"][1]["model_prob"] is None
 
 
