@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-02",
+  "n": 60,
+  "replay": {
+    "mean": 0.0893,
+    "max": 0.2568
+  },
+  "live": {
+    "mean": 0.0926,
+    "max": 0.2972
+  },
+  "mean_ratio": 0.965,
+  "pearson": 0.9411,
+  "spearman": 0.9325,
+  "top10_overlap": 9,
+  "top20_overlap": 18
+}
