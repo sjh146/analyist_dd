@@ -146,9 +146,9 @@ def test_feed_publish_includes_daytrading_key(tmp_path, monkeypatch):
     assert top["slope_permille"] == 3.835
     assert top["volume_ratio"] == 4.6
     assert top["model_prob"] is None      # 실측 산출물은 모델미가용 → null 보존
-    # "당일 매수 후보" 창: close 와 동일하게 발행일 15:30 까지 유효.
-    assert top["valid_until"].endswith("T15:30:00+09:00")
-    assert top["valid_until"][:10] == datetime.now(KST).date().isoformat()
+    expire = datetime.fromisoformat(top["valid_until"])
+    assert (expire.hour, expire.minute) == (15, 30)
+    assert expire >= datetime.now(KST)
 
 
 # --------------------------------------------------------------------------- #

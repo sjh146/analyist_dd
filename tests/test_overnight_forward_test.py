@@ -23,7 +23,7 @@ def _bar(code, close, tv=8e9, itype="STOCK", open_px=None):
 def test_select_candidates_applies_every_universe_rule():
     prev = {"A": 1000.0, "B": 1000.0, "C": 1000.0, "D": 1000.0, "E": 1000.0, "F": 60000.0}
     rows = [
-        _bar("A", 1100.0),
+        _bar("A", 1050.0),
         _bar("B", 1100.0, itype="ETF"),
         _bar("C", 1100.0, tv=4e9),
         _bar("D", 500.0),
@@ -52,6 +52,64 @@ def test_select_candidates_drops_below_gain_threshold_and_at_limit_up():
     assert codes == ["A"]
     assert excluded["chg_below"] == 1
     assert excluded["chg_above"] == 1
+
+
+def test_chg_cap_is_eight_percent_boundary():
+    """ASK011 ①: 상한은 +8% — 7.99% 는 적격, 8.00% 는 탈락(경계 포함 여부를 고정한다)."""
+    prev = {"A": 1000.0, "B": 1000.0}
+    rows = [_bar("A", 1079.9), _bar("B", 1080.0)]
+    eligible, excluded = oft.select_candidates(rows, prev)
+
+    assert [c["code"] for c in eligible] == ["A"]
+    assert excluded["chg_above"] == 1
+    assert oft.CHG_HIGH == 0.08
+
+
+def test_rank_candidates_keeps_min_chg_over_liquidity():
+    """ASK011 ② 기각 계약: 거래대금이 커도 등락률이 크면 뒤로 — 유동성 우선이 아니다."""
+    eligible = [
+        {"code": "BIG", "close": 5000.0, "tv": 2.0e10, "chg": 0.06},
+        {"code": "SML", "close": 5000.0, "tv": 6.0e9, "chg": 0.036},
+    ]
+
+    assert [c["code"] for c in oft.rank_candidates(eligible)] == ["SML", "BIG"]
+
+
+def test_session_breadth_counts_advancers_in_universe():
+    """breadth = 유니버스(종가·거래대금·전일종가·상하한±25%) 중 상승 비율 — 기록 전용 필드.
+
+    A(+5%)·E(+10%) 는 분모 포함, B(-1%) 도 종가 1,000 이상이라 분모 포함(하락),
+    C 는 거래대금 미달, D(+30%) 는 ±25% 상한 초과로 분모에서 빠진다. E 는 후보 상한(+8%)을
+    넘지만 breadth 분모 기준은 ±25% 라서 남는다는 것을 고정한다.
+    """
+    prev = {"A": 1000.0, "B": 1010.0, "C": 1000.0, "D": 1000.0, "E": 1000.0}
+    rows = [
+        _bar("A", 1050.0),
+        _bar("B", 1000.0),
+        _bar("C", 900.0, tv=1e9),
+        _bar("D", 1300.0),
+        _bar("E", 1100.0),
+    ]
+
+    out = oft.session_breadth(rows, prev)
+    assert out == {"adv": 2, "tot": 3, "ratio": pytest.approx(2 / 3)}
+    assert oft.session_breadth([], {}) == {"adv": 0, "tot": 0, "ratio": None}
+
+
+def test_build_session_row_records_shadow_k3_in_rank_order():
+    prev = {"A": 1000.0, "B": 1000.0, "C": 1000.0, "D": 1000.0}
+    rows = [
+        _bar("A", 1050.0),
+        _bar("B", 1040.0),
+        _bar("C", 1036.0),
+        _bar("D", 1060.0),
+    ]
+    row = oft.build_session_row(oft.date(2026, 12, 2), rows, prev)
+
+    assert [p["code"] for p in row["shadow_k3"]] == ["C", "B", "A"]
+    assert [p["qty"] for p in row["shadow_k3"]] == [48, 48, 47]
+    assert row["pick"]["code"] == "C"
+    assert row["breadth"]["tot"] == 4
 
 
 def test_pick_prefers_lowest_change_then_liquidity_then_code():
@@ -100,6 +158,44 @@ def test_settle_row_fills_returns_and_slippage():
     assert out["pnl_krw"] == pytest.approx(908.2, abs=0.5)
 
 
+def test_settle_row_settles_shadow_k3_with_equal_weight():
+    row = {
+        "trade_date": "2026-12-02",
+        "status": "pending",
+        "pick": {"code": "A", "close": 10000.0, "qty": 5, "notional": 50000.0},
+        "shadow_k3": [
+            {"code": "A", "close": 10000.0, "qty": 5},
+            {"code": "B", "close": 5000.0, "qty": 10},
+            {"code": "C", "close": 2000.0, "qty": 25},
+        ],
+        "fill_buy": None,
+        "fill_sell": None,
+    }
+    opens = {"A": 10200.0, "B": 5050.0, "C": 1980.0}
+    out = oft.settle_row(row, oft.date(2026, 12, 3), 10200.0, None, opens)
+
+    expected = sum(oft.net_return(row["shadow_k3"][i]["close"], opens[c], oft.COST_SPEC)
+                   for i, c in enumerate(("A", "B", "C"))) / 3
+    assert out["k3_net_ret"] == pytest.approx(expected)
+    assert [s["code"] for s in out["k3_settled"]] == ["A", "B", "C"]
+    assert out["k3_net_ret"] < out["net_ret"]
+
+
+def test_settle_row_without_opens_leaves_shadow_unsettled():
+    row = {
+        "trade_date": "2026-12-02",
+        "status": "pending",
+        "pick": {"code": "A", "close": 10000.0, "notional": 50000.0},
+        "shadow_k3": [{"code": "A", "close": 10000.0, "qty": 5}],
+        "fill_buy": None,
+        "fill_sell": None,
+    }
+    out = oft.settle_row(row, oft.date(2026, 12, 3), 10100.0, None)
+
+    assert out["status"] == "settled"
+    assert "k3_net_ret" not in out
+
+
 def test_settle_row_stays_pending_without_next_open():
     row = {"trade_date": "2026-12-02", "status": "pending", "pick": {"code": "A", "close": 10000.0}, "fill_buy": None, "fill_sell": None}
     out = oft.settle_row(row, oft.date(2026, 12, 3), None, None)
@@ -141,6 +237,18 @@ def _settled_rows(count, net, slip=None, fatal_at=None):
             }
         )
     return rows
+
+
+def test_summarize_reports_shadow_k3_series():
+    rows = _settled_rows(4, 0.004)
+    for i, row in enumerate(rows):
+        row["k3_net_ret"] = 0.002 if i < 3 else -0.001
+    summary = oft.summarize(rows)
+
+    assert summary["shadow_k3"]["sessions"] == 4
+    assert summary["shadow_k3"]["avg_net_ret"] == pytest.approx((0.002 * 3 - 0.001) / 4)
+    assert summary["shadow_k3"]["cum_return"] == pytest.approx(1.002 ** 3 * 0.999 - 1.0, rel=1e-9)
+    assert oft.summarize([])["shadow_k3"]["sessions"] == 0
 
 
 def test_summarize_reports_progress_before_target():
