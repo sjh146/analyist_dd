@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T11:00:30",
+  "generated_at": "2026-12-02T19:55:58",
   "journal": "/mnt/c/Users/jhshi/analyist_dd/trader-agent/journal/trade_journal.sqlite3",
   "fee_model": {
     "buy": 0.00015,
@@ -9,46 +9,76 @@
   },
   "journal_has_fees_column": true,
   "journal_fees_populated": true,
-  "since": "2026-11-28",
+  "since": null,
   "snapshot_coverage": {
-    "trades": 17,
-    "matched_liquidity": 10,
-    "matched_pct": 58.8,
-    "snapshot_codes": 90
+    "trades": 58,
+    "matched_liquidity": 9,
+    "matched_pct": 15.5,
+    "snapshot_codes": 103
   },
   "total": {
-    "n": 17,
-    "gross_pnl": 394.0,
-    "fees": 922.0,
-    "net_pnl": -528.0,
-    "gross_per_trade": 23.2,
-    "net_per_trade": -31.1,
-    "fee_share_of_gross": 234.1,
-    "win_rate_net": 11.8
+    "n": 58,
+    "gross_pnl": -36664.0,
+    "fees": 4795.0,
+    "net_pnl": -41459.0,
+    "gross_per_trade": -632.1,
+    "net_per_trade": -714.8,
+    "fee_share_of_gross": -13.1,
+    "win_rate_net": 24.1
   },
   "by_atr_band": {
+    "3to5": {
+      "n": 3,
+      "gross_pnl": -1258.0,
+      "fees": 424.0,
+      "net_pnl": -1682.0,
+      "gross_per_trade": -419.3,
+      "net_per_trade": -560.6,
+      "fee_share_of_gross": -33.7,
+      "win_rate_net": 33.3
+    },
     "5to7": {
-      "n": 8,
-      "gross_pnl": -484.0,
-      "fees": 447.0,
-      "net_pnl": -931.0,
-      "gross_per_trade": -60.5,
-      "net_per_trade": -116.4,
-      "fee_share_of_gross": -92.4,
-      "win_rate_net": 12.5
+      "n": 22,
+      "gross_pnl": 2911.0,
+      "fees": 1902.0,
+      "net_pnl": 1009.0,
+      "gross_per_trade": 132.3,
+      "net_per_trade": 45.9,
+      "fee_share_of_gross": 65.3,
+      "win_rate_net": 22.7
     },
     "ge7": {
-      "n": 9,
-      "gross_pnl": 878.0,
-      "fees": 475.0,
-      "net_pnl": 403.0,
-      "gross_per_trade": 97.6,
-      "net_per_trade": 44.8,
-      "fee_share_of_gross": 54.1,
-      "win_rate_net": 11.1
+      "n": 15,
+      "gross_pnl": 4889.0,
+      "fees": 736.0,
+      "net_pnl": 4153.0,
+      "gross_per_trade": 325.9,
+      "net_per_trade": 276.9,
+      "fee_share_of_gross": 15.0,
+      "win_rate_net": 26.7
+    },
+    "unknown": {
+      "n": 18,
+      "gross_pnl": -43206.0,
+      "fees": 1733.0,
+      "net_pnl": -44939.0,
+      "gross_per_trade": -2400.3,
+      "net_per_trade": -2496.6,
+      "fee_share_of_gross": -4.0,
+      "win_rate_net": 22.2
     }
   },
   "by_exit_reason": {
+    "broker CpTd6032 avg_sell_price (2026-11-18 21:18)": {
+      "n": 4,
+      "gross_pnl": -6292.0,
+      "fees": 539.0,
+      "net_pnl": -6831.0,
+      "gross_per_trade": -1573.0,
+      "net_per_trade": -1707.7,
+      "fee_share_of_gross": -8.6,
+      "win_rate_net": 0.0
+    },
     "entry order cancelled unfilled (67s)": {
       "n": 1,
       "gross_pnl": 0.0,
@@ -70,7 +100,7 @@
       "win_rate_net": 0.0
     },
     "entry order cancelled unfilled (74s)": {
-      "n": 1,
+      "n": 2,
       "gross_pnl": 0.0,
       "fees": 0.0,
       "net_pnl": 0.0,
@@ -78,6 +108,46 @@
       "net_per_trade": 0.0,
       "fee_share_of_gross": null,
       "win_rate_net": 0.0
+    },
+    "entry order never filled (verified at the broker)": {
+      "n": 1,
+      "gross_pnl": -72.0,
+      "fees": 0.0,
+      "net_pnl": -72.0,
+      "gross_per_trade": -72.0,
+      "net_per_trade": -72.0,
+      "fee_share_of_gross": -0.0,
+      "win_rate_net": 0.0
+    },
+    "monitor max_hold_90m (106.6분 경과) [exit price corrected to broker avg_sell_price 2026-11-20]": {
+      "n": 1,
+      "gross_pnl": -453.0,
+      "fees": 133.0,
+      "net_pnl": -586.0,
+      "gross_per_trade": -453.0,
+      "net_per_trade": -586.4,
+      "fee_share_of_gross": -29.4,
+      "win_rate_net": 0.0
+    },
+    "monitor max_hold_90m (328.5분 경과)": {
+      "n": 1,
+      "gross_pnl": 102.0,
+      "fees": 44.0,
+      "net_pnl": 58.0,
+      "gross_per_trade": 102.0,
+      "net_per_trade": 58.2,
+      "fee_share_of_gross": 42.9,
+      "win_rate_net": 100.0
+    },
+    "monitor max_hold_90m (90.0분 경과)": {
+      "n": 1,
+      "gross_pnl": 252.0,
+      "fees": 137.0,
+      "net_pnl": 115.0,
+      "gross_per_trade": 252.0,
+      "net_per_trade": 114.9,
+      "fee_share_of_gross": 54.4,
+      "win_rate_net": 100.0
     },
     "monitor max_hold_90m (90.8분 경과)": {
       "n": 1,
@@ -100,37 +170,337 @@
       "win_rate_net": 100.0
     },
     "monitor stop": {
-      "n": 1,
-      "gross_pnl": -672.0,
-      "fees": 109.0,
-      "net_pnl": -781.0,
-      "gross_per_trade": -672.0,
-      "net_per_trade": -780.5,
-      "fee_share_of_gross": -16.1,
+      "n": 2,
+      "gross_pnl": -826.0,
+      "fees": 251.0,
+      "net_pnl": -1077.0,
+      "gross_per_trade": -413.0,
+      "net_per_trade": -538.6,
+      "fee_share_of_gross": -30.4,
       "win_rate_net": 0.0
     },
+    "monitor stop [exit price corrected to broker avg_sell_price 2026-11-20]": {
+      "n": 1,
+      "gross_pnl": -2153.0,
+      "fees": 145.0,
+      "net_pnl": -2298.0,
+      "gross_per_trade": -2153.0,
+      "net_per_trade": -2297.7,
+      "fee_share_of_gross": -6.7,
+      "win_rate_net": 0.0
+    },
+    "monitor tp": {
+      "n": 1,
+      "gross_pnl": 1689.0,
+      "fees": 49.0,
+      "net_pnl": 1640.0,
+      "gross_per_trade": 1689.0,
+      "net_per_trade": 1639.7,
+      "fee_share_of_gross": 2.9,
+      "win_rate_net": 100.0
+    },
+    "monitor tp [exit price corrected to broker avg_sell_price 2026-11-20]": {
+      "n": 1,
+      "gross_pnl": 2087.0,
+      "fees": 146.0,
+      "net_pnl": 1941.0,
+      "gross_per_trade": 2087.0,
+      "net_per_trade": 1940.5,
+      "fee_share_of_gross": 7.0,
+      "win_rate_net": 100.0
+    },
+    "monitor trailing stop (-1% from peak 3,430)": {
+      "n": 1,
+      "gross_pnl": -193.0,
+      "fees": 49.0,
+      "net_pnl": -242.0,
+      "gross_per_trade": -193.0,
+      "net_per_trade": -241.6,
+      "fee_share_of_gross": -25.2,
+      "win_rate_net": 0.0
+    },
+    "monitor trailing stop (-1% from peak 7,460)": {
+      "n": 1,
+      "gross_pnl": -201.0,
+      "fees": 53.0,
+      "net_pnl": -254.0,
+      "gross_per_trade": -201.0,
+      "net_per_trade": -253.8,
+      "fee_share_of_gross": -26.3,
+      "win_rate_net": 0.0
+    },
+    "monitor trailing stop (-2% from peak 14,450)": {
+      "n": 1,
+      "gross_pnl": 1108.0,
+      "fees": 102.0,
+      "net_pnl": 1006.0,
+      "gross_per_trade": 1108.0,
+      "net_per_trade": 1006.1,
+      "fee_share_of_gross": 9.2,
+      "win_rate_net": 100.0
+    },
+    "orphan exit: 매수 행 없음(소급 정정)": {
+      "n": 1,
+      "gross_pnl": 1599.0,
+      "fees": 45.0,
+      "net_pnl": 1554.0,
+      "gross_per_trade": 1599.0,
+      "net_per_trade": 1554.3,
+      "fee_share_of_gross": 2.8,
+      "win_rate_net": 100.0
+    },
+    "owner_exit: manual full exit (net proceeds 267424/10sh)": {
+      "n": 1,
+      "gross_pnl": -15104.0,
+      "fees": 484.0,
+      "net_pnl": -15588.0,
+      "gross_per_trade": -15104.0,
+      "net_per_trade": -15587.5,
+      "fee_share_of_gross": -3.2,
+      "win_rate_net": 0.0
+    },
+    "reconcile: broker flat": {
+      "n": 7,
+      "gross_pnl": -9614.0,
+      "fees": 396.0,
+      "net_pnl": -10010.0,
+      "gross_per_trade": -1373.4,
+      "net_per_trade": -1430.0,
+      "fee_share_of_gross": -4.1,
+      "win_rate_net": 14.3
+    },
     "tick stop": {
-      "n": 10,
-      "gross_pnl": -3614.0,
-      "fees": 576.0,
-      "net_pnl": -4190.0,
-      "gross_per_trade": -361.4,
-      "net_per_trade": -419.0,
-      "fee_share_of_gross": -16.0,
+      "n": 16,
+      "gross_pnl": -13817.0,
+      "fees": 1117.0,
+      "net_pnl": -14934.0,
+      "gross_per_trade": -863.6,
+      "net_per_trade": -933.4,
+      "fee_share_of_gross": -8.1,
+      "win_rate_net": 0.0
+    },
+    "tick stop (exit price 911->908 corrected from broker avg_sell_price, reconcile 2026-11-17)": {
+      "n": 1,
+      "gross_pnl": -7291.0,
+      "fees": 163.0,
+      "net_pnl": -7454.0,
+      "gross_per_trade": -7291.0,
+      "net_per_trade": -7453.9,
+      "fee_share_of_gross": -2.2,
+      "win_rate_net": 0.0
+    },
+    "tick stop [exit price corrected to broker avg_sell_price 2026-11-20]": {
+      "n": 1,
+      "gross_pnl": -1148.0,
+      "fees": 140.0,
+      "net_pnl": -1288.0,
+      "gross_per_trade": -1148.0,
+      "net_per_trade": -1288.0,
+      "fee_share_of_gross": -12.2,
       "win_rate_net": 0.0
     },
     "tick tp": {
-      "n": 1,
-      "gross_pnl": 3210.0,
-      "fees": 114.0,
-      "net_pnl": 3096.0,
-      "gross_per_trade": 3210.0,
-      "net_per_trade": 3096.2,
-      "fee_share_of_gross": 3.5,
+      "n": 6,
+      "gross_pnl": 12334.0,
+      "fees": 542.0,
+      "net_pnl": 11792.0,
+      "gross_per_trade": 2055.7,
+      "net_per_trade": 1965.3,
+      "fee_share_of_gross": 4.4,
       "win_rate_net": 100.0
+    },
+    "tick trailing stop (-1% from peak 5,550)": {
+      "n": 1,
+      "gross_pnl": -4.0,
+      "fees": 69.0,
+      "net_pnl": -73.0,
+      "gross_per_trade": -4.0,
+      "net_per_trade": -72.9,
+      "fee_share_of_gross": -1722.8,
+      "win_rate_net": 0.0
+    },
+    "tick trailing stop (-1% from peak 7,700)": {
+      "n": 1,
+      "gross_pnl": -18.0,
+      "fees": 68.0,
+      "net_pnl": -86.0,
+      "gross_per_trade": -18.0,
+      "net_per_trade": -86.4,
+      "fee_share_of_gross": -380.0,
+      "win_rate_net": 0.0
+    },
+    "unfilled: broker order 43174 filled_qty=0 at close (expired), never a position - closed at entry, 0 PnL": {
+      "n": 1,
+      "gross_pnl": -119.0,
+      "fees": 0.0,
+      "net_pnl": -119.0,
+      "gross_per_trade": -119.0,
+      "net_per_trade": -119.0,
+      "fee_share_of_gross": -0.0,
+      "win_rate_net": 0.0
     }
   },
   "by_day": {
+    "2026-09-29": {
+      "n": 3,
+      "gross_pnl": -1446.0,
+      "fees": 158.0,
+      "net_pnl": -1604.0,
+      "gross_per_trade": -482.0,
+      "net_per_trade": -534.8,
+      "fee_share_of_gross": -10.9,
+      "win_rate_net": 33.3
+    },
+    "2026-10-06": {
+      "n": 3,
+      "gross_pnl": -5240.0,
+      "fees": 108.0,
+      "net_pnl": -5348.0,
+      "gross_per_trade": -1746.7,
+      "net_per_trade": -1782.5,
+      "fee_share_of_gross": -2.1,
+      "win_rate_net": 33.3
+    },
+    "2026-11-09": {
+      "n": 1,
+      "gross_pnl": -15104.0,
+      "fees": 484.0,
+      "net_pnl": -15588.0,
+      "gross_per_trade": -15104.0,
+      "net_per_trade": -15587.5,
+      "fee_share_of_gross": -3.2,
+      "win_rate_net": 0.0
+    },
+    "2026-11-10": {
+      "n": 1,
+      "gross_pnl": -119.0,
+      "fees": 0.0,
+      "net_pnl": -119.0,
+      "gross_per_trade": -119.0,
+      "net_per_trade": -119.0,
+      "fee_share_of_gross": -0.0,
+      "win_rate_net": 0.0
+    },
+    "2026-11-11": {
+      "n": 2,
+      "gross_pnl": -7413.0,
+      "fees": 285.0,
+      "net_pnl": -7698.0,
+      "gross_per_trade": -3706.5,
+      "net_per_trade": -3848.9,
+      "fee_share_of_gross": -3.8,
+      "win_rate_net": 0.0
+    },
+    "2026-11-12": {
+      "n": 1,
+      "gross_pnl": -5308.0,
+      "fees": 123.0,
+      "net_pnl": -5431.0,
+      "gross_per_trade": -5308.0,
+      "net_per_trade": -5431.4,
+      "fee_share_of_gross": -2.3,
+      "win_rate_net": 0.0
+    },
+    "2026-11-16": {
+      "n": 1,
+      "gross_pnl": -3231.0,
+      "fees": 129.0,
+      "net_pnl": -3360.0,
+      "gross_per_trade": -3231.0,
+      "net_per_trade": -3359.8,
+      "fee_share_of_gross": -4.0,
+      "win_rate_net": 0.0
+    },
+    "2026-11-17": {
+      "n": 1,
+      "gross_pnl": -2237.0,
+      "fees": 127.0,
+      "net_pnl": -2364.0,
+      "gross_per_trade": -2237.0,
+      "net_per_trade": -2363.7,
+      "fee_share_of_gross": -5.7,
+      "win_rate_net": 0.0
+    },
+    "2026-11-18": {
+      "n": 2,
+      "gross_pnl": -824.0,
+      "fees": 283.0,
+      "net_pnl": -1107.0,
+      "gross_per_trade": -412.0,
+      "net_per_trade": -553.7,
+      "fee_share_of_gross": -34.4,
+      "win_rate_net": 0.0
+    },
+    "2026-11-19": {
+      "n": 3,
+      "gross_pnl": 4250.0,
+      "fees": 439.0,
+      "net_pnl": 3811.0,
+      "gross_per_trade": 1416.7,
+      "net_per_trade": 1270.4,
+      "fee_share_of_gross": 10.3,
+      "win_rate_net": 66.7
+    },
+    "2026-11-20": {
+      "n": 4,
+      "gross_pnl": -1667.0,
+      "fees": 565.0,
+      "net_pnl": -2232.0,
+      "gross_per_trade": -416.8,
+      "net_per_trade": -557.9,
+      "fee_share_of_gross": -33.9,
+      "win_rate_net": 25.0
+    },
+    "2026-11-23": {
+      "n": 3,
+      "gross_pnl": -744.0,
+      "fees": 402.0,
+      "net_pnl": -1146.0,
+      "gross_per_trade": -248.0,
+      "net_per_trade": -381.9,
+      "fee_share_of_gross": -54.0,
+      "win_rate_net": 33.3
+    },
+    "2026-11-24": {
+      "n": 3,
+      "gross_pnl": -94.0,
+      "fees": 137.0,
+      "net_pnl": -231.0,
+      "gross_per_trade": -31.3,
+      "net_per_trade": -77.1,
+      "fee_share_of_gross": -146.1,
+      "win_rate_net": 0.0
+    },
+    "2026-11-25": {
+      "n": 7,
+      "gross_pnl": -662.0,
+      "fees": 331.0,
+      "net_pnl": -993.0,
+      "gross_per_trade": -94.6,
+      "net_per_trade": -141.9,
+      "fee_share_of_gross": -50.1,
+      "win_rate_net": 28.6
+    },
+    "2026-11-26": {
+      "n": 2,
+      "gross_pnl": -277.0,
+      "fees": 74.0,
+      "net_pnl": -351.0,
+      "gross_per_trade": -138.5,
+      "net_per_trade": -175.7,
+      "fee_share_of_gross": -26.9,
+      "win_rate_net": 50.0
+    },
+    "2026-11-27": {
+      "n": 3,
+      "gross_pnl": 2313.0,
+      "fees": 92.0,
+      "net_pnl": 2221.0,
+      "gross_per_trade": 771.0,
+      "net_per_trade": 740.2,
+      "fee_share_of_gross": 4.0,
+      "win_rate_net": 66.7
+    },
     "2026-11-30": {
       "n": 5,
       "gross_pnl": 747.0,
@@ -152,114 +522,114 @@
       "win_rate_net": 14.3
     },
     "2026-12-02": {
-      "n": 5,
-      "gross_pnl": -1946.0,
-      "fees": 327.0,
-      "net_pnl": -2273.0,
-      "gross_per_trade": -389.2,
-      "net_per_trade": -454.6,
-      "fee_share_of_gross": -16.8,
-      "win_rate_net": 0.0
+      "n": 6,
+      "gross_pnl": -1201.0,
+      "fees": 462.0,
+      "net_pnl": -1663.0,
+      "gross_per_trade": -200.2,
+      "net_per_trade": -277.2,
+      "fee_share_of_gross": -38.5,
+      "win_rate_net": 16.7
     }
   },
   "by_liquidity": {
     "100-300eok": {
-      "n": 3,
-      "gross_pnl": 3056.0,
-      "fees": 141.0,
-      "net_pnl": 2915.0,
-      "gross_per_trade": 1018.7,
-      "net_per_trade": 971.7,
-      "fee_share_of_gross": 4.6,
-      "win_rate_net": 33.3
+      "n": 4,
+      "gross_pnl": 4164.0,
+      "fees": 243.0,
+      "net_pnl": 3921.0,
+      "gross_per_trade": 1041.0,
+      "net_per_trade": 980.3,
+      "fee_share_of_gross": 5.8,
+      "win_rate_net": 50.0
     },
     "50-100eok": {
       "n": 1,
-      "gross_pnl": -400.0,
-      "fees": 69.0,
-      "net_pnl": -469.0,
-      "gross_per_trade": -400.0,
-      "net_per_trade": -468.8,
-      "fee_share_of_gross": -17.2,
+      "gross_pnl": -609.0,
+      "fees": 103.0,
+      "net_pnl": -712.0,
+      "gross_per_trade": -609.0,
+      "net_per_trade": -712.0,
+      "fee_share_of_gross": -16.9,
       "win_rate_net": 0.0
     },
     "ge300eok": {
-      "n": 6,
-      "gross_pnl": -2248.0,
-      "fees": 384.0,
-      "net_pnl": -2632.0,
-      "gross_per_trade": -374.7,
-      "net_per_trade": -438.6,
-      "fee_share_of_gross": -17.1,
+      "n": 4,
+      "gross_pnl": -1907.0,
+      "fees": 306.0,
+      "net_pnl": -2213.0,
+      "gross_per_trade": -476.8,
+      "net_per_trade": -553.1,
+      "fee_share_of_gross": -16.0,
       "win_rate_net": 0.0
     },
     "unknown": {
-      "n": 7,
-      "gross_pnl": -14.0,
-      "fees": 329.0,
-      "net_pnl": -343.0,
-      "gross_per_trade": -2.0,
-      "net_per_trade": -49.0,
-      "fee_share_of_gross": -2350.8,
-      "win_rate_net": 14.3
+      "n": 49,
+      "gross_pnl": -38312.0,
+      "fees": 4144.0,
+      "net_pnl": -42456.0,
+      "gross_per_trade": -781.9,
+      "net_per_trade": -866.4,
+      "fee_share_of_gross": -10.8,
+      "win_rate_net": 24.5
     }
   },
   "by_prob": {
     "p>=70": {
-      "n": 5,
-      "gross_pnl": 2354.0,
-      "fees": 266.0,
-      "net_pnl": 2088.0,
-      "gross_per_trade": 470.8,
-      "net_per_trade": 417.5,
-      "fee_share_of_gross": 11.3,
-      "win_rate_net": 20.0
+      "n": 9,
+      "gross_pnl": 1648.0,
+      "fees": 651.0,
+      "net_pnl": 997.0,
+      "gross_per_trade": 183.1,
+      "net_per_trade": 110.7,
+      "fee_share_of_gross": 39.5,
+      "win_rate_net": 22.2
     },
     "unknown": {
-      "n": 12,
-      "gross_pnl": -1960.0,
-      "fees": 656.0,
-      "net_pnl": -2616.0,
-      "gross_per_trade": -163.3,
-      "net_per_trade": -218.0,
-      "fee_share_of_gross": -33.5,
-      "win_rate_net": 8.3
+      "n": 49,
+      "gross_pnl": -38312.0,
+      "fees": 4144.0,
+      "net_pnl": -42456.0,
+      "gross_per_trade": -781.9,
+      "net_per_trade": -866.4,
+      "fee_share_of_gross": -10.8,
+      "win_rate_net": 24.5
     }
   },
   "return_stats": {
-    "n": 17,
-    "mean": -0.2556,
-    "sd": 1.6686,
-    "se": 0.4047,
-    "t": -0.6317,
-    "ci95_low": -1.0488,
-    "ci95_high": 0.5376,
-    "trades_per_day": 5.67,
-    "mean_notional": 35799.0
+    "n": 58,
+    "mean": -0.9321,
+    "sd": 4.605,
+    "se": 0.6047,
+    "t": -1.5416,
+    "ci95_low": -2.1173,
+    "ci95_high": 0.253,
+    "trades_per_day": 3.05,
+    "mean_notional": 50385.0
   },
   "r_stats": {
-    "n": 17,
-    "mean": -0.3409,
-    "sd": 2.2248,
-    "win_rate": 11.8
+    "n": 58,
+    "mean": -0.3072,
+    "sd": 2.5699,
+    "win_rate": 24.1
   },
   "power": {
     "0.1": {
-      "n": 2183,
-      "days": 385
+      "n": 16626,
+      "days": 5451
     },
     "0.2": {
-      "n": 546,
-      "days": 97
+      "n": 4157,
+      "days": 1363
     },
     "0.3": {
-      "n": 243,
-      "days": 43
+      "n": 1848,
+      "days": 606
     }
   },
   "self_report": {
-    "source_rows": 17,
-    "built_rows": 17,
+    "source_rows": 58,
+    "built_rows": 58,
     "parse_gap": 0
   }
 }
