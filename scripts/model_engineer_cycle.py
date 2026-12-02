@@ -992,6 +992,24 @@ def next_item(backlog, force=False):
 
 
 def summary_path(kind, command=None, summary_out=None, quiet=False):
+    if kind == "money_seed_family":
+        # 시드 가족 집계(scripts/money_seed_family.py)는 **호스트에서** 돌아 상대경로
+        # (data/reports/overnight/*.json)로 쓴다. 아래 일반 summary_out 분기는 상대경로를
+        # 컨테이너 경로로 매핑해 services/xgboost-ml/data/... 로 오해 → 시작 로그에
+        # '알 수 없는 metric' 경고 후 판정불가로 닫힌다(CG459 실측 2026-12-02 21:07).
+        p = str(summary_out or "").strip("'\"")
+        if p:
+            if p.startswith("/app/"):
+                return _container_path_to_host(p)
+            if os.path.isabs(p):
+                return p
+            return os.path.join(PROJ, p)
+        out = _arg(command or "", "--out")
+        if out:
+            return _container_path_to_host(out.strip("'\""))
+        if not quiet:
+            log("경고: money_seed_family 인데 summary_out·--out 이 없다 → 요약 없음(판정불가)")
+        return ""
 
 
 
