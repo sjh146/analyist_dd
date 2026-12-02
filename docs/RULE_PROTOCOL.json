@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "id": "R001",
+      "hypothesis": "진입 규칙 개선이 건당 ret% 평균을 +0.2%p 이상 끌어올린다",
+      "metric": "net_per_trade",
+      "target": 0.2,
+      "min_n": 100,
+      "registered_at": "2026-12-02T10:59:32",
+      "status": "insufficient",
+      "decided_at": "2026-12-02T10:59:38",
+      "evidence": {
+        "n": 17,
+        "net_per_trade": -31.1,
+        "mean_notional": 35799.0,
+        "ret_pct": -0.08687393502611805,
+        "sd": 1.6686,
+        "t": -0.6317,
+        "ci95_low": -1.0488,
+        "ci95_high": 0.5376,
+        "sample_since": "2026-11-28"
+      }
+    }
+  ]
+}

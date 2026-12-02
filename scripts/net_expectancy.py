@@ -10,6 +10,21 @@
   /usr/bin/python3 scripts/net_expectancy.py            # 요약
   /usr/bin/python3 scripts/net_expectancy.py --json     # 원본 JSON
   /usr/bin/python3 scripts/net_expectancy.py --since 2026-11-20
+
+통계 판정 확장 (2026-12-02) — WHY:
+  라이브 표본은 작고 분산이 크다(sd 4.63% ≫ 평균 -0.98%). "규칙이 개선됐다"를 감으로
+  판정하지 않게, 수익률(%)·R-multiple 통계와 80% 검정력 필요 표본을 같은 저널에서
+  산출해 JSON("return_stats"/"r_stats"/"power")과 화면에 추가한다.
+  판정 소비자는 scripts/rule_protocol.py (docs/RULE_PROTOCOL.json, 3분기 판정).
+
+  실측 근거 (2026-12-02, 저널 사본을 temp 로 복사 후 조회 — /mnt/c 직접 open 은
+  WSL 잠금으로 disk I/O error 가 나 open_copy 패턴 사용):
+    SELECT * FROM trades WHERE CAST(COALESCE(exit_price,0) AS REAL) > 0 ORDER BY ts
+    → 전량 n=57(19일, 3.0건/일): ret% 평균 -0.9748 sd 4.6286 t=-1.59 95%CI [-2.18, +0.23]
+    → stop_pct 분포: 0.01×22 · 0.0075×17 · 0.07×15 · NULL×3 (기본값 0.0075)
+    → R 평균 -0.35 sd 2.56 승률 22.8% · mean_notional 49,956원
+    → 검정력(80%, Z=1.96+0.84): +0.1% → 16,797건(5,599일) · +0.2% → 4,200건(1,400일)
+      · +0.3% → 1,867건(623일) — 현재 속도로 0.2%p 개선 검출에 1,400일이 필요하다.
 """
 
 from __future__ import annotations
@@ -17,11 +32,15 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 import os
 import shutil
 import sqlite3
+import statistics
 import tempfile
 from datetime import datetime
+
+import dq_claim
 
 LOG = logging.getLogger("net_expectancy")
 
@@ -31,6 +50,10 @@ OUT = "/home/jhshi/analyist_dd/data/reports/net_expectancy.json"
 BUY_FEE = 0.00015
 SELL_FEE = 0.00015
 SELL_TAX = 0.0015
+STOP_PCT_DEFAULT = 0.0075
+Z_95 = 1.96
+Z_POWER_80 = 0.84
+POWER_TARGETS = (0.1, 0.2, 0.3)
 
 
 def open_copy(path: str) -> tuple[sqlite3.Connection, str]:
@@ -83,6 +106,98 @@ def summarize(rows: list[dict]) -> dict:
         "fee_share_of_gross": round(100.0 * fees / gross, 1) if gross else None,
         "win_rate_net": round(100.0 * wins_net / n, 1) if n else 0.0,
     }
+
+
+def _stop_pct(r: dict) -> float:
+    """stop_pct 를 분수로. 없음·비수치·0 이하는 기본값 0.0075 (실측 분포 0.01/0.0075/0.07/NULL)."""
+    sp = r.get("stop_pct")
+    try:
+        stop = float(sp) if sp not in (None, "") else STOP_PCT_DEFAULT
+    except (TypeError, ValueError):
+        stop = STOP_PCT_DEFAULT
+    return stop if stop > 0 else STOP_PCT_DEFAULT
+
+
+def _ret_series(rows: list[dict]):
+    """(ret_pct, r_multiple, notional, day) 생성기. 명목(qty*entry)<=0 행은 통계에서 제외."""
+    for r in rows:
+        qty = float(r.get("qty") or 0)
+        entry = float(r.get("entry") or 0)
+        notional = qty * entry
+        if notional <= 0:
+            continue
+        pnl = float(r.get("pnl") or 0)
+        yield pnl / notional * 100.0, pnl / (notional * _stop_pct(r)), notional, str(r["ts"])[:10]
+
+
+def return_stats(rows: list[dict]) -> dict:
+    """수익률(%) 기준 통계. ret% = pnl/(qty*entry)*100.
+
+    mean, pstdev(sd), SE=sd/sqrt(n), 95% CI, t=mean/SE. 표본 0 이면 수치 필드는 null.
+    trades_per_day 는 거래일수로 나눈 일평균 거래수(검정력 거래일 환산용).
+    """
+    series = list(_ret_series(rows))
+    n = len(series)
+    days = len({day for _r, _m, _notional, day in series})
+    out: dict = {
+        "n": n,
+        "mean": None,
+        "sd": None,
+        "se": None,
+        "t": None,
+        "ci95_low": None,
+        "ci95_high": None,
+        "trades_per_day": round(n / days, 2) if days else None,
+        "mean_notional": round(statistics.mean(s[2] for s in series), 0) if n else None,
+    }
+    if not n:
+        return out
+    rets = [s[0] for s in series]
+    mean = statistics.mean(rets)
+    sd = statistics.pstdev(rets)
+    se = sd / math.sqrt(n)
+    out.update(
+        {
+            "mean": round(mean, 4),
+            "sd": round(sd, 4),
+            "se": round(se, 4),
+            "t": round(mean / se, 4),
+            "ci95_low": round(mean - Z_95 * se, 4),
+            "ci95_high": round(mean + Z_95 * se, 4),
+        }
+    )
+    return out
+
+
+def r_stats(rows: list[dict]) -> dict:
+    """R-multiple 통계. r = pnl/(qty*entry*stop_pct). 승률은 r>0 비율(%)."""
+    series = list(_ret_series(rows))
+    n = len(series)
+    if not n:
+        return {"n": 0, "mean": None, "sd": None, "win_rate": None}
+    rs = [s[1] for s in series]
+    wins = sum(1 for x in rs if x > 0)
+    return {
+        "n": n,
+        "mean": round(statistics.mean(rs), 4),
+        "sd": round(statistics.pstdev(rs), 4),
+        "win_rate": round(100.0 * wins / n, 1),
+    }
+
+
+def power_analysis(sd: float | None, trades_per_day: float | None) -> dict:
+    """검정력 80% 필요 표본 N = ((Z95+Zβ)*sd/target)^2 (ceil), 거래일 = N/일평균거래수.
+
+    Zβ=0.84 는 80% 검정력(β=0.2)의 일측 z 값 — 2026-12-02 스펙 공식 그대로.
+    """
+    out: dict = {}
+    for target in POWER_TARGETS:
+        entry: dict = {"n": None, "days": None}
+        if sd and trades_per_day:
+            n = ((Z_95 + Z_POWER_80) * sd / target) ** 2
+            entry = {"n": math.ceil(n), "days": math.ceil(n / trades_per_day)}
+        out[str(target)] = entry
+    return out
 
 
 SNAPSHOT = "/home/jhshi/analyist_dd/data/reports/candidate_snapshot.jsonl"
@@ -191,9 +306,9 @@ def build(since: str | None) -> dict:
             q += " AND ts >= ?"
             params = (since,)
         q += " ORDER BY ts"
+        raw_rows = [dict(r) for r in conn.execute(q, params)]
         rows: list[dict] = []
-        for r in conn.execute(q, params):
-            d = dict(r)
+        for d in raw_rows:
             try:
                 algo = json.loads(d.get("algo_json") or "{}")
             except json.JSONDecodeError as exc:
@@ -245,6 +360,7 @@ def build(since: str | None) -> dict:
         for band in sorted({r["prob_band"] for r in rows}):
             by_prob[band] = summarize([r for r in rows if r["prob_band"] == band])
         matched = sum(1 for r in rows if r["tv"] is not None)
+        ret_stat = return_stats(rows)
         return {
             "generated_at": datetime.now().isoformat(timespec="seconds"),
             "journal": JOURNAL,
@@ -269,10 +385,51 @@ def build(since: str | None) -> dict:
             "by_day": by_day,
             "by_liquidity": by_liquidity,
             "by_prob": by_prob,
+            "return_stats": ret_stat,
+            "r_stats": r_stats(rows),
+            "power": power_analysis(ret_stat["sd"], ret_stat["trades_per_day"]),
+            "self_report": {
+                "source_rows": len(raw_rows),
+                "built_rows": len(rows),
+                "parse_gap": len(raw_rows) - len(rows),
+            },
         }
     finally:
         conn.close()
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _verify_stored(path: str, expected: int) -> int:
+    """방금 쓴 JSON 을 파일에서 다시 읽어 실제 저장 행수를 확인한다(자기신고 3분리)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            check = json.load(f)
+        stored = int(check.get("total", {}).get("n") or 0)
+        if stored != expected:
+            LOG.error("저장 검증 불일치: 파일 total.n=%s, built=%s", stored, expected)
+        return stored
+    except (OSError, ValueError) as exc:
+        LOG.error("저장 검증 실패(%s: %s)", type(exc).__name__, exc)
+        return 0
+
+
+def _self_claim(runner: str, table: str, source_rows: int, claimed_rows: int,
+                persisted_rows: int, note: str) -> bool:
+    """dq_claim.record_claim 재사용 자기신고. 실패는 stderr 로그 후 False — 산출을 깨지 않는다."""
+    try:
+        conn = dq_claim._open_conn()
+    except Exception as exc:
+        LOG.warning("자기신고 커넥션 실패(%s: %s)", type(exc).__name__, exc)
+        return False
+    try:
+        dq_claim.record_claim(conn, runner, table, claimed_rows=claimed_rows,
+                              persisted_rows=persisted_rows, source_rows=source_rows, note=note)
+        return True
+    except Exception as exc:
+        LOG.warning("자기신고 기록 실패(%s: %s)", type(exc).__name__, exc)
+        return False
+    finally:
+        conn.close()
 
 
 def main() -> int:
@@ -286,6 +443,15 @@ def main() -> int:
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+    stored_rows = _verify_stored(OUT, data["self_report"]["built_rows"])
+    claimed = _self_claim(
+        "net_expectancy",
+        "report_json",
+        source_rows=data["self_report"]["source_rows"],
+        claimed_rows=data["self_report"]["built_rows"],
+        persisted_rows=stored_rows,
+        note="since=%s" % (args.since or "all"),
+    )
 
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
@@ -323,7 +489,24 @@ def main() -> int:
     print("  일자별 (net):")
     for day, s in list(data["by_day"].items())[-8:]:
         print(f"    {day}  n={s['n']:2}  net {s['net_pnl']:+8,.0f}  건당 {s['net_per_trade']:+7,.1f}")
+    ret_stat = data["return_stats"]
+    r_stat = data["r_stats"]
+    print()
+    print("  통계 판정:")
+    if ret_stat["n"]:
+        print(f"    수익률 기준  n={ret_stat['n']}  평균 {ret_stat['mean']:+.3f}%  sd {ret_stat['sd']:.2f}%"
+              f"  t={ret_stat['t']:.2f}  95%CI [{ret_stat['ci95_low']:.2f}, {ret_stat['ci95_high']:+.2f}]")
+        print(f"    R 기준       n={r_stat['n']}  평균 {r_stat['mean']:+.2f}R  sd {r_stat['sd']:.2f}R"
+              f"  승률 {r_stat['win_rate']:.1f}%")
+        parts = [f"+{target}% → {p['n']:,}건({p['days']:,}일)"
+                 for target, p in data["power"].items() if p["n"] is not None]
+        print("    필요 표본    " + " · ".join(parts))
+    else:
+        print("    표본 없음 — 통계 판정 보류")
     print(f"\n  저장: {OUT}")
+    print("  자기신고: 소스 %s행 → 파싱 %s행 → 저장 %s행%s"
+          % (data["self_report"]["source_rows"], data["self_report"]["built_rows"],
+             stored_rows, "" if claimed else " (DQ 미기록)"))
     return 0
 
 
