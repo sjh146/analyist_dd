@@ -574,6 +574,39 @@ def load1():
         return 0.0
 
 
+def top_cpu_consumers(n=3, min_pct=5.0):
+    """지금 CPU 를 가장 많이 쓰는 프로세스 요약 (예: 'postgres 170% · python 100%').
+
+    왜(실측 2026-12-03 04:0x): 틱이 '부하 과다 load1=5.47'만 남겨서 원인이 **외부 서비스**
+    (postgres 배치·수집기)인지 **우리 실험**인지 로그만으로 알 수 없었다 → 매번 사람이 ps 를
+    다시 쳐야 했고, '우리 실험이 도는 중'이라는 오독 위험도 있었다. 거부 사유에 원인을 붙인다.
+    실패해도 None(판정에는 영향 없음).
+    """
+    try:
+        out = subprocess.run(["ps", "-eo", "pcpu=,args=", "--sort=-pcpu"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        return None
+    rows = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        pct_s, _, args = line.strip().partition(" ")
+        try:
+            pct = float(pct_s)
+        except ValueError:
+            continue
+        if pct < min_pct:
+            break
+        name = os.path.basename(args.split()[0]) if args.split() else "?"
+        if name.startswith("postgres"):
+            name = "postgres"
+        rows.append(f"{name} {pct:.0f}%")
+        if len(rows) >= n:
+            break
+    return " · ".join(rows) or None
+
+
 def cpu_idle_pct(interval=1.0):
     """즉시 CPU 유휴율(%). load1 은 '대기 중 작업'까지 세어 장외 잡음을 과대평가하므로
     시작 판단에는 실측 유휴율을 함께 본다. 읽기 실패 시 None(판단은 load 로만)."""
@@ -887,8 +920,10 @@ def guards(force=False, item=None) -> tuple:
         else:
             _why = (f"load1={l:.2f} > {_limit}" if l > _limit
                     else f"CPU idle={_idle:.1f}% < {CPU_IDLE_MIN}%")
+            _who = top_cpu_consumers()
             return False, (f"부하 과다 {_why} — CPU 사용 중(우리 실험 포함)이라 시작 안 함 "
-                           f"(다음 틱 재시도 · 장외 문턱 {_limit}/idle {CPU_IDLE_MIN}%)")
+                           f"(다음 틱 재시도 · 장외 문턱 {_limit}/idle {CPU_IDLE_MIN}%"
+                           + (f" · 상위 CPU: {_who}" if _who else "") + ")")
     return True, "ok"
 
 
@@ -9390,10 +9425,10 @@ def tick(force=False):
 
 
     it = next_item(load_backlog(), force)
-    ok, why = guards(force, it)
-    if not ok:
-        print(f"대기: {why}")
-        return 0
+    # 먼저 '실행 가능한 항목이 있는가' 를 본다. guards 를 먼저 부르면 부하·장중 사유로 조기 반환해
+    # **큐가 달력(not_before)으로 막힌 사실이 매시간 '부하 과다'로 위장**된다(실측 2026-12-03 00~04시:
+    # pending 6건 전부 not_before 게이트였는데 틱은 6시간 내리 '부하 과다'만 보고 → 사람은 부하가
+    # 풀리면 돌 것이라 오독. 실제로는 가장 이른 게이트가 그날 19:30 이었다).
     if not it:
 
 
@@ -9421,6 +9456,10 @@ def tick(force=False):
 
         for line in source_axis_sweep_note():
             print(line)
+        return 0
+    ok, why = guards(force, it)
+    if not ok:
+        print(f"대기: {why}")
         return 0
     start_background(it["id"], force)
     print(f"시작: {it['id']} — {it['title']} (기대 {it.get('expected')}, 비용 {it.get('cost')})")
