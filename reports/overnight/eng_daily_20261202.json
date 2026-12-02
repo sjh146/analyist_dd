@@ -1,0 +1,147 @@
+{
+ "date": "2026-12-02",
+ "stage": "daily_offhours",
+ "role": "engineer",
+ "challenger": {
+  "dir": "app/models/champion_cand",
+  "trained_at": "2026-12-02T11:37:40",
+  "n_rows": 11584,
+  "n_features": 210,
+  "up_rate": 0.4252,
+  "fit_end": "2026-11-13",
+  "val_start": "2026-11-13",
+  "data_end": "2026-12-02",
+  "single_split_ensemble_auc": 0.5787,
+  "deployed_substance_auc": 0.5676,
+  "model_aucs": {
+   "xgboost": 0.5269,
+   "lightgbm": 0.5762,
+   "catboost": 0.577
+  },
+  "robust_auc": 0.4791,
+  "robust_folds": [
+   0.5066,
+   0.4514,
+   0.4794
+  ],
+  "robust_folds_requested": 5,
+  "robust_folds_evaluated": 3,
+  "robust_fold_std": 0.0225,
+  "expectancy_pct_all": 0.2043,
+  "expectancy_t": 0.81,
+  "n_sessions": 113,
+  "n_trades": 1771,
+  "expectancy_in_sample_pct": 0.2043,
+  "in_sample_sessions": 113,
+  "expectancy_oos_pct": null,
+  "oos_sessions": 0,
+  "halves": {
+   "front_pct": 0.1312,
+   "back_pct": 0.2762,
+   "stable": "both_positive"
+  }
+ },
+ "champion": {
+  "dir": "app/models/champion",
+  "files_mtime": "2026-10-01 (모델 파일 미교체)",
+  "feature_names": 199,
+  "baseline_auc_recorded": 0.5548,
+  "baseline_metric": "ensemble_auc(단일분할)",
+  "robust_auc": 0.4807,
+  "robust_folds": [
+   0.4468,
+   0.5146
+  ],
+  "robust_folds_requested": 5,
+  "robust_folds_evaluated": 2,
+  "robust_fold_std": 0.0339,
+  "expectancy_all_pct": -0.1881,
+  "expectancy_in_sample_pct": -0.2198,
+  "expectancy_oos_pct": -0.0764,
+  "oos_sessions": 25,
+  "oos_t": -0.13,
+  "oos_halves": {
+   "front_pct": -0.2622,
+   "back_pct": 0.0951,
+   "stable": "unstable"
+  }
+ },
+ "gate": {
+  "command": "champion_promote --candidate app/models/champion_cand --champion app/models/champion --dry-run --require-expectancy",
+  "status_before_fix": "would_promote",
+  "status_after_fix": "would_block_live_score",
+  "real_run_would_be": "blocked_live_score (live gate 검사가 복사 이전에 있음, 파일:line services/xgboost-ml/app/training/champion_promote.py L487-499)",
+  "live_score_gate": {
+   "status": "blocked",
+   "candidate_signals": 0,
+   "champion_signals": 0,
+   "threshold": 0.55,
+   "candidate_max": 0.47758,
+   "ts": "2026-12-02T20:56:44"
+  },
+  "verdict": "kept_incumbent",
+  "why": "① 라이브 스코어 게이트 blocked(후보·챔피언 모두 0신호) ② 돈 증거 +0.2043%p 는 113/113 세션이 후보 학습구간(fit_end 11-13, 표본 종료 11-09) → OOS 0세션 ③ 다중폴드 AUC 0.4791 < 챔피언 0.4807(개선 −0.0016, 폴드 집합도 3 vs 2 로 짝 아님)",
+  "real_run": {
+   "status": "blocked_live_score",
+   "promoted": false,
+   "champion_pkl_md5_unchanged": true,
+   "verified": "md5sum -c before/after 실제 실행"
+  }
+ },
+ "evidence_protocol": {
+  "measurement": "scripts/_expectancy_is_oos_split.py --dump-sessions",
+  "sample": {
+   "path": "app/reports/close_gate_probe_trades.csv",
+   "n_rows": 2251,
+   "n_sessions": 113,
+   "date_start": "2026-05-26",
+   "date_end": "2026-11-09",
+   "topk": 3,
+   "exit": "next_open",
+   "fee_round_trip_pct": 0.21,
+   "fillable_filter": "day_change_pct < 25.0"
+  },
+  "artifact": "reports/overnight/expectancy_is_oos_split_20261202.json"
+ },
+ "viable_oos_window": {
+  "start": "2026-11-16",
+  "end": "2026-12-01",
+  "sessions": 12,
+  "after_purge_h5": 8,
+  "note": "후보 fit_end 11-13 이후의 진짜 OOS 는 12세션(퍼지 후 8)뿐 — 게이트 표본 113세션의 7%"
+ },
+ "live_input_break_reference": {
+  "report": "data/reports/cg632_live_input_gap.json",
+  "date": "2026-12-01",
+  "scores_max": 0.2979,
+  "n_ge_055": 0,
+  "all_zero_features": 37,
+  "ml_predictions": {
+   "2026-11-30": {
+    "n": 3170,
+    "ge055": 189,
+    "max": 0.724
+   },
+   "2026-12-01": {
+    "n": 3170,
+    "ge055": 0,
+    "max": 0.3748
+   }
+  },
+  "market_data_20261202_rows": 206
+ },
+ "code_changes": [
+  {
+   "commit": "4ee8da3",
+   "file": "services/xgboost-ml/app/training/champion_promote.py",
+   "change": "dry-run 이 live_score_gate 를 먼저 평가 → status=would_block_live_score",
+   "verification": "/tmp/verify_promote_gate.py 6/6 PASS"
+  }
+ ],
+ "cycles_today": {
+  "CG459": "1차 rc=1(30.3분) → 재실행 rc=0 노이즈(국면 게이트 축 종결)",
+  "CG640/CG641": "drop-const 축 종결 — OFF 폴드 비트동일 [0.5233,0.5201,0.5606,0.5926,0.5103] 0.5414",
+  "CG466": "인트라데이 16/20 완전일, 20일 도달 추정 12-09",
+  "FAC-03": "게이트 열린 전략 0/5 — 신호 0 정상"
+ }
+}
