@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-01T21:19:02+09:00",
+  "updated_at": "2026-12-02T15:18:59+09:00",
   "owner": "quant-researcher",
   "purpose": "장외 자율 데이터 수집·품질 백로그. 각 항목은 재현 명령과 DQ 기준(check)을 스스로 갖고, scripts/researcher_cycle.py 가 앞에서부터 실행한다.",
   "rules": [
@@ -685,13 +685,18 @@
           "ts": "2026-12-01T02:48:11+09:00",
           "rc": 0,
           "detail": "T17: 1 >= 1 → 충족"
+        },
+        {
+          "ts": "2026-12-02T02:47:50+09:00",
+          "rc": 0,
+          "detail": "T17: 1 >= 1 → 충족"
         }
       ],
       "result": {
         "detail": "T17: 1 >= 1 → 충족",
         "check_value": 1.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_T17_20261201-024811.log"
+        "log": "data/reports/res_cycle/logs/res_T17_20261202-024750.log"
       }
     },
     {
@@ -1520,13 +1525,18 @@
           "ts": "2026-11-30T22:47:35+09:00",
           "rc": 0,
           "detail": "R27: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-12-01T22:48:25+09:00",
+          "rc": 0,
+          "detail": "R27: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R27: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R27_20261130-224735.log"
+        "log": "data/reports/res_cycle/logs/res_R27_20261201-224824.log"
       },
       "note": " || **[2026-10-09 21:1x 스캔 — 자기신고 미배선 러너 목록]** 크론이 실제로 돌리는데 dq_runner_claim 행을 만들지 않는 수집 경로 3개(배선조차 없음, R23 텍스트 휴리스틱에도 걸린다): ① `kis_backfill_range.py`(kis_backfill.sh) — record_claim 문자열 0 ② `run_close_job.py`(close_job.sh) — 컨테이너 내부라 dq_claim.py 모듈 부재(R28 유형 → phase 로그 브리지 필요) ③ `run_swing_job.py`(swing_pipeline.sh 도 동일, claim 브리지 0). 다음 사이클: ②③은 full_pipeline_dd.sh 의 `scripts/yf_claim_from_phase_log.py` 를 그대로 재사용, ①은 러너 내부 배선(크론 파일 무수정)."
     },
@@ -2208,13 +2218,18 @@
           "ts": "2026-12-01T00:47:41+09:00",
           "rc": 0,
           "detail": "R41: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-12-02T00:48:27+09:00",
+          "rc": 0,
+          "detail": "R41: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R41: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R41_20261201-004732.log"
+        "log": "data/reports/res_cycle/logs/res_R41_20261202-004816.log"
       },
       "notes": " [2026-11-20 21:2x 수리 — 부분 스냅샷 가드, 자율] 실측: 리서처 틱 R41 command(`--today`)는 18:47 에 도는데 일봉 적재(daily_bars.sh)는 18:55 에 끝난다 → `--today` 는 'DB 최신 날짜'를 쓰므로 18:47 에는 **전일 세션(11-19)이 yfinance 스윕분만 든 상태**로 잡혀 기존 정상 기록을 덮었다(11-19: scored 3832→3722 · trade_value_sum 17.99조→null · breadth 64.7→70.9 · adr 2.24→2.72). 19:40 원장 크론(Hermes job 10212cee483b)이 재기록해 53분 뒤 복구 — 그 사이 엔지니어 틱·피드가 그 값을 읽는다. 수리는 시각 하드코딩이 아니라 **내용 판정**: `_looks_partial(new, prev)` = 봉수가 기존×0.98 미만이거나 거래대금 있는 기록을 0/null 로 덮으려 하면 skip(+`--force` 로만 강제). 상향·동일 재실행은 통과하므로 멱등 계약 유지. 회귀 8건 `tests/test_market_pattern_ledger_partial_guard.py`(기존 커버리지 검사 20건 포함 28 통과). 실경로 검증 2종: ① 정상 데이터로 `--today` → changed sessions [] (오탐 없음, 64세션 불변) ② 실 DB + 18:47 로그값(scored 3722·tv null)을 주입 → `[guard] 부분 스냅샷 … 차단` 후 11-19 기록 3832·17.99조 보존."
     },
@@ -2319,13 +2334,18 @@
           "ts": "2026-12-01T06:48:35+09:00",
           "rc": 0,
           "detail": "R43: 0 <= 0 → 충족"
+        },
+        {
+          "ts": "2026-12-02T06:47:40+09:00",
+          "rc": 0,
+          "detail": "R43: 0 <= 0 → 충족"
         }
       ],
       "result": {
         "detail": "R43: 0 <= 0 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R43_20261201-064806.log"
+        "log": "data/reports/res_cycle/logs/res_R43_20261202-064720.log"
       }
     },
     {
@@ -2391,13 +2411,18 @@
           "ts": "2026-12-01T04:48:24+09:00",
           "rc": 0,
           "detail": "R44: 0 <= 1 → 충족"
+        },
+        {
+          "ts": "2026-12-02T04:48:32+09:00",
+          "rc": 0,
+          "detail": "R44: 0 <= 1 → 충족"
         }
       ],
       "result": {
         "detail": "R44: 0 <= 1 → 충족",
         "check_value": 0.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R44_20261201-044754.log"
+        "log": "data/reports/res_cycle/logs/res_R44_20261202-044806.log"
       },
       "approved_by": "2026-11-21",
       "note": "[11-21 사용자 승인] sns_post_features 일일 배선 승인 — writer 는 있는데 스케줄이 없어 5거래일 동결."
@@ -2847,6 +2872,48 @@
         "리뷰보드 승인: scripts/full_pipeline_dd.sh 는 공용 오케스트레이터(리서처 소유 아님) — phase 1-3 을 (A) 삭제하지 말고 상주 서비스 헬스체크(`docker exec stock_news_analyzer curl -s localhost:9101/health`)가 정상이면 건너뛰기, (B) 폴백일 때만 600s 유지. 권고=(A)"
       ],
       "notes": "삭제보다 조건부 스킵을 권한다 — 상주 서비스가 죽은 날 phase 1-3 이 유일한 분석 경로다. 또 rc=124 를 ok=True 로 찍는 자기신고 규약도 함께 손봐야 한다(실패가 성공으로 기록되는 유형)."
+    },
+    {
+      "id": "R59",
+      "title": "15:47 sync_exit_prices 크론이 브로커 링크 끊김 구간에 돌아 'fixed 0 of N'으로 조용히 실패 → 저널 청산가가 트리거가로 남아 손익이 낙관 편향",
+      "status": "pending",
+      "priority": 3,
+      "kind": "defect",
+      "recurring": true,
+      "affects_model": true,
+      "owner": "trader",
+      "hypothesis": "마감 후 15:47 에는 브리지/Creon 세션이 끊겨 /daily_pnl 이 빈 목록을 돌려준다. sync_closed_prices 는 브로커 사전이 비면 '검사 N행 / 정정 0행'으로 정상 종료하므로, 실패와 '정정할 것이 없음'이 로그에서 구분되지 않는다.",
+      "evidence": "실측 2026-12-02: reports/cron_sync_exit_prices.log 11-30 'fixed 0 of 5', 12-01 'fixed 0 of 7'(둘 다 rc=0). 같은 바이너리를 15:17에 손으로 돌리자 'fixed 5 of 6'으로 5행 정정(356680 19,800→19,748 · 203650 2,880→2,869 · 089890 40,850→40,713 · 456010 28,650→28,589 · 082270 14,200→14,169). bridge_sup.log 에 12-01 15:25~15:29 'bridge not connected (poll 1/3)' 3회, 12-02 09:00~09:24 5회 — 마감·개장 직후 링크가 실제로 끊긴다. 미정정 상태의 저널 낙관 편향은 오늘 533원(브로커 평균 청산가 대비).",
+      "method": "① 래퍼(/home/jhshi/cron/sync_exit_prices.sh)에 health 로그 + 'fixed 0 of N' 경고 추가(적용). ② 도구가 브로커 사전이 비면 비정상 종료하도록 trader-agent 쪽 수정(터미널 세션 소유 — 핸드오프). ③ 16:20 재시도 크론 추가로 16:40 체결 적재 전 정정 보장.",
+      "command": "tail -20 /home/jhshi/analyist_dd/reports/cron_sync_exit_prices.log"
+    },
+    {
+      "id": "R60",
+      "title": "부분체결 뒤 추가 체결이 저널 수량에 반영되지 않아 1주가 통째로 누락(024850 저널 2주 vs 브로커 3주)",
+      "status": "pending",
+      "priority": 2,
+      "kind": "defect",
+      "recurring": false,
+      "affects_model": true,
+      "owner": "trader",
+      "hypothesis": "진입 주문이 부분체결(2/3)로 저널에 기록된 뒤 남은 1주가 같은 세션에 체결됐지만 저널 qty 는 2로 남았다. 모니터는 브로커 평균가(19,252.67)로 3주를 관리했고 청산도 3주를 팔았는데, 청산 행은 2주 기준으로 손익을 계산해 1주 손익(-203원)이 사라졌다.",
+      "evidence": "실측 2026-12-02 runner.log:9925 'filled buy 024850 qty 3 @ 19250 (order 0) [partial: broker filled 2]' → 이후 monitor 는 entry 19,252.6667(3주 평균)로 표시. 브로커 /daily_pnl: 024850 buy_qty 3 / avg_buy 19,252 / sell_qty 3 / avg_sell 19,049. 저널 id 57 은 qty 2 · price 19,250 이었다 → 브로커 값으로 qty 3 · 19,252 · 19,049 정정(게이트웨이 세션 수행, pnl -400→-609).",
+      "method": "① 부분체결 기록 시 남은 수량을 pending 으로 유지하고 다음 사이클에 브로커 보유수량으로 저널 qty 를 재대조(adopt 경로 재사용). ② 저널 qty 와 브로커 당일 매수수량이 다른 행을 일일 감사에 추가.",
+      "command": "grep -n 'partial: broker filled' /mnt/c/Users/jhshi/trader-agent/runner.log | tail"
+    },
+    {
+      "id": "R61",
+      "title": "저널 pnl 의 net/gross 규약이 도구마다 다르다 — sync 는 gross 재계산, export_fills 는 pnl=net 가정, 계좌는 수수료 미부과(실측)",
+      "status": "pending",
+      "priority": 4,
+      "kind": "investigate",
+      "recurring": true,
+      "affects_model": true,
+      "owner": "trader",
+      "hypothesis": "세 곳이 서로 다른 규약을 가정한다: ① 청산 경로는 pnl=gross-fees(모델 요율), ② tools/sync_exit_prices.py 는 pnl=(exit-entry)*qty 로 덮어써 gross 로 만든다, ③ tools/export_fills.py 는 journal pnl 을 net 으로 보고 gross=net+fees 로 유도한다. 그리고 계좌 자체는 오늘 수수료·세금을 부과하지 않았다.",
+      "evidence": "실측 2026-12-02: equity 248,288→247,085(-1,203원) vs 브로커 평균단가 손익 -1,201원 → 왕복 요율 모델 464원이 equity 에 반영되지 않음(차이 2원). 같은 날 저널: 청산 경로가 쓴 fees 464원(pnl=net), sync 가 덮은 뒤 pnl=gross. 어제(12-01) 저널 sum(pnl)=+1,593 vs equity +1,597(차이 4원)로 같은 패턴.",
+      "method": "① 계좌가 실제로 비용을 부과하는지 확정(모의/실계좌 구분 + CpTd6032 원단위 체결내역). ② 확정 전까지 sync 는 prices 만 쓰고 pnl 은 건드리지 않도록 변경. ③ export_fills 의 net 가정과 청산 경로의 fee 모델을 한 규약으로 통일하고 테스트로 고정.",
+      "command": "curl --noproxy '*' -s http://127.0.0.1:8100/daily_pnl"
     }
   ]
 }
