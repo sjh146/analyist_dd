@@ -1,0 +1,114 @@
+{
+ "panel": "/app/app/models/wf/panel_200liq_short.npz",
+ "n_rows": 54497,
+ "n_dates_total": 279,
+ "n_dates_scored": 274,
+ "champion_feature_names": 199,
+ "missing_from_panel": [],
+ "label": "h5 forward return, per-date top 30% = 1 (LS_quant_q30_h5 정의)",
+ "weights_from_robust_auc": {
+  "xgb": 0.5236,
+  "lgb": 0.5663,
+  "cat": 0.5262
+ },
+ "models_available": [
+  "xgb",
+  "lgb",
+  "cat"
+ ],
+ "arms": {
+  "xgb": {
+   "n_dates": 274,
+   "daily_auc_mean": 0.5065,
+   "daily_auc_std": 0.0879,
+   "min": 0.2127,
+   "max": 0.8292,
+   "frac_dates_gt_052": 0.3759
+  },
+  "lgb": {
+   "n_dates": 274,
+   "daily_auc_mean": 0.4866,
+   "daily_auc_std": 0.0977,
+   "min": 0.1947,
+   "max": 0.857,
+   "frac_dates_gt_052": 0.3248
+  },
+  "cat": {
+   "n_dates": 274,
+   "daily_auc_mean": 0.4991,
+   "daily_auc_std": 0.0866,
+   "min": 0.2371,
+   "max": 0.8112,
+   "frac_dates_gt_052": 0.3431
+  },
+  "eq_ensemble": {
+   "n_dates": 274,
+   "daily_auc_mean": 0.4959,
+   "daily_auc_std": 0.0984,
+   "min": 0.1931,
+   "max": 0.8685,
+   "frac_dates_gt_052": 0.3394
+  },
+  "wavg_ensemble": {
+   "n_dates": 274,
+   "daily_auc_mean": 0.4953,
+   "daily_auc_std": 0.0987,
+   "min": 0.1937,
+   "max": 0.8687,
+   "frac_dates_gt_052": 0.3358
+  }
+ },
+ "paired": {
+  "lgb": {
+   "paired_delta_vs_xgb": -0.02,
+   "t": -4.18,
+   "win_rate": 0.3978,
+   "n_dates": 274
+  },
+  "cat": {
+   "paired_delta_vs_xgb": -0.0074,
+   "t": -1.55,
+   "win_rate": 0.4526,
+   "n_dates": 274
+  },
+  "eq_ensemble": {
+   "paired_delta_vs_xgb": -0.0106,
+   "t": -4.26,
+   "win_rate": 0.3796,
+   "n_dates": 274
+  },
+  "wavg_ensemble": {
+   "paired_delta_vs_xgb": -0.0112,
+   "t": -4.37,
+   "win_rate": 0.3759,
+   "n_dates": 274
+  }
+ },
+ "period_xgb": {
+  "third1": {
+   "span": [
+    "2025-09-15",
+    "2026-02-02"
+   ],
+   "n_dates": 93,
+   "xgb_daily_auc": 0.4734
+  },
+  "third2": {
+   "span": [
+    "2026-02-03",
+    "2026-06-23"
+   ],
+   "n_dates": 93,
+   "xgb_daily_auc": 0.51
+  },
+  "third3": {
+   "span": [
+    "2026-06-24",
+    "2026-11-09"
+   ],
+   "n_dates": 88,
+   "xgb_daily_auc": 0.5378
+  }
+ },
+ "note": "일별 횡단면 AUC 평균. 학습 없음 — 아티팩트 채점만. AUC 만으로 승격 금지(스킬 최우선 규칙)."
+}

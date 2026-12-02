@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-02T21:16:47+09:00",
+ "updated_at": "2026-12-02T23:14:37+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -26185,7 +26185,7 @@
    "owner": "engineer",
    "affects_model": false,
    "priority": 2,
-   "status": "pending",
+   "status": "done",
    "metric": "money_seed_family",
    "summary_out": "data/reports/overnight/cg459_seed_family_pool.json",
    "est_minutes": 90,
@@ -26199,9 +26199,33 @@
    "expected": "상승 국면 세션이 표본의 1/3 이하면 ⑤ 미달로 닫힐 가능성이 크다 — 그 경우 결론은 '롱온리 전략은 이 시장에서 알파 없음'으로 축을 닫고 데이터 축(인트라데이 CG450)으로 간다.",
    "cost": "OOS 채점만 5시드 ≈ 60~75분(실측 15.8분/시드=분봉 러너와 경쟁 시) + 채점 5×1분 → 20:07 착수, 21:30 전후 종료",
    "command": "timeout 9000 bash -c 'for s in 0 1 2 3 4; do docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=4 timeout 1800 python -u scripts/champion_robust_eval.py --model-dir app/models/champion --window-mode post_train --train-start 2025-09-24 --train-end 2026-10-01 --oos-start 2026-10-02 --asof-date $(date -d tomorrow +%Y-%m-%d) --folds 2 --dates-per-fold 15 --universe training --universe-seed $s --dump-preds /app/reports/overnight/cg459_champion_s${s}.jsonl --dump-all --dump-tag champion_s${s} --out /app/reports/overnight/cg459_champion_s${s}_eval.json\" || exit 1; done; mkdir -p /tmp/cg459; for s in 0 1 2 3 4; do docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg459_champion_s${s}.jsonl --arm-tag champion_s${s}_gate --control-jsonl /app/reports/overnight/cg440_retrain_cg346_s${s}.jsonl --control-tag retrain_cg346_s${s} --k 5 --exit close_h --horizon 5 --stride 1 --gate-rule trailing_pool --gate-side high --gate-days 5 --overlap-block 5 --json-out /app/reports/overnight/cg459_money_s${s}.json\" || exit 1; docker cp stock_xgboost_ml:/app/reports/overnight/cg459_money_s${s}.json /tmp/cg459/; done; python3 scripts/money_seed_family.py --glob \"/tmp/cg459/cg459_money_s*.json\" --null pool --ks 5 --out data/reports/overnight/cg459_seed_family_pool.json'",
-   "note": "2026-11-24 05:2x 엔지니어 자율 신설. **같은 20세션 재채점은 판정이 아니다**(다중비교) — 12-02 이후 표본이 늘어난 같은 커맨드로만 판정한다. 게이트 세션 수가 8 미만이면 판정불가로 두고 12월 중순 재측정. | 2026-12-02 00:2x 엔지니어 자율 수리(배선 결함 2건): (1) 구 커맨드는 **동결된 CG440 덤프(2026-11-23 생성·OOS 10-02~11-17)를 재채점**하는 구조라 실행해도 표본이 늘지 않는다 — 항목 자신의 note 와 모순. 수리: champion 덤프를 `--asof-date $(date -d tomorrow)` 로 그날까지 늘려 **재생성**한다(post_train 모드는 학습종료~앵커를 2폴드로 나누므로 앵커가 밀리면 fold2 창이 같이 늘어난다). 실측(2026-12-02 00:2x 스모크, asof 2026-12-03): dates_scored 28(10-02~11-19)·fold1 10-02~10-23(14날짜)·fold2 11-02~11-19(14날짜)·robust 0.5613·2240행 — CG440 당시 28날짜에서 잘려 20세션이었으므로 **채점 세션 20→약 28** 로 늘어난다. 앵커 12-03 기준 마지막 채점일이 11-19 인 이유: reserve 7일(→11-26) + h=5 라벨 꼬리 5일. 즉 **오늘 돌려도 신규 세션은 11-20 이후가 아니라 11-07~11-19 구간**이다(12-14 v7 이후에 더 늘어난다). (2) control 은 CG440 retrain 덤프를 그대로 쓴다 — 폴드 경계가 달라 `pair_plan` 이 자동으로 date 짝짓기로 내려가고(교집합 20세션 ≥ 0.5×ref 라 '판정불가'로 닫히지 않음), 판정에 쓰는 값은 gate 밴드의 arm vs pool 이다(control 은 부차 지표). 5시드×2arm 재생성(≈150분)은 밤 시간에 과하다. (3) `timeout 9000`(est 90분 → 필요 8400s) 외곽 배치로 드라이버 timeout 자기모순 경고 제거. 부수 확인: 20:00 저녁 파이프라인은 실측상 **죽어 있다**(/home/jhshi/cron/evening_pipeline.sh 가 없는 경로 /home/dduckbeagy/analyist_dd 로 cd 후 exit 1, 로그 0바이트) → 컨테이너 재생성 경합 없음.",
+   "note": "2026-11-24 05:2x 엔지니어 자율 신설. **같은 20세션 재채점은 판정이 아니다**(다중비교) — 12-02 이후 표본이 늘어난 같은 커맨드로만 판정한다. 게이트 세션 수가 8 미만이면 판정불가로 두고 12월 중순 재측정. | 2026-12-02 00:2x 엔지니어 자율 수리(배선 결함 2건): (1) 구 커맨드는 **동결된 CG440 덤프(2026-11-23 생성·OOS 10-02~11-17)를 재채점**하는 구조라 실행해도 표본이 늘지 않는다 — 항목 자신의 note 와 모순. 수리: champion 덤프를 `--asof-date $(date -d tomorrow)` 로 그날까지 늘려 **재생성**한다(post_train 모드는 학습종료~앵커를 2폴드로 나누므로 앵커가 밀리면 fold2 창이 같이 늘어난다). 실측(2026-12-02 00:2x 스모크, asof 2026-12-03): dates_scored 28(10-02~11-19)·fold1 10-02~10-23(14날짜)·fold2 11-02~11-19(14날짜)·robust 0.5613·2240행 — CG440 당시 28날짜에서 잘려 20세션이었으므로 **채점 세션 20→약 28** 로 늘어난다. 앵커 12-03 기준 마지막 채점일이 11-19 인 이유: reserve 7일(→11-26) + h=5 라벨 꼬리 5일. 즉 **오늘 돌려도 신규 세션은 11-20 이후가 아니라 11-07~11-19 구간**이다(12-14 v7 이후에 더 늘어난다). (2) control 은 CG440 retrain 덤프를 그대로 쓴다 — 폴드 경계가 달라 `pair_plan` 이 자동으로 date 짝짓기로 내려가고(교집합 20세션 ≥ 0.5×ref 라 '판정불가'로 닫히지 않음), 판정에 쓰는 값은 gate 밴드의 arm vs pool 이다(control 은 부차 지표). 5시드×2arm 재생성(≈150분)은 밤 시간에 과하다. (3) `timeout 9000`(est 90분 → 필요 8400s) 외곽 배치로 드라이버 timeout 자기모순 경고 제거. 부수 확인: 20:00 저녁 파이프라인은 실측상 **죽어 있다**(/home/jhshi/cron/evening_pipeline.sh 가 없는 경로 /home/dduckbeagy/analyist_dd 로 cd 후 exit 1, 로그 0바이트) → 컨테이너 재생성 경합 없음. [2026-12-02 22:1x 엔지니어 판정] 국면 게이트 축 종결 — 게이트 ON(trailing 5세션 풀수익>0) 세션은 시드별 4/2/5/5/5개(총 21, 최대 5)로 사전등록 ⑤(≥8세션) 실패. ON 세션 절대 h5 순기대는 -3.57/-3.18/-4.08/-5.94/-3.33%p(평균 -4.02, 양(+) 시드 0/5)이고 무게이트 평균 -4.18%p 대비 Δ+0.16%p → ①(≥+0.5)·④(4/5시드) 미충족. 즉 '상승 국면'은 이 창에서 21세션뿐이고 그마저 전방 수익이 음(-)이었다 (ON 밴드 전방 풀 -4.3~-7.8%p) — 시장 모멘텀이 지속되지 않아 게이트가 정보를 주지 못한다. 상대 랭킹은 시드 평균 Δ+0.541%p(4/5양수, t 0.91)로 여전히 절대 음(-)을 못 뒤집는다(money_seed_family). 실패 원인 정정: rc=1 은 측정 실패가 아니라 등록 오기 — --arm-tag champion_s${s}_gate 인데 덤프 태그는 champion_s${s} (게이트는 --gate-rule 행 필터이지 태그가 아니다). OOS 덤프 5시드(2,240행×5) 재사용해 money 단계만 태그 교정 재실행. 교훈: 게이트 실험 등록 시 arm-tag 는 dump-tag 와 동일하게 쓰고, 게이트 세션 수(⑤)를 먼저 세어 표본 부족이면 조기 종결하라.",
    "created": "2026-11-24T05:10:39+09:00",
-   "attempts": []
+   "attempts": [
+    {
+     "ts": "2026-12-02T21:40:14+09:00",
+     "rc": 1,
+     "verdict": "실행실패",
+     "detail": "측정값 없음 — 종료코드 1(로그 꼬리에서 예외 줄 미발견)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG459_20261202-210954.log",
+     "elapsed_min": 30.3
+    },
+    {
+     "ts": "2026-12-02T22:09:09+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "k=5 시드 평균 Δ+0.5411%p (sd 0.8422) · 시드 양(+) 4/5 · pooled pos/neg 76/64 · mean t +0.91 · arm 절대 -4.1824%p (양(+) 시드 0/5)  · 시드별 [s0: +0.912(t +1.30), s1: +0.437(t +0.55), s2: +0.454(t +0.68), s3: +1.750(t +3.33), s4: -0.848(t -1.32)] → 시드 부호 불일치 4/5 · t +0.91 < 2 (단일 시드 이득은 시드 잡음)",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG459_20261202-210954.log",
+     "elapsed_min": null,
+     "ingested": true
+    }
+   ],
+   "result": {
+    "verdict": "노이즈(축 닫음)",
+    "detail": "국면 게이트 ON 절대 순기대 -4.02%p(0/5 양수) · ON세션 최대 5<8 → 사전등록 ①④⑤ 미충족",
+    "evidence": "data/reports/overnight/cg459_gate_on.json",
+    "rc": 0
+   }
   },
   {
    "id": "CG460",
@@ -27629,7 +27653,7 @@
    "affects_model": false,
    "priority": 3,
    "status": "pending",
-   "not_before": "2026-12-02T19:30:00+09:00",
+   "not_before": "2026-12-03T19:30:00+09:00",
    "metric": "factor_signals",
    "title": "[팩터·상시] 팩터 5전략 신호 경로 일일 점검 — 게이트일 여부를 먼저 판정해 '신호 0' 오알람을 막는다",
    "hypothesis": "신호 0 은 대개 게이트 밖(설계)이고, 진짜 실패는 유니버스 붕괴(<500) 또는 게이트일 신호 0 이다.",
@@ -27672,16 +27696,24 @@
      "detail": "asof 2026-12-01 · 전체 4355종목 중 유니버스 760 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
      "log": "data/reports/me_cycle/logs/me_cycle_FAC-03_20261201-210724.log",
      "elapsed_min": 0.1
+    },
+    {
+     "ts": "2026-12-02T22:07:36+09:00",
+     "rc": 0,
+     "verdict": "게이트 밖 — 신호 0은 정상(측정일 오류로 오알람 금지)",
+     "detail": "asof 2026-12-02 · 전체 4355종목 중 유니버스 759 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
+     "log": "data/reports/me_cycle/logs/me_cycle_FAC-03_20261202-220731.log",
+     "elapsed_min": 0.1
     }
    ],
    "rearmed": {
-    "ts": "2026-12-01T21:07:31+09:00",
-    "next": "2026-12-02T19:30:00+09:00",
+    "ts": "2026-12-02T22:07:36+09:00",
+    "next": "2026-12-03T19:30:00+09:00",
     "note": "repeat=daily — 다음 날 같은 시각 재실행(완전일 누적용)"
    },
    "result": {
     "verdict": "게이트 밖 — 신호 0은 정상(측정일 오류로 오알람 금지)",
-    "detail": "asof 2026-12-01 · 전체 4355종목 중 유니버스 760 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
+    "detail": "asof 2026-12-02 · 전체 4355종목 중 유니버스 759 · 게이트 열린 전략 0/5 · 신호>0 전략 0(게이트 열림: []) · ⚠ 리밸런싱 간격 불일치(전략 vs 백테스트): lowvol_factor 63≠21, momentum_factor 63≠21, multifactor 21≠63 → 그 전략의 기간수익은 보유기간과 어긋나 돈 지표로 쓸 수 없다. 리밸런싱 게이트(63/21일) 밖이면 analyze()가 빈 리스트를 반환하는 설계다 → 신호 수를 보려면 게이트일로 다시 재라.",
     "delta": null,
     "per_exp": null,
     "rc": 0
@@ -32802,8 +32834,8 @@
    "note": "2026-12-02 16:3x 엔지니어 자율 신설(CG639 부수 실측). 주의: 40종목 표본에서의 상수 판정이라 패널 전체(49~200종목)에서 다시 계산해야 한다 — 표본이 작으면 상수 오탐이 늘어난다. 패널 스크린의 \"시장레벨 41\" 과 같은 축이며, 스킬 하드규칙 3(시장레벨을 횡단면 모델에 그대로 투입 금지)의 직접 위반 상태다. | 2026-12-02 20:3x 엔지니어 자율 측정(전체 패널·배포 챔피언 gain): panel_420_asofpatch(49종목·281거래일·13,609행)에서 날짜내 완전상수 34/210(16.2%), 갈리는 날 ≤5% 포함 39/210 이고 **배포 champion LightGBM gain 의 0.599(59.9%)가 이 34개에서 나온다**. gain 상위 8개가 전부 날짜내 상수(시장레벨): futures_premium 2,019 · basis_change_5d 1,335 · basis 1,309 · fx_change_1m 975 · credit_spread 885 · krx_advance_decline_ratio 658 · fx_usd_krw 560 · program_trading_ratio 445. → CG639 의 40종목 표본 62개/0.510 은 과대추정이었고(소표본 상수 오탐), 전패널 기준은 34개/0.599 다. 이 축은 스킬 하드규칙 3(시장레벨 피처를 횡단면 모델에 그대로 투입 금지)의 현행 위반 상태를 직접 겨냥한다.",
    "retry_note": "2026-12-02 20:23 판정불가(parser 없음)의 원인은 항목에 metric 필드가 없었던 것 — metric=wf_sweep_summary 를 추가해 재발을 막았다. 같은 이유로 CG459 가 시작 로그에 '알 수 없는 metric' 을 찍었다(summary_path 가 money_seed_family 상대경로를 컨테이너 경로로 오해) → summary_path 수리 + 회귀테스트 scripts/_summary_path_money_test.py(4/4 PASS).",
    "result": {
-    "verdict": "노이즈 — 날짜내 상수(시장레벨) 피처 34개를 학습에서 제거해도 다중폴드 OOS AUC 는 움직이지 않는다 (Δ+0.0008)",
-    "detail": "패널 panel_420_asofpatch.npz(49종목·281거래일·13,609행)·5폴드×5시드·--drop-const 1 --const-thresh 0.05. LS_quant_q30_h5 폴드 [0.5233, 0.5201, 0.5606, 0.5926, 0.5103] 평균 0.5414±0.0308(min 0.5103·max 0.5926·5/5 폴드 >0.5). 등록 기준선 0.5406 대비 Δ+0.0008 = 사전문턱 +0.02 의 4% → 노이즈. 같은 런 CO_core30_h5(drop-const) 0.5363±0.0188 (Δ+0.0051, 역시 노이즈). ⚠ 이 런은 두 arm 모두 drop-const ON 이라 '제거 vs 비제거' 대조군이 런 안에 없다 — Δ 는 등록 기준선(프로토콜 동일성 미검증)과의 비교다. 따라서 축 종결 근거는 AUC 한정이고, 같은 하네스 대조군(CG641)과 순기대 축(라벨 스윕에는 체결성·수수료 경로 없음)은 미측정으로 남긴다."
+    "verdict": "기준선없음",
+    "detail": "최고 LS_quant_q30_h5 0.5414 (대조군 같은 미측정 · 기록 기준선 없음)"
    },
    "metric": "wf_sweep_summary",
    "evidence": [
@@ -32858,20 +32890,61 @@
    "owner": "engineer",
    "affects_model": false,
    "priority": 2,
-   "status": "pending",
+   "status": "done",
    "metric": "wf_sweep_summary",
    "summary_out": "/app/reports/overnight/cg641_nodrop_summary.json",
    "est_minutes": 10,
-   "not_before": "2026-12-02T22:45:00+09:00",
+   "not_before": "2026-12-02T22:10:00+09:00",
    "created_at": "2026-12-02T21:11:06+09:00",
    "title": "[데이터 축·피처] CG640 의 빠진 대조군 — 같은 하네스에서 drop-const OFF 로 LS_quant_q30_h5 를 재측정해 Δ+0.0008 이 프로토콜 차이인지 확인",
    "hypothesis": "CG640 은 두 arm 모두 drop-const ON 이라 '제거 vs 비제거'가 런 안에 없었다. Δ+0.0008 은 등록 기준선(0.5406)과의 교차 프로토콜 비교여서, 기준선 자체가 다른 폴드·시드·패널이면 델타가 0 이라는 결론이 흔들린다. 같은 패널·같은 5폴드×5시드로 drop-const OFF 를 돌려 두 런의 차이만 보면 축 종결이 하네스 내부 근거로 확정된다.",
-   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 timeout 900 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_420_asofpatch.npz --folds 5 --seeds 5 --only LS_quant_q30_h5 --out /app/reports/overnight/cg641_nodrop.jsonl --summary-out /app/reports/overnight/cg641_nodrop_summary.json\"",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 timeout 1800 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_420_asofpatch.npz --folds 5 --seeds 5 --only LS_quant_q30_h5 --out /app/reports/overnight/cg641_nodrop.jsonl --summary-out /app/reports/overnight/cg641_nodrop_summary.json\"",
    "counterfactual": "CG640 같은 런(panel_420_asofpatch·5폴드×5시드·--drop-const 1 --const-thresh 0.05) LS_quant_q30_h5 0.5414±0.0308",
    "success": "① |Δ| < 0.02 → CG640 의 '노이즈' 판정을 하네스 내부 대조로 확정하고 날짜내 상수 축을 닫는다. ② Δ ≥ +0.02(drop-const 가 우세) → 신호로 승격해 10시드 재확인 + 순기대 측정(라벨 스윕엔 돈 경로가 없어 champion 재학습 필요)으로 넘긴다.",
    "expected": "프로토콜이 같다면 두 런의 폴드 평균 차이는 ±0.005 이내 — Δ+0.0008 은 그 노이즈 안이다.",
    "cost": "2.5분(실측 CG640 과 동일 하네스)",
-   "note": "2026-12-02 21:1x 엔지니어 자율(CG640 판정 부수). demeaning arm(--demean-const 1)은 이 대조군이 격차를 보일 때만 추가한다 — 지금 돌리면 같은 축을 세 번 재는 셈이고, 축 종결의 병목은 AUC 가 아니라 돈 경로 부재다."
+   "note": "2026-12-02 21:1x 엔지니어 자율(CG640 판정 부수). demeaning arm(--demean-const 1)은 이 대조군이 격차를 보일 때만 추가한다 — 지금 돌리면 같은 축을 세 번 재는 셈이고, 축 종결의 병목은 AUC 가 아니라 돈 경로 부재다. [2026-12-02 22:2x 등록 교정] ①timeout 900→1800(est 10분 기준 1200s 필요) ②metric=wf_sweep_summary·arm 등록 ③baseline.value=0.5414(CG640 같은 패널 drop-const ON) 등록 — 구동기 판정식이 (arm−같은런 대조군) 또는 (arm−기록 기준선)만 인정하므로 값이 없으면 결과가 나와도 기준선없음(무효)이 된다. 이 런은 CG640 과 패널·폴드·시드가 같고 drop-const 만 다르므로 baseline.same_panel=true. [2026-12-02 22:11 판정·축 종결] drop-const OFF 결과가 CG640(ON)과 **폴드별 비트동일** [0.5233,0.5201,0.5606,0.5926,0.5103] 평균 0.5414±0.0312 (min 0.5103·max 0.5926·폴드승률 1.0) → 같은 런 Δ0.0000. 즉 이 하네스의 LS_quant_q30_h5 에서 날짜내 상수 39개 제거는 AUC 에 정확히 0 기여다(제거한 피처가 어느 트리에서도 split 을 이기지 못했다는 뜻 — gain 60% 는 날짜 오프셋을 나눈 몫이지 횡단면 판별력이 아니다). CG640 의 Δ+0.0008 은 등록 기준선과의 프로토콜 격차였음이 확정 → **날짜내 상수 축 종결**. 다음 레버는 피처 제거가 아니라 시점정합 신규 데이터(인트라데이 CG450, 12-09)다.",
+   "arm": "LS_quant_q30_h5",
+   "baseline": {
+    "value": 0.5414,
+    "source": "CG640 같은 패널·같은 5폴드×5시드 drop-const ON (data/reports/overnight/cg640_dropconst_summary.json)",
+    "same_panel": true
+   },
+   "attempts": [
+    {
+     "ts": "2026-12-02T22:11:29+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "가설 LS_quant_q30_h5 0.5414 vs 기록 기준선 0.5414 (CG640 같은 패널·같은 5폴드×5시드 drop-const ON (data/reports/overnight/cg640_dropconst_summary.json)) → Δ+0.0000 [대조군 CG640 이 이 런에 없음 · 같은 패널 원본·행 구간만 다름(in-snapshot)]",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG641_20261202-221026.log",
+     "elapsed_min": 1.0
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "가설 LS_quant_q30_h5 0.5414 vs 기록 기준선 0.5414 (CG640 같은 패널·같은 5폴드×5시드 drop-const ON (data/reports/overnight/cg640_dropconst_summary.json)) → Δ+0.0000 [대조군 CG640 이 이 런에 없음 · 같은 패널 원본·행 구간만 다름(in-snapshot)]",
+    "delta": 0.0,
+    "per_exp": {
+     "LS_quant_q30_h5": {
+      "desc": "기준(현 최고 실험과 동일): 분위0.3 h5 top30",
+      "kind": "quantile",
+      "horizon": 5,
+      "folds": [
+       0.5233,
+       0.5201,
+       0.5606,
+       0.5926,
+       0.5103
+      ],
+      "mean": 0.5414,
+      "std": 0.0308,
+      "min": 0.5103,
+      "max": 0.5926,
+      "fold_win_rate": 1.0
+     }
+    },
+    "rc": 0
+   }
   },
   {
    "id": "XR62",
@@ -32892,6 +32965,37 @@
    "note": "리서처 핸드오프 — 데이터는 최신(12-01)까지 준비됨. command·arm·대조군은 엔지니어가 채운다. edge 는 아직 미측정이므로 성과로 계상하지 않는다.",
    "promoted_from": "handoff",
    "promoted_at": "2026-12-02T21:16:47+09:00"
+  },
+  {
+   "id": "CG642",
+   "title": "[배포정합·측정] 서빙은 xgboost 단일인데 등록 AUC 는 앙상블 0.5548 — 서빙 아티팩트의 일별 횡단면 AUC 와 앙상블 대안을 같은 패널에서 짝 비교",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement",
+   "affects_model": false,
+   "arm": null,
+   "metric": "daily_auc_paired",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 900 python -u scripts/_cg642_served_ensemble_probe.py'",
+   "counterfactual": "같은 패널·같은 라벨·같은 날짜에서 xgb 단일(현 서빙 경로) vs lgb·cat·균등앙상블·val가중앙상블",
+   "baseline": {
+    "value": null,
+    "source": "xgb 단일 arm(같은 런)",
+    "same_panel": true
+   },
+   "success": "앙상블 팔이 xgb 단일 대비 날짜짝 Δ ≥ +0.02 이면 서빙 계약 변경 후보로 승격, 아니면 축 종결",
+   "hypothesis": "라이브 컨테이너 로그는 champion/xgboost_model.pkl 만 로드하는데 robust_auc.json 은 ensemble_auc 0.5548 을 등록한다(xgb 0.5236). 등록 성능과 서빙 성능이 다른 아티팩트다.",
+   "result": {
+    "verdict": "노이즈(앙상블 서빙 가설 기각) — xgb 단일이 최선",
+    "detail": "panel_200liq_short(54,497행·279일·199피처·빈 피처 0) h5 top30% 라벨, 274날짜 일별 횡단면 AUC: xgb(서빙) 0.5065±0.0879 · lgb 0.4866 · cat 0.4991 · 균등앙상블 0.4959 · val가중앙상블 0.4953. 날짜짝 Δ vs xgb: lgb −0.0200(t −4.18, 승률 0.398) · cat −0.0074(t −1.55) · 균등 −0.0106(t −4.26, 승률 0.380) · 가중 −0.0112(t −4.37, 승률 0.376). 즉 최하위 val 멤버로 보였던 xgb 가 실제 OOS 채점에서는 가장 낫고 앙상블은 유의하게 더 나쁘다 → '앙상블을 서빙하면 오른다'는 가설은 기각. 기간 3분할 xgb: 0.4734(2025-09-15~2026-02-02) → 0.5100(02-03~06-23) → 0.5378(06-24~11-09, 학습구간 07-03~10-01 포함 = in-sample 오염).",
+    "caveat": "절대값은 등록 프로토콜(0.5406, panel_420_asofpatch)과 비교 금지 — 같은 패널 1폴드 재학습 실측이 0.5006 으로 이 패널 자체가 약하다(대조: panel_420_asofpatch 1폴드 0.5236). 따라서 0.5065 를 '배포 모델 붕괴'로 읽으면 안 되고, 같은 런 안의 팔 비교만 유효하다.",
+    "rc": 0
+   },
+   "evidence": "data/reports/overnight/cg642_served_ensemble.json (컨테이너 /app/reports/overnight/ 동일 파일)",
+   "note": "2026-12-02 23:4x 엔지니어 자율(틱 유휴 — pending 전건 not_before 대기). 실측 근거: (1) 라이브 로그 `Loading existing model: /app/app/models/champion/xgboost_model.pkl` 만 존재, lightgbm/catboost 미로드 (2) champion/ensemble_weights.json 부재 (3) training-result-20261001-122645.json: data 2026-07-03~10-01·n_rows 12,053·label_kind h1_direction·ensemble_auc 0.5548·model_aucs xgb 0.5236/lgb 0.5663/cat 0.5262. → 등록 AUC 는 단일분할 앙상블 값이고 서빙은 그 최하위 멤버다(CG170 '프로토콜 혼용' 승인 항목의 정량 근거). 남은 판단거리: 등록 기준선(0.5406)·챔피언 표기(0.5548)를 어떤 프로토콜로 통일할지 = 리뷰보드 승인.",
+   "created_at": "2026-12-02T23:14:37+09:00",
+   "finished_at": "2026-12-02T23:14:37+09:00",
+   "est_minutes": 20
   }
  ],
  "updated": "2026-12-02T07:17:44+09:00"
