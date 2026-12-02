@@ -96,3 +96,12 @@ def test_05_upsert_idempotent():
     n3 = br.replace_range(store, rows, "2025-01-01", "2025-01-31")
     assert n3 == 3
     assert store[("000007", "2024-12-01")] == ("old",)               # 범위 밖은 그대로
+
+def test_default_to_is_not_frozen_constant():
+    """--to 기본값이 상수로 굳으면 원천이 앞으로 나가도 과거 구간만 재적재돼 테이블이 동결된다.
+
+    실측 2026-12-02: DEFAULT_TO="2026-11-18" 하드코딩 + 크론 부재로 event_rolling_features 가
+    12거래일(11-18) 정체. 기본값은 None 이고 실행 시 원천 event_features 의 max(trade_date) 로
+    해석돼야 한다.
+    """
+    assert br.DEFAULT_TO is None

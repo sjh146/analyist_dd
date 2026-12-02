@@ -87,7 +87,7 @@ PG = dict(host=os.environ.get("POSTGRES_HOST", "127.0.0.1"),
 SRC_TABLE = "event_features"
 DEFAULT_TABLE = "event_rolling_features"
 DEFAULT_FROM = "2025-08-01"      # 스펙 기본값(패널 시작 2025-08-04 의 직전 값 보장)
-DEFAULT_TO = "2026-11-18"        # 스펙 기본값(원천 최종일)
+DEFAULT_TO = None
 DEFAULT_JSON = os.path.join(PROJ, "data", "reports", "event_rolling.json")
 
 # 총 이벤트 5d 카운트를 이루는 16개 이벤트 컬럼(disclosure_count_5d 제외 — 위 해석 참조)
@@ -184,6 +184,18 @@ def replace_range(store, rows, from_d, to_d):
     return len(store)
 
 
+def _source_max_date(conn):
+    """원천 event_features 의 최종 거래일을 돌려준다.
+
+    --to 기본값을 상수로 굳히면 원천이 앞으로 나가도 빌더가 과거 구간만 재적재해
+    테이블이 조용히 동결된다(실측 2026-11-18 하드코딩 → 12거래일 정체).
+    """
+    cur = conn.cursor()
+    cur.execute("SELECT max(trade_date)::text FROM %s" % SRC_TABLE)
+    row = cur.fetchone()
+    return row[0] if row else None
+
+
 def _read_source(conn, to_d):
     """event_features SELECT(읽기 전용 — 기존 테이블 쓰기 금지). trade_date <= to 만 읽는다.
 
@@ -264,6 +276,16 @@ def main(argv=None):
     ap.add_argument("--out-table", default=DEFAULT_TABLE)
     ap.add_argument("--json-out", default=DEFAULT_JSON)
     args = ap.parse_args(argv)
+
+    if args.to_d is None:
+        conn = psycopg2.connect(**PG)
+        try:
+            args.to_d = _source_max_date(conn)
+        finally:
+            conn.close()
+        if not args.to_d:
+            print("원천 %s 가 비어 있어 --to 를 정할 수 없다" % SRC_TABLE, file=sys.stderr)
+            return 1
 
     try:
         date.fromisoformat(args.from_d), date.fromisoformat(args.to_d)
