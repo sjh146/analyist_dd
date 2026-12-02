@@ -2149,6 +2149,13 @@ def main():
 
     ap.add_argument("--force-paired", action="store_true",
                     help="--force-features 와 함께: 각 config 를 <id>(대조군) + <id>__ff(강제) 로 펼친다")
+    # --- CG640: 날짜내 상수(시장레벨·거시) 피처 처리. 둘 다 기본 OFF = 기존 경로 비트동일 ---
+    ap.add_argument("--drop-const", type=int, default=0, choices=[0, 1],
+                    help="1 이면 날짜내 값이 갈리지 않는 피처(시장레벨)를 학습에서 제외")
+    ap.add_argument("--demean-const", type=int, default=0, choices=[0, 1],
+                    help="1 이면 피처를 날짜내 평균 차감(횡단면 중심화) — 시장레벨은 0 이 되어 사실상 제외")
+    ap.add_argument("--const-thresh", type=float, default=0.05,
+                    help="--drop-const 판정: '값이 갈리는 날'의 비율이 이 값 이하인 피처를 상수로 본다")
     args = ap.parse_args()
     _ff_names = [x.strip() for x in (args.force_features or "").split(",") if x.strip()]
     _ff_set = set(_ff_names)
@@ -2190,6 +2197,31 @@ def main():
                               end_date=args.end_date, universe=args.universe,
                               universe_seed=args.universe_seed, **uni)
     base_names = [n for n in names if n in df.columns]
+
+    # --- CG640: 날짜내 상수(시장레벨·거시) 피처 제거/중심화. 둘 다 OFF 면 이 블록은 아무것도 안 한다 ---
+    if args.drop_const or args.demean_const:
+        _num = [n for n in base_names if pd.api.types.is_numeric_dtype(df[n])]
+        _skip = [n for n in base_names if n not in set(_num)]
+        _g = df.groupby("date")
+        _vary = (_g[_num].nunique(dropna=True) > 1).mean(axis=0)
+        _const = [n for n in _num if float(_vary.get(n, 0.0)) <= float(args.const_thresh)]
+        ml.log(f"[const] 피처 {len(base_names)}개 중 수치 {len(_num)} · 날짜내 상수 "
+               f"{len(_const)} (갈리는 날 비율 ≤ {args.const_thresh})"
+               + (f" · 비수치 {len(_skip)} 제외" if _skip else ""))
+        ml.log(f"[const] 상수 목록: {','.join(_const[:20])}"
+               + (f" … +{len(_const) - 20}" if len(_const) > 20 else ""))
+        if args.drop_const and _const:
+            df = df.drop(columns=_const)
+            base_names = [n for n in base_names if n not in set(_const)]
+            ml.log(f"[const] 제거 후 피처 {len(base_names)}개")
+        if args.demean_const and _num:
+            _remain = [n for n in _num if n in base_names]
+            _g2 = df.groupby("date")
+            for _n in _remain:
+                df[_n] = df[_n] - _g2[_n].transform("mean")
+            ml.log(f"[const] 날짜내 평균 차감 {len(_remain)}개 피처 "
+                   f"(시장레벨은 0 상수로 퇴화 → 트리 분기에서 무의미)")
+
     all_dates = sorted(df["date"].astype(str).unique())
     n_codes_eff = int(df["stock_code"].nunique()) if len(df) else 0
     ml.log(f"panel rows={len(df)} dates={len(all_dates)} ({all_dates[0]} ~ {all_dates[-1]}) "

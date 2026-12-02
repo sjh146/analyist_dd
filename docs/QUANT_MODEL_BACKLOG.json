@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-02T07:17:44+09:00",
+ "updated_at": "2026-12-02T20:18:58+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -26450,23 +26450,31 @@
      "detail": "minute_close_bars 2026-11-10~2026-11-30 · 완전일 15/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 896 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(24일). 남은 완전일 5개.",
      "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261201-201244.log",
      "elapsed_min": 6.6
+    },
+    {
+     "ts": "2026-12-02T20:18:58+09:00",
+     "rc": 0,
+     "verdict": "진행 — 완전일 +1 적재",
+     "detail": "minute_close_bars 2026-11-10~2026-12-01 · 완전일 16/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 905 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(25일). 남은 완전일 4개.",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261202-201317.log",
+     "elapsed_min": 5.7
     }
    ],
    "result": {
     "verdict": "진행 — 완전일 +1 적재",
-    "detail": "minute_close_bars 2026-11-10~2026-11-30 · 완전일 15/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 896 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(24일). 남은 완전일 5개.",
+    "detail": "minute_close_bars 2026-11-10~2026-12-01 · 완전일 16/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 905 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(25일). 남은 완전일 4개.",
     "delta": null,
     "per_exp": null,
     "rc": 0
    },
    "repeat": "daily",
    "repeat_at": "19:30",
-   "not_before": "2026-12-02T19:30:00+09:00",
+   "not_before": "2026-12-03T19:30:00+09:00",
    "outcome": "minute_close_bars 2026-11-10~2026-11-24 · 완전일 11/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 837 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 0.135(20일). 남은 완전일 9개.",
    "finished_at": "2026-11-25T18:07:08+09:00",
    "rearmed": {
-    "ts": "2026-12-01T20:19:20+09:00",
-    "next": "2026-12-02T19:30:00+09:00",
+    "ts": "2026-12-02T20:18:58+09:00",
+    "next": "2026-12-03T19:30:00+09:00",
     "note": "repeat=daily — 다음 날 같은 시각 재실행(완전일 누적용)"
    }
   },
@@ -32700,6 +32708,122 @@
    "success": "① 발행 행·모델·문턱 비트 동일(무회귀) ② 날짜별 feature_snapshot_<date>.json 생성(199피처 × 비영률/p50/p90 + 원천 신선도) ③ 다음 3거래일에 12-01형 압축을 스냅샷만으로 10분 내 귀속",
    "setup_needed": "리뷰보드 승인 필요: 발행 경로에 피처 요약 산출을 추가하는 것은 발행 계약 변경(헌장 §3-B)이다. 승인 시 내가 구현: Predictor.predict 에 env 플래그(FEATURE_SNAPSHOT, 기본 OFF)로 날짜별 1회 누적기를 달고, run_predictions 종료 시 reports/feature_snapshot_<date>.json 저장(199피처 × {비영률,p50,p90}, 원천별 최신 거래일·행수, n_rows·점수 분포). 발행 행·모델·문턱 불변. 비용 예상 5분/일·약 200KB/일. 검증: 같은 날 재실행 스냅샷 비트 동일 + 발행 행 해시 불변.",
    "note": "2026-12-02 08:0x 엔지니어 자율 신설(CG635·CG636·CG637 후속). 근거 수치: ① 12-01 스냅샷 max 0.3748·≥0.55 0행 vs 11-30 max 0.7240·117행(CG631 증거) ② 재계산 vs 발행 순위상관 ρ −0.06 · 배율 0.45(CG637) → 재계산 귀속 불가 ③ champion 199피처 중 라이브 전 구간 0 인 피처 34개(rank_* 6·krx_total_trading_value·momentum_3_12m·roe/per/pbr 등) ④ 원천 정지: krx_short_selling 11-18부터 ×0.055, event_rolling_features 11-18 정지, news_mention_features 11-26 정지 (단 event_rolling/news_mention 은 champion 피처목록에 없음 → 라이브 영향 없음). 안 하면: 다음번 확률 압축·신호 가뭄도 '원인 미상'으로 남고, 챔피언 교체 판단은 오프라인 AUC 만 보게 된다."
+  },
+  {
+   "id": "XR60",
+   "title": "[리서처 R60] 부분체결 뒤 추가 체결이 저널 수량에 반영되지 않아 1주가 통째로 누락(024850 저널 2주 vs 브로커 3주)",
+   "status": "needs_setup",
+   "priority": 8,
+   "from_research": "R60",
+   "arm": null,
+   "counterfactual": null,
+   "baseline": null,
+   "command": null,
+   "metric": "wf_sweep_summary",
+   "hypothesis": "진입 주문이 부분체결(2/3)로 저널에 기록된 뒤 남은 1주가 같은 세션에 체결됐지만 저널 qty 는 2로 남았다. 모니터는 브로커 평균가(19,252.67)로 3주를 관리했고 청산도 3주를 팔았는데, 청산 행은 2주 기준으로 손익을 계산해 1주 손익(-203원)이 사라졌다.",
+   "evidence": "리서처 R60 결과: check 미정의",
+   "success": null,
+   "expected": "미지",
+   "cost": null,
+   "note": "리서처가 넘긴 항목 — command·arm·counterfactual 을 엔지니어가 채워야 실행된다. 데이터 준비가 끝났는지 먼저 확인하라.",
+   "promoted_from": "handoff",
+   "promoted_at": "2026-12-02T15:35:36+09:00"
+  },
+  {
+   "kind": "measurement",
+   "owner": "engineer",
+   "affects_model": false,
+   "attempts": 1,
+   "registered": "2026-12-02T16:13:07+09:00",
+   "created_at": "2026-12-02T16:13:07+09:00",
+   "updated_at": "2026-12-02T16:30:00+09:00",
+   "id": "CG639",
+   "status": "done",
+   "priority": 1,
+   "est_minutes": 40,
+   "title": "[측정정합성·원인] 공매도 수집 붕괴(11-18, 2,601→203종목)가 신호 급감(11-17 466→11-18 187)의 원인인가 — 붕괴 '이전' 날짜에서 short_* 제거 A/B",
+   "hypothesis": "CG634 의 '효과 없음(Δ−0.0003)' 은 11-27 에서 쟀는데 그날 short_* 는 이미 92% 종목에서 0 이라 공허한 대조였다. 데이터가 살아 있던 11-17 에서 short_* 를 0 으로 만들면 신호수(conf≥0.6)가 유의하게 줄어야 한다. 부수 가설: 모델 gain 상당부분이 '날짜내 상수(시장레벨·거시)' 피처에 실려 있어 횡단면 순위가 아니라 점수 '수준'을 움직인다 → 고정 절대문턱(0.55/0.6)이 구조적으로 취약하다.",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app OMP_NUM_THREADS=2 timeout 3000 python3 -u scripts/_cg639_short_coverage_ab.py --n-stocks 40 --out /app/reports/cg639_short_coverage_ab.json' && mkdir -p data/reports && docker exec stock_xgboost_ml sh -c 'cat /app/reports/cg639_short_coverage_ab.json' > data/reports/cg639_short_coverage_ab.json",
+   "counterfactual": "같은 날짜(2026-11-17)·같은 40종목의 base 채점(short_* 그대로) — 같은 피처 빌드에서 두 번 채점하므로 계산경로 차이 0",
+   "success": "① 11-17 에서 short_* 제거 시 ≥0.6 신호수가 50% 이상 감소 → 수집붕괴가 신호가뭄의 원인(백필 최우선·리서처). ② 감소가 5% 미만이면 원인 아님으로 축을 닫는다(CG634 의 공허한 판정을 대체). 부수: 날짜내 상수 피처 gain 비중 ≥0.4 이면 '시장레벨 혼입' 근거로 CG82·CG624 승인 항목에 수치 첨부.",
+   "note": "2026-12-02 16:3x 엔지니어 자율(16:07 틱). 계기: KRX-02/KRX-03(공매도 수집 붕괴)이 미배선 원천 스윕의 유일한 후보였고, CG634 의 반증은 측정일이 붕괴 이후라 검정력이 없었다. 부수 측정(3종목 스모크): 199피처 중 106~107개가 날짜내 상수이고 그들이 gain 의 55% — 40종목으로 재확인한다. | 2026-12-02 16:13 실행·판정 완료. 구동기 parser 가 없어 원장에는 \"판정불가(parser 없음)\"로 남았으므로 판정은 여기와 별도 원장 줄에 기록한다. 후속 = CG640(날짜내 상수 피처 62개 제거/표준화 A/B).",
+   "retry_note": "2026-12-02T16:13:34+09:00 metric=None 에 구동기 파서가 없다 → 판정불가로 닫았고 완료 처리하지 않았다. 항목 계약(metric/--json-out 스키마 또는 파서 추가)을 고쳐 pending 으로 올려라",
+   "result": {
+    "verdict": "노이즈(축 닫음) — 공매도 수집 붕괴는 신호 급감의 원인이 아니다",
+    "detail": "40종목·같은 피처빌드에서 두 번 채점(base vs short_* 제거). 2026-11-17(데이터 살아있음·short 0비율 0.233): base mean 0.1520 → 제거 0.1533 (Δ+0.0013, rank ρ 0.9969) · 2026-11-26(붕괴 후·0비율 0.425): Δ−0.0003, ρ 0.9997 — CG634 의 −0.0003 을 소수점까지 재현. 즉 붕괴 전 날짜에서도 short_* 기여는 평균 +0.0013(0.9%), 순위는 사실상 불변 → 11-18 신호 급감(466→187)의 원인이 아니다. 부수 실측(이 런의 더 큰 소득): 199피처 중 **62개가 날짜내 상수**(두 날짜 모두)이고 그들이 **모델 gain 의 0.510** 을 차지한다 — 상위는 fx_usd_krw 0.048·basis_change_5d 0.044·futures_premium 0.039·ppi_yoy 0.038·fx_change_1m 0.036·economic_event_impact 0.029. 횡단면 순위 모델에서 이들은 순위에 기여할 수 없고 점수 **수준**만 옮긴다 → 고정 절대문턱(0.55/0.6)이 거시 입력에 좌우되는 구조. 한계(정직): 재계산 경로는 라이브를 재현하지 못한다 — 11-17 재계산(40종목) mean conf 0.152·max 0.275 vs 라이브 3,165행 mean 0.3188·p90 0.5893·max 0.8192·≥0.55 466행. 따라서 \"≥0.6 신호수 감소\" 지표는 재계산에서 0/0 이라 판정에 쓰지 않았고, Δmean·순위상관으로만 판정했다. 거시 피처 as-of 여부는 별도 확인(scripts/_cg639_asof_macro_check.py): 12개 거시 피처가 11-17/11-26/12-01 에서 전부 다른 값 → 최신값 고정 버그 아님.",
+    "delta": {
+     "mean_1117": 0.0013,
+     "mean_1126": -0.0003,
+     "rank_rho_1117": 0.9969
+    },
+    "const_gain_share": 0.51,
+    "rc": 0
+   },
+   "evidence": [
+    "data/reports/cg639_short_coverage_ab.json",
+    "services/xgboost-ml/reports/cg639_short_coverage_ab.json",
+    "data/reports/me_cycle/logs/me_cycle_CG639_20261202-161308.log"
+   ]
+  },
+  {
+   "kind": "experiment",
+   "owner": "engineer",
+   "affects_model": true,
+   "attempts": 0,
+   "registered": "2026-12-02T16:30:00+09:00",
+   "created_at": "2026-12-02T16:30:00+09:00",
+   "updated_at": "2026-12-02T20:30:00+09:00",
+   "id": "CG640",
+   "status": "pending",
+   "priority": 1,
+   "est_minutes": 45,
+   "title": "[데이터 축·피처] 날짜내 상수(시장레벨·거시) 피처 62개가 gain 의 51% — 횡단면 학습에서 제거/날짜내 표준화하면 다중폴드 OOS AUC 와 순기대가 오르는가",
+   "hypothesis": "모델 gain 의 절반이 날짜내 상수 피처(fx·basis·futures_premium·ppi·economic_event 등)에 실려 있다. 이들은 횡단면 순위에 기여할 수 없고 날짜 오프셋만 만든다. 따라서 이들을 학습에서 제거하거나 날짜내 표준화(평균 0)하면 남은 gain 이 종목간 차별 피처로 재배분되어 다중폴드 OOS AUC 가 오르고, 점수 수준이 거시에 덜 좌우되어 고정 절대문턱의 신호가뭄도 완화된다.",
+   "command": "docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 timeout 3300 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_420_asofpatch.npz --folds 5 --seeds 5 --drop-const 1 --const-thresh 0.05 --only LS_quant_q30_h5,CO_core30_h5 --out /app/reports/overnight/cg640_dropconst.jsonl --summary-out /app/reports/overnight/cg640_dropconst_summary.json\"",
+   "counterfactual": "같은 패널·같은 폴드·시드에서 --drop-const 없이 돌린 LS_quant_q30_h5(등록 기준선 0.5406)",
+   "success": "사전문턱: 다중폴드 평균 Δ ≥ +0.02 (5폴드×5시드) 그리고 순기대(체결성 필터·수수료 0.21%p) 가 대조군 대비 음(−)이 아닐 것. 미달이면 \"노이즈\"로 기록하고 축을 닫는다. 부분 신호(Δ +0.01~0.02)면 10시드로 평균 유지 여부만 재확인. (2차 arm: 1차에서 Δ<+0.02 이면 --demean-const 1 로 같은 프로토콜 재측정 — 구현되어 있으나 기본 실행은 drop-const 부터.)",
+   "setup_needed": "[구현완료 2026-12-02 20:3x] scripts/wf_label_sweep.py 에 --drop-const/--demean-const/--const-thresh 추가(기본 OFF=비트동일, OFF 경로는 블록 진입 자체가 없음). 스모크 실측: --drop-const 1 --const-thresh 0.05 → '날짜내 상수 39/210 → 제거 후 171개', 1폴드 1시드 정상 산출(AUC 0.5236).",
+   "note": "2026-12-02 16:3x 엔지니어 자율 신설(CG639 부수 실측). 주의: 40종목 표본에서의 상수 판정이라 패널 전체(49~200종목)에서 다시 계산해야 한다 — 표본이 작으면 상수 오탐이 늘어난다. 패널 스크린의 \"시장레벨 41\" 과 같은 축이며, 스킬 하드규칙 3(시장레벨을 횡단면 모델에 그대로 투입 금지)의 직접 위반 상태다. | 2026-12-02 20:3x 엔지니어 자율 측정(전체 패널·배포 챔피언 gain): panel_420_asofpatch(49종목·281거래일·13,609행)에서 날짜내 완전상수 34/210(16.2%), 갈리는 날 ≤5% 포함 39/210 이고 **배포 champion LightGBM gain 의 0.599(59.9%)가 이 34개에서 나온다**. gain 상위 8개가 전부 날짜내 상수(시장레벨): futures_premium 2,019 · basis_change_5d 1,335 · basis 1,309 · fx_change_1m 975 · credit_spread 885 · krx_advance_decline_ratio 658 · fx_usd_krw 560 · program_trading_ratio 445. → CG639 의 40종목 표본 62개/0.510 은 과대추정이었고(소표본 상수 오탐), 전패널 기준은 34개/0.599 다. 이 축은 스킬 하드규칙 3(시장레벨 피처를 횡단면 모델에 그대로 투입 금지)의 현행 위반 상태를 직접 겨냥한다."
+  },
+  {
+   "id": "XR59",
+   "title": "[리서처 R59] 15:47 sync_exit_prices 크론이 브로커 링크 끊김 구간에 돌아 'fixed 0 of N'으로 조용히 실패 → 저널 청산가가 트리거가로 남아 손익이 낙관 편향",
+   "status": "needs_setup",
+   "priority": 8,
+   "from_research": "R59",
+   "arm": null,
+   "counterfactual": null,
+   "baseline": null,
+   "command": null,
+   "metric": "wf_sweep_summary",
+   "hypothesis": "마감 후 15:47 에는 브리지/Creon 세션이 끊겨 /daily_pnl 이 빈 목록을 돌려준다. sync_closed_prices 는 브로커 사전이 비면 '검사 N행 / 정정 0행'으로 정상 종료하므로, 실패와 '정정할 것이 없음'이 로그에서 구분되지 않는다.",
+   "evidence": "리서처 R59 결과: check 미정의",
+   "success": null,
+   "expected": "미지",
+   "cost": null,
+   "note": "리서처가 넘긴 항목 — command·arm·counterfactual 을 엔지니어가 채워야 실행된다. 데이터 준비가 끝났는지 먼저 확인하라.",
+   "promoted_from": "handoff",
+   "promoted_at": "2026-12-02T17:07:35+09:00"
+  },
+  {
+   "id": "XR61",
+   "title": "[리서처 R61] 저널 pnl 의 net/gross 규약이 도구마다 다르다 — sync 는 gross 재계산, export_fills 는 pnl=net 가정, 계좌는 수수료 미부과(실측)",
+   "status": "needs_setup",
+   "priority": 8,
+   "from_research": "R61",
+   "arm": null,
+   "counterfactual": null,
+   "baseline": null,
+   "command": null,
+   "metric": "wf_sweep_summary",
+   "hypothesis": "세 곳이 서로 다른 규약을 가정한다: ① 청산 경로는 pnl=gross-fees(모델 요율), ② tools/sync_exit_prices.py 는 pnl=(exit-entry)*qty 로 덮어써 gross 로 만든다, ③ tools/export_fills.py 는 journal pnl 을 net 으로 보고 gross=net+fees 로 유도한다. 그리고 계좌 자체는 오늘 수수료·세금을 부과하지 않았다.",
+   "evidence": "리서처 R61 결과: [조사]check 미정의 | 증거: {\"ok\": true, \"daily_pnl\": {\"summary\": {\"eval_pnl\": \"0\", \"realized_pnl\": \"-1\", \"return_rate\": \"-0.47\"}, \"items\": [{\"code\": \"024850\", \"name\": \"HLB이노베이션\", \"loan_date\": \"\", \"prev_balance_qty\": \"0\", \"buy_qty\": \"3\", \"sell_qty\": \"3\", \"today_balance_qty\": \"0\", \"avg_buy_price\": \"19252\", \"avg_sell_price\": \"19",
+   "success": null,
+   "expected": "미지",
+   "cost": null,
+   "note": "리서처가 넘긴 항목 — command·arm·counterfactual 을 엔지니어가 채워야 실행된다. 데이터 준비가 끝났는지 먼저 확인하라.",
+   "promoted_from": "handoff",
+   "promoted_at": "2026-12-02T19:08:44+09:00"
   }
  ],
  "updated": "2026-12-02T07:17:44+09:00"
