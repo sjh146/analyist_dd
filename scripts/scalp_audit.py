@@ -29,6 +29,8 @@ OUT_JSON = os.path.join(REPO, "reports", "scalp_audit_latest.json")
 OUT_JSONL = os.path.join(REPO, "reports", "scalp_findings.jsonl")
 MIN_LIQUIDITY = 5_000_000_000
 STALE_ORDER_S = 90.0
+MISMATCH_TOLERANCE_PCT = 0.3
+SYNC_DEADLINE_MINUTE = 15 * 60 + 50
 
 
 def _get(url: str, timeout: float = 8.0):
@@ -79,15 +81,68 @@ def _today_entries(conn: sqlite3.Connection) -> list[dict]:
 
 def _today_closes(conn: sqlite3.Connection, today: str) -> list[dict]:
     tomorrow = (datetime.fromisoformat(today) + timedelta(days=1)).date().isoformat()
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(trades)")}
+    algo_col = "algo_json" if "algo_json" in cols else "NULL"
     rows = conn.execute(
-        "SELECT code, screener, qty, price, exit_price, ts, exit_ts, exit_reason FROM trades "
+        "SELECT code, screener, qty, price, exit_price, ts, exit_ts, exit_reason, "
+        + algo_col + " FROM trades "
         "WHERE exit_price IS NOT NULL AND exit_price > 0 "
         "AND exit_ts >= ? AND exit_ts < ? ORDER BY id",
         (today + "T00:00:00", tomorrow + "T00:00:00"),
     ).fetchall()
-    return [{"code": r[0], "screener": r[1], "qty": r[2], "price": r[3],
-             "exit_price": r[4], "ts": r[5], "exit_ts": r[6], "exit_reason": r[7]}
-            for r in rows]
+    out = []
+    for r in rows:
+        algo: dict = {}
+        if r[8]:
+            try:
+                parsed = json.loads(r[8])
+            except (TypeError, ValueError) as exc:
+                LOGGER.warning("close row %s algo_json unparseable: %s", r[0], exc)
+                parsed = None
+            if isinstance(parsed, dict):
+                algo = parsed
+        out.append({"code": r[0], "screener": r[1], "qty": r[2], "price": r[3],
+                    "exit_price": r[4], "ts": r[5], "exit_ts": r[6], "exit_reason": r[7],
+                    "algo": algo})
+    return out
+
+
+def price_is_a_quote(row: dict) -> bool:
+    """청산가가 체결가가 아니라 주문 시점 호가인지 판별한다.
+
+    시장가 청산(`execute`)은 브로커 에코가 0 이라 저널에 참조호가를 적는다.
+    지정가 우선 청산도 미체결 폴백을 타면 같은 경로로 시장가가 되므로 같은 표식을 남긴다.
+    """
+    algo = row.get("algo") or {}
+    if str(algo.get("fallback") or "") == "market_after_limit":
+        return True
+    return str(algo.get("exit_order") or "") == "market"
+
+
+def classify_close_gap(row: dict, avg_sell: float, now: datetime) -> dict | None:
+    """저널 청산가와 브로커 평균매도가의 차이를 '결함'과 '측정값'으로 나눈다.
+
+    시장가 청산의 저널가는 호가다. 장 마감 후 15:45 정정 배치(trader-journal-sync)가
+    브로커 평균매도로 덮어쓰기 전까지의 차이는 슬리피지 측정값이지 원장 결함이 아니다.
+    반대로 정정 배치가 지난 뒤에도 남은 차이는 정정 실패 또는 지정가 체결가 불일치다.
+    """
+    jp = float(row["exit_price"] or 0)
+    if jp <= 0:
+        return None
+    gap = (avg_sell - jp) / jp * 100.0
+    if abs(gap) < MISMATCH_TOLERANCE_PCT:
+        return None
+    detail = "{0} 저널청산 {1:,.0f} vs 브로커평균매도 {2:,.0f} ({3:+.2f}%)".format(
+        row["code"], jp, avg_sell, gap)
+    if not price_is_a_quote(row):
+        return {"kind": "journal_fill_mismatch", "severity": "high",
+                "detail": detail + " — 지정가 청산가와 체결가 불일치"}
+    local = now.replace(tzinfo=KST) if now.tzinfo is None else now.astimezone(KST)
+    if local.hour * 60 + local.minute < SYNC_DEADLINE_MINUTE:
+        return {"kind": "exit_slippage_pre_sync", "severity": "info",
+                "detail": detail + " — 시장가 호가 vs 체결가(정정 배치 15:45 이전)"}
+    return {"kind": "journal_fill_mismatch", "severity": "high",
+            "detail": detail + " — 15:45 정정 후 잔존(정정 배치 실패 의심)"}
 
 
 def _num0(value) -> float:
@@ -287,12 +342,10 @@ def audit() -> dict:
         avg_sell = broker_realized[code]["avg_sell"]
         if not avg_sell:
             continue
-        jp = float(row["exit_price"])
-        gap = (avg_sell - jp) / jp * 100.0
-        if abs(gap) >= 0.3:
-            add("journal_fill_mismatch",
-                "{0} 저널청산 {1:,.0f} vs 브로커평균매도 {2:,.0f} ({3:+.2f}%)".format(
-                    code, jp, avg_sell, gap))
+        gap_verdict = classify_close_gap(row, avg_sell, now)
+        if gap_verdict:
+            add(gap_verdict["kind"], gap_verdict["detail"],
+                severity=gap_verdict["severity"])
 
     for order in orders:
         code = str(order.get("code"))
@@ -309,8 +362,10 @@ def audit() -> dict:
     state["pending_entry_codes"] = sorted(journal_codes & pending_codes)
     state["journal_open"] = len(journal_open)
     state["findings"] = findings
-    state["verdict"] = "OK" if not findings else "ALERT:" + ",".join(
-        sorted({f["kind"] for f in findings}))
+    alerts = [f for f in findings if f.get("severity") != "info"]
+    state["alerts"] = len(alerts)
+    state["verdict"] = "OK" if not alerts else "ALERT:" + ",".join(
+        sorted({f["kind"] for f in alerts}))
     return state
 
 
@@ -326,11 +381,15 @@ def main() -> int:
             for row in new_rows:
                 row["at"] = state["at"]
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    notes = [f for f in state["findings"] if f.get("severity") == "info"]
     print(state["at"], state["verdict"],
-          "| pos", len(state.get("positions", [])), "| new findings", len(new_rows))
+          "| pos", len(state.get("positions", [])),
+          "| slippage", len(notes), "| new findings", len(new_rows))
+    for note in notes:
+        print("  info:", note["detail"])
     if not state.get("bridge", {}).get("ok"):
         return 2
-    return 1 if state["findings"] else 0
+    return 1 if state.get("alerts") else 0
 
 
 if __name__ == "__main__":
