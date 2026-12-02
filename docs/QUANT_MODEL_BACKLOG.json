@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T06:25:00+09:00",
+ "updated_at": "2026-12-03T07:17:05+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -33137,7 +33137,7 @@
    "command": "# 승인 후 (피드/전략 소유 파일 — 엔지니어 단독 실행 금지): ML_SELECT_RULE=topk ML_TOPK=10 로 발행·소비 경로 전환 후 20거래일 관찰",
    "metric": "publish_selection_rule",
    "setup_needed": "리뷰보드 승인 필요: 발행/소비 선택 규칙 변경은 발행 계약 변경(헌장 §3-B)이고, 소비 측 파일은 피드·전략 역할 소유다. 승인 시 실행 주체: 피드/전략 역할(엔지니어는 측정·검증만). 검증 방법: scripts/forward_scorecard.py 요약의 '거래일 수·0신호일·top-k 순기대'를 전환 전후 20거래일 비교.",
-   "note": "2026-12-03 02:1x 엔지니어 자율 신설(장외 틱·pending 0건). 근거 파일: CG639(gain 0.510 이 날짜내 상수 62피처) · CG635(n055 943→0, 바이너리 불변) · CG625(상한 k 문턱 ≡ top-k, 상한 없는 문턱은 25% 세션 무거래). 승격 아님 — 선택 규칙만 바꾼다.",
+   "note": "2026-12-03 02:1x 엔지니어 자율 신설(장외 틱·pending 0건). 근거 파일: CG639(gain 0.510 이 날짜내 상수 62피처) · CG635(n055 943→0, 바이너리 불변) · CG625(상한 k 문턱 ≡ top-k, 상한 없는 문턱은 25% 세션 무거래). 승격 아님 — 선택 규칙만 바꾼다.\n| 2026-12-03T07:12+09:00 엔지니어 실측(가뭄 2일 연속): 12-01 conf≥0.55 0/3170(max 0.3748) · 12-02 0/3170(max 0.3686) · 직전 11-30 은 117행. ml_predictions.confidence = 2·|p−0.5| 이므로 문턱 0.55 는 **p≥0.775** 를 요구한다 — 신 챔피언 raw p 최대 0.687(conf 0.375)로 구조적 도달 불가. 최근 40세션 중 0신호 12일(30%): 09-22~24 · 10-02~08 · 12-01~02 (모두 판본 교체 직후). CG650 재실측: cg650_signal_drought.json (drought_rate 0.30).\n| 2026-12-03T07:26+09:00 문턱 환산표(200종목/일×10일 재생, conf=2|p−0.5|): 구 챔피언은 conf 0.55 에서 횡단면 1.0~7.5%(중앙 4.8%)가 통과. 신 챔피언의 conf 95.5%분위는 0.223~0.342(중앙 ≈0.24) — **같은 선택률(상위 ~5%)을 유지하려면 문턱이 0.55 → 약 0.24** (p≥0.62)여야 한다. 즉 고정 0.55 는 신 모델에서 상위 0%를 고르는 규칙이다. 대안 3안: ①판본별 분위(상위 4.8%) ②판본별 재보정 후 0.55 ③구 챔피언 롤백(사람 승인). 근거: services/xgboost-ml/reports/overnight/cg654_headtohead200.jsonl",
    "created_at": "2026-12-03T02:10:13+09:00"
   },
   {
@@ -33244,7 +33244,45 @@
     "rc": 0
    },
    "evidence": "data/reports/cg653_headtohead20.json · data/reports/cg653_money20.json · data/reports/me_cycle/logs/me_cycle_CG653_20261203-062218.log"
+  },
+  {
+   "id": "CG654",
+   "title": "[머니·표본설계] CG653 의 '두 챔피언 구분 불가'가 세션 부족인가 횡단면 폭 부족인가 — 40종목/일(체결가능 풀 4)을 200종목/일(풀 ~20)로 늘려 k5·k10 을 다시 본다",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "money_metric",
+   "affects_model": false,
+   "arm": "CG652_new",
+   "metric": "fillable_topk_expectancy",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && PYTHONPATH=/app OMP_NUM_THREADS=2 timeout 1800 python3 -u scripts/_cg652_champion_headtohead.py --date-from 2026-11-19 --date-to 2026-12-02 --n-stocks 200 --max-dates 10 --out-jsonl /app/reports/overnight/cg654_headtohead200.jsonl --out /app/reports/overnight/cg654_headtohead200.json' && docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg654_headtohead200.jsonl --arm-tag CG652_new --control-jsonl /app/reports/overnight/cg654_headtohead200.jsonl --control-tag CG652_old --k 3,5,10,20 --stride 1 --entry close --exit next_open --horizon 1 --min-value 5e9 --fee-buy 0.001 --fee-sell 0.001 --tax-sell 0.002 --json-out /app/reports/overnight/cg654_money.json'",
+   "counterfactual": "CG653 (40종목/일 · 16세션 · 체결가능 풀 중앙값 4 → k3 이 사실상 풀평균: k3 Δ−0.711 t−0.94 · k5 Δ+0.034 t0.62)",
+   "success": "사전 등록: 체결가능 풀 중앙값 ≥10 인 세션이 확보된 상태에서 k=5 또는 k=10 의 Δ(신−구)가 |Δ|≥0.5%p & |t|≥2 이면 교체 정당/역행 판정(롤백은 사람 승인). 풀 중앙값 <10 이면 '표본 설계로 판정 불가'로 종결하고, 결론은 문턱계약(CG648)·가뭄 비용 축으로 넘긴다.",
+   "hypothesis": "CG653 의 '16세션 두 챔피언 구분 불가'는 세션 수 부족이 아니라 횡단면 폭 부족(체결가능 풀 4종목)일 수 있다 — 표본을 200종목/일로 넓히면 선택 여지가 생겨 신·구 차이가 드러난다.",
+   "est_minutes": 9,
+   "note": "2026-12-03 07:1x 엔지니어 자율(CG653 후속·규칙 4). 런타임 근거: CG653 은 800 build/1.5분 → 2,000 build ≈ 4분 + 가격조인. 부수 근거: 12-01·12-02 연속 0신호(conf≥0.55 0행) — 판본 교체가 소비 문턱을 못 넘는 문제는 CG648 축이며 이 실험은 돈 지표(판정)가 아니라 선택 여지 검정이다.",
+   "created_at": "2026-12-03T07:12:00+09:00",
+   "updated_at": "2026-12-03T07:26:00+09:00",
+   "attempts": [
+    {
+     "ts": "2026-12-03T07:17:05+09:00",
+     "rc": 0,
+     "verdict": "노이즈",
+     "detail": "arm CG652_new vs 대조군 CG652_old · exit next_open h1 · stride 1 · 수수료 왕복 0.4%p · 세션 9 · 풀 중앙값 23 · k=3 arm -0.886%p/세션 · 대조 -0.127 · Δ-0.758(t -1.0) · 양세션 33.3% · 분할 unstable [-2.510/+0.414] ✗ · k=5 arm -0.945%p/세션 · 대조 -0.386 · Δ-0.559(t -0.77) · 양세션 44.4% · 분할 unstable [-2.639/+0.410] ✗ · 참고(체결성 필터 OFF): k=3 arm -0.165%p · Δ+0.111 · 널(풀) 대비 k=3 Δ-0.478%p(t -1.43) pos/neg 2/7 · 널 대비 절반 [-0.76/-0.25] · 부호검정 p=0.180(2/7) · 상위3세션 제거 Δ-1.721(t -2.07) · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive → 사전등록 미충족",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG654_20261203-071151.log",
+     "elapsed_min": 5.2
+    }
+   ],
+   "result": {
+    "verdict": "노이즈",
+    "detail": "표본설계 검정 완료: 200종목/일×10일 → 가격조인 후 짝 세션 9 · 체결가능 풀 중앙값 23(CG653 은 4 → 목표 달성). exit next_open h1 · 수수료 왕복 0.4%p · 체결성 ON. Δ(신−구): k3 −0.758(t −1.00) · k5 −0.559(t −0.77) · k10 −0.325(t −0.86) · k20 −0.021(t −0.35) — **4/4 k 에서 부호 음(−)** 이고 선택이 좁을수록 격차가 크다(단조). 신 모델 절대값 k3 −0.886%p/세션. 풀 기준선 −0.407%p(t −0.62) · 앞/뒤 절반 −1.751/+0.667(전반 11-19~24 하락장) → 널 대비 k3 Δ−0.478(t −1.43), 2/9 양세션. 사전문턱(|Δ|≥0.5 & |t|≥2) 미달 → 판정은 '노이즈(유의성 없음)'. 그러나 같은 축 3표본(CG652 11세션 −1.034 t−0.93 · CG653 16세션 −0.711 t−0.94 · CG654 9세션 −0.758 t−1.00)이 k3 부호 3/3 음(−)으로 일치 — '교체가 돈으로 정당화된다'는 증거는 어느 표본에도 없다. 표본 폭을 넓혀도 신 모델 우위가 나타나지 않았으므로 CG653 의 공백은 세션 수 문제가 아니라 방향 자체다.",
+    "delta": -0.7583,
+    "per_exp": null,
+    "rc": 0,
+    "note": "k10/k20 은 data/reports 경로가 아니라 services/xgboost-ml/reports/overnight/cg654_money.json 의 conditions.fillable.k 에 있다(구동기 자동판정은 k3·k5 만 인용)."
+   },
+   "evidence": "services/xgboost-ml/reports/overnight/cg654_headtohead200.json · services/xgboost-ml/reports/overnight/cg654_money.json · data/reports/me_cycle/logs/me_cycle_CG654_20261203-071151.log"
   }
  ],
- "updated": "2026-12-03T01:19:06+09:00"
+ "updated": "2026-12-03T07:26:00+09:00"
 }
