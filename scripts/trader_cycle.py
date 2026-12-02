@@ -345,7 +345,17 @@ def _read_jsonl(path: str, limit: int | None = None) -> list:
 
 
 def verify_model_handoff() -> dict:
-    """엔지니어 산출물에 계약 필드가 실제로 있는지 본다(없으면 트레이더는 판정 불가)."""
+    """엔지니어 산출물에 계약 필드가 실제로 있는지 본다(없으면 트레이더는 판정 불가).
+
+    WHY(2026-12-02 실측): 종전에는 원장 **최근 5행** 문자열만 grep 했다. 원장에는
+    `validation` 블록이 없는 기록(CG631·CG634·CG637 — 다른 경로로 append)도 섞이므로,
+    그런 행이 최근 5행을 차지한 날 성적표가 멀쩡한데도 5항목 전부 '미비'로 오탐했다
+    (09:25 gaps=['folds','mean_std','fold_win_rate','purge','promote_dryrun'] ↔ 같은 시각
+    모델엔지니어 성적표에 fold_stats·purge·promote_dryrun 존재). 계약 2번의 산출물은
+    원장이 아니라 **검증 성적표**이므로 성적표 JSON 을 1차 소스로 읽고, 없을 때만
+    원장 문자열 검사를 폴백으로 쓴다. 승격 dry-run 의 '존재'와 '완결성'은 분리해
+    (`promote_dryrun_complete`) 미완(reason·champion_baseline 누락)을 계속 드러낸다.
+    """
     out = {
         "ledger_rows": 0,
         "last_ledger": None,
@@ -355,20 +365,41 @@ def verify_model_handoff() -> dict:
     }
     rows = _read_jsonl(os.path.join(PROJ, "data/reports/model_engineer_ledger.jsonl"), limit=50)
     out["ledger_rows"] = len(rows)
-    blob = json.dumps(rows[-5:], ensure_ascii=False) if rows else ""
     if rows:
         out["last_ledger"] = {k: rows[-1].get(k) for k in ("ts", "id", "verdict", "detail")}
-    for key in ("folds", "fold", "fold_auc"):
-        if key in blob:
-            out["has"]["folds"] = True
-    if "std" in blob or "±" in blob:
-        out["has"]["mean_std"] = True
-    if "fold_win" in blob or "폴드 승률" in blob or "win_rate" in blob:
-        out["has"]["fold_win_rate"] = True
-    if "purge" in blob:
-        out["has"]["purge"] = True
-    if "dry-run" in blob or "dry_run" in blob or "dryrun" in blob:
-        out["has"]["promote_dryrun"] = True
+
+    scorecard = None
+    try:
+        with open(os.path.join(PROJ, "data/reports/model_engineer_scorecard.json"), encoding="utf-8") as fh:
+            scorecard = json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        scorecard = None
+    if isinstance(scorecard, dict):
+        fs = scorecard.get("fold_stats") or {}
+        pd = scorecard.get("promote_dryrun") or {}
+        out["source"] = "scorecard"
+        out["scorecard_generated_at"] = scorecard.get("generated_at")
+        out["has"]["folds"] = bool(fs.get("folds"))
+        out["has"]["mean_std"] = fs.get("mean") is not None and fs.get("std") is not None
+        out["has"]["fold_win_rate"] = fs.get("fold_win_rate") is not None
+        out["has"]["purge"] = bool((scorecard.get("purge") or {}).get("policy"))
+        out["has"]["promote_dryrun"] = bool(pd.get("status"))
+        out["promote_dryrun_complete"] = pd.get("complete")
+        out["promote_dryrun_missing"] = pd.get("missing") or []
+    else:
+        out["source"] = "ledger"
+        blob = json.dumps(rows[-5:], ensure_ascii=False) if rows else ""
+        for key in ("folds", "fold", "fold_auc"):
+            if key in blob:
+                out["has"]["folds"] = True
+        if "std" in blob or "±" in blob:
+            out["has"]["mean_std"] = True
+        if "fold_win" in blob or "폴드 승률" in blob or "win_rate" in blob:
+            out["has"]["fold_win_rate"] = True
+        if "purge" in blob:
+            out["has"]["purge"] = True
+        if "dry-run" in blob or "dry_run" in blob or "dryrun" in blob:
+            out["has"]["promote_dryrun"] = True
     for f in (proj("services/xgboost-ml/app/models/champion/auc.txt"),
               proj("models/champion/auc.txt"),
               proj("services/xgboost-ml/models/champion/auc.txt")):
