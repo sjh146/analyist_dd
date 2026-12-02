@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T01:19:06+09:00",
+ "updated_at": "2026-12-03T03:12:03+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -32594,7 +32594,7 @@
    "success": "① 예측 직전 원천 커버리지(분봉·공매도·이벤트·뉴스) 체크 ② 미달이면 N분 뒤 1회 재시도(백필 대기) ③ 여전히 미달이면 발행은 하되 signal_drought 증거에 원천 커버리지를 첨부 ④ 다음날 신호 수가 기준선 50% 이상으로 회복",
    "expected": "원천 결손일의 '조용한 무신호 발행'이 줄고, 발행 스냅샷의 입력 품질이 기록으로 남는다",
    "setup_needed": "리뷰보드 승인 필요: 발행 스케줄·재시도 정책 변경은 발행 계약 변경(헌장 §3-B). 승인 시 구현: run_predictions 앞에 coverage_check(date) → 미달이면 schedule 재예약(1회) + 증거 기록, env 플래그 ML_PREDICT_COVERAGE_GATE 기본 OFF(무회귀).",
-   "note": "2026-12-02 05:2x 엔지니어 자율 신설(CG631·CG632 후속). 실측 근거: 12-01 minute_close_bars 0행 · krx_short_selling 0행 · event_features 최신 11-30 · 신호 0/3,170행(기준선 중앙값 193.5). 검증된 가드 산출물: services/xgboost-ml/reports/signal_drought_2026-12-01.json.",
+   "note": "2026-12-02 05:2x 엔지니어 자율 신설(CG631·CG632 후속). 실측 근거: 12-01 minute_close_bars 0행 · krx_short_selling 0행 · event_features 최신 11-30 · 신호 0/3,170행(기준선 중앙값 193.5). 검증된 가드 산출물: services/xgboost-ml/reports/signal_drought_2026-12-01.json. | 2026-12-03 03:1x CG650 실측 보강: 서빙 39일 중 신호 0일은 champ 판본 1/24(12-01, 원천 결손) · v1.0 10/15(스케일 문제) → 게이트는 '커버리지'가 아니라 '판본 재보정'까지 봐야 한다.",
    "created_at": "2026-12-02T05:26:29+09:00",
    "updated_at": "2026-12-02T05:26:29+09:00",
    "registered": "2026-12-02T05:26:29+09:00",
@@ -33134,6 +33134,28 @@
    "setup_needed": "리뷰보드 승인 필요: 발행/소비 선택 규칙 변경은 발행 계약 변경(헌장 §3-B)이고, 소비 측 파일은 피드·전략 역할 소유다. 승인 시 실행 주체: 피드/전략 역할(엔지니어는 측정·검증만). 검증 방법: scripts/forward_scorecard.py 요약의 '거래일 수·0신호일·top-k 순기대'를 전환 전후 20거래일 비교.",
    "note": "2026-12-03 02:1x 엔지니어 자율 신설(장외 틱·pending 0건). 근거 파일: CG639(gain 0.510 이 날짜내 상수 62피처) · CG635(n055 943→0, 바이너리 불변) · CG625(상한 k 문턱 ≡ top-k, 상한 없는 문턱은 25% 세션 무거래). 승격 아님 — 선택 규칙만 바꾼다.",
    "created_at": "2026-12-03T02:10:13+09:00"
+  },
+  {
+   "id": "CG650",
+   "title": "[측정정합성·신호가뭄] 배포 피드의 '신호 0일'은 얼마나 잦은가 — 서빙 이력 39일 실측(판본별)",
+   "status": "done",
+   "priority": 3,
+   "owner": "engineer",
+   "kind": "measurement",
+   "affects_model": false,
+   "arm": null,
+   "metric": null,
+   "command": "docker exec stock_xgboost_ml python -u scripts/_cg650_drought_probe.py",
+   "counterfactual": "CG633 이 가정한 '원천 커버리지 미달 → 신호 0' 위험의 실제 빈도(가정: 드물지 않다)",
+   "baseline": null,
+   "success": "판본별 신호 0일 빈도와 날짜내 판본혼합 여부를 ml_predictions 실측으로 확정하고, CG633 승인 우선순위를 그 수치로 정한다.",
+   "hypothesis": "전방 성적표가 경고한 '신호 가뭄'은 상시 위험이 아니라 (a) 구판본(v1.0) 시기의 스케일 문제 + (b) 12-01 하루의 원천 결손이며, champ 판본에서는 재발 빈도가 낮다.",
+   "result": "실측 완료 — champ 판본 24일 중 신호 0일 1일(4.2%, 12-01뿐) · v1.0 판본 15일 중 10일(66.7%, max_conf 0.14~0.28 구간) · 날짜내 판본혼합 0/39 · 같은 날짜 다중실행 흔적 6/39(15.4%)",
+   "evidence": "ml_predictions 전수 집계(2026-09-22~12-01, 39 날짜 전부 ≥500행). champ 판본 max_conf 0.3748~0.8739(12-01 만 0.3748 = 원천 결손일, CG632), v1.0 판본 신호 0일 10일. 날짜내 2판본 혼합 0일 → 전방 성적표의 '판본혼합 champ:15d·v1.0:9d' 는 날짜 내 혼합이 아니라 판본 교체 구간이다. 다중실행(created_at 스팬>1h) 날짜: 11-23·11-09·10-02·10-01·09-30·09-23 → CG161 계열이 39일 중 6일에 존재.",
+   "note": "2026-12-03 03:1x 엔지니어 자율(장외 틱·규칙 4: 실행가능 pending 0). 산출물 reports/overnight/cg650_signal_drought.json. 해석: CG633 의 '커버리지 게이트'는 champ 판본에서 1/24일만 발동 → 도입 가치는 12-01 재발 방지에 한정되지만, 발생 시 손해는 '하루 전량 0신호'로 크다. v1.0 구간의 10/15는 확률 스케일 문제(CG158)이지 커버리지 문제가 아니므로 게이트로 막을 대상이 아니다.",
+   "created_at": "2026-12-03T03:12:03+09:00",
+   "finished_at": "2026-12-03T03:12:03+09:00",
+   "est_minutes": 2
   }
  ],
  "updated": "2026-12-03T01:19:06+09:00"
