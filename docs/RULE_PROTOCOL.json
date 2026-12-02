@@ -20,6 +20,48 @@
         "ci95_high": 0.5376,
         "sample_since": "2026-11-28"
       }
+    },
+    {
+      "id": "R002",
+      "hypothesis": "09:30 이후 진입이 09:10보다 낫다",
+      "metric": "net_per_trade",
+      "target": 0.2,
+      "min_n": 1000,
+      "registered_at": "2026-12-02T12:11:25",
+      "status": "reject",
+      "decided_at": "2026-12-02T12:11:38",
+      "evidence": {
+        "n": 6461,
+        "net_per_trade": -0.00027397030634944994,
+        "mean_notional": 1.0,
+        "ret_pct": -0.027397030634944995,
+        "sd": 0.014765597588476917,
+        "t": -1.4914281556709839,
+        "ci95_low": null,
+        "ci95_high": null,
+        "sample_since": "backtest 26d (2026-09-23..12-01)"
+      }
+    },
+    {
+      "id": "R003",
+      "hypothesis": "진입가가 당일 시가 이상일 때 낫다(모멘텀 확인)",
+      "metric": "net_per_trade",
+      "target": 0.2,
+      "min_n": 1000,
+      "registered_at": "2026-12-02T12:11:26",
+      "status": "reject",
+      "decided_at": "2026-12-02T12:11:26",
+      "evidence": {
+        "n": 4005,
+        "net_per_trade": -0.0013379967323847194,
+        "mean_notional": 1.0,
+        "ret_pct": -0.13379967323847194,
+        "sd": 0.016815146624962703,
+        "t": -5.035651360035667,
+        "ci95_low": null,
+        "ci95_high": null,
+        "sample_since": "backtest 26d (2026-09-23..12-01)"
+      }
     }
   ]
 }

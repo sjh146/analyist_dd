@@ -263,9 +263,13 @@ def main(argv=None) -> int:
             return 1
         ev = item["evidence"]
         print("판정: %s → %s  (n=%s, min_n=%s)" % (item["id"], item["status"], ev["n"], item["min_n"]))
-        print("  ret%%=%+.3f  sd=%.2f  t=%.2f  95%%CI [%.2f, %+.2f]  sample_since=%s"
-              % (ev["ret_pct"], ev["sd"], ev["t"], ev["ci95_low"], ev["ci95_high"],
-                 ev["sample_since"]))
+        def _f(value, fmt):
+            return fmt % value if isinstance(value, (int, float)) else "n/a"
+
+        print("  ret%%=%s  sd=%s  t=%s  95%%CI [%s, %s]  sample_since=%s"
+              % (_f(ev.get("ret_pct"), "%+.3f"), _f(ev.get("sd"), "%.2f"), _f(ev.get("t"), "%.2f"),
+                 _f(ev.get("ci95_low"), "%.2f"), _f(ev.get("ci95_high"), "%+.2f"),
+                 ev.get("sample_since") or "n/a"))
         _self_claim("rule_protocol_judge", source_rows=1, claimed_rows=1, persisted_rows=1,
                     note="id=%s verdict=%s" % (item["id"], item["status"]))
         return 0
