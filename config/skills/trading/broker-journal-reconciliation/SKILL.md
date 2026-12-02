@@ -296,6 +296,31 @@ apart. Callers come and go; the journal writer is the one place every exit passe
 builds the *minimal* plan a bare caller would (only `rule` in `algo`) and asserts the row still carries the
 audit fields.
 
+### A closed row's `algo_json.trigger_price` is the **exit** trigger — never subtract it from the entry
+
+`exit_record()` writes `{side: "sell", rule, trigger_price, price_source, qty}` onto the **same** row when the
+trade closes, merging with the entry algo. So on any closed row:
+
+| field | meaning |
+|---|---|
+| `price` (column) | entry fill price |
+| `exit_price` (column) | exit fill price |
+| `algo_json.side` | `sell` on a closed row (it was `buy`/absent while open) |
+| `algo_json.trigger_price` | the **stop/take-profit level at exit**, not an entry reference |
+| `algo_json.price_source` | source of the **exit** price |
+
+Consequence: `trigger_price / price − 1` yields the **stop distance** (entry × (1−stop_pct), e.g. 0.75~1.1%),
+not entry slippage. Reading it as "entry filled ~1% above the trigger, price is stale" invents a phantom bug —
+that misreading produced a wrong root-cause report and a retracted change request. Always print `side` and
+`rule` alongside before interpreting any `algo_json` key on a closed row.
+
+To measure **exit** slippage, compare `exit_price` against `trigger_price` (sign: negative = worse than the
+trigger). Measured across 11 exits: mean −0.08%, worst −0.33%, and several **favourable** (+0.05~+0.56%) — i.e.
+the limit-first exit path works, and the "we sell absurdly cheap" impression comes from the stop level being
+close to the entry, not from execution. Entry slippage cannot be measured from the journal at all (the limit
+price the order was sent at is not stored); measure it as live quote at decision vs fill, and log both if it
+matters.
+
 ### Book fees at the exit, not only in the evening cron
 
 A fee backfill that needs a connected bridge silently skips on exactly the days the bridge is down, and the

@@ -206,6 +206,10 @@ description: "Use when editing code in the analyist_dd stack."
   `/mnt/c/.../trader-agent/journal/trade_journal.sqlite3` → `mode=ro` 실패, `mode=ro&nolock=1` 실패,
   **`immutable=1` 만 성공**). 리포 관용구(`trader_cycle._journal_copy`)처럼 `.sqlite3`/`-wal`/`-shm` 을 임시
   디렉터리로 복사한 뒤 복사본을 `mode=ro` 로 열고 끝나면 임시 디렉터리를 지운다(원본 쓰기 0).
+- **저널 `algo_json.reference_price` 는 진입 기준가가 아니다 — 청산 시 exit_record 가 덮어쓴다.** limit 진입 경로는
+  진입 시점 기준가를 남기지 않으므로 `fill / reference_price` 를 슬리피지로 읽으면 **손절폭(예 0.75%)+mark 오차**가
+  그대로 "체결 괴리"로 보인다(실측 2026-12-02: 4/4 에서 `fill×0.9925` = 기록값). 슬리피지 판정은
+  분봉(진입 분 종가)과 체결가를 비교해 하고, 기록 결손은 `entry_reference_price` 추가 제안으로 남긴다.
 - 저널 `trades.pnl` 은 **이미 비용 차감 후 순손익**이다(실측 id=11: (34050−36642.5)×2−146 = −5331 = pnl; 청산 11건 전부 pnl = gross − fees).
   `fees` 를 또 빼면 이중 차감 — `money_scoreboard` 가 `net_pnl = pnl − fees` 로 손실을 146원 과대계상하고 있었다(2026-11-17 정정).
   진입금액은 `order_resp_json` 주문가가 아니라 **`price`(체결 VWAP)×`qty`** 다(3×24200=72,600 ≠ 실측 3×24103.3333=72,310).

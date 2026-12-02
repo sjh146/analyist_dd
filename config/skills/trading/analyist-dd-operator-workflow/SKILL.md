@@ -99,7 +99,27 @@ description: Use when running analyist_dd daily ops.
 - 금지: 추정치를 사실처럼, 아마/대략으로 수치 대체, 자기신고 로그를 실측처럼 인용.
 - 사용자에게 올리는 시점: 되돌리기 어려운 변경(실주문 경로·한도·설정·삭제), 승인 항목, 목표 미달.
 
-## 8. 나쁜 버전의 모습
+## 8. 게이트웨이(디스코드) 요청 워커로 일할 때
+
+요청 큐: `scripts/ask_inbox.py {list,context,claim,answer}`. 장외 워커는 list → 구현/실측 기각 →
+테스트 → 커밋·푸시 → answer → 디스코드 보고 순서로 끝낸다.
+
+- **커밋 가드 소유자 이름을 잠금과 맞춰라.** `tools/git_hooks/pre-commit` 은 `SESSION_OWNER`(기본 terminal)로
+  `area_guard check --owner` 를 부른다. 잠금을 `session_lock.py acquire <area> --owner discord` 로 잡으면
+  "잠금 보유자 discord" 위반으로 커밋이 막힌다 → **잠금도 `--owner gateway`, 커밋도 `SESSION_OWNER=gateway`**,
+  해제도 `--owner gateway` 로. 영역 C 파일(scripts/·tests/·docs/)은 quant_scripts·quant_docs·quant_shared 를 잡는다.
+- **crontab 은 만지지 않는다** — `scripts/cron_request.py add --schedule --command --why --owner discord`,
+  터미널 세션이 반영 후 `done`. "자동 적재 배선"을 보고할 때 CRQ 번호를 함께 남긴다(배선 ≠ 실제 행).
+- **lint 는 파일 지정으로 내 것만 확인한다.** 저장소 전체 `lint_agent_rules.py` 는 rc=1 이 정상(기존 9파일 초과)이므로,
+  `lint_agent_rules.py --files <내 파일들>` 로 rc=0 을 확인해 근거로 쓴다. 새 주석은 C001 로 잡히니 설명은
+  모듈/함수 docstring 에 쓰고 인라인 주석은 넣지 않는다.
+- **야간 실행 시각 의존 테스트가 깨진다.** 예: `tests/test_feed_daytrading.py` 의 `valid_until` 날짜 단정은
+  15:30 이후 발행 롤오버 때문에 20시에 실패한다(코드는 맞고 테스트가 시각 의존). "만료되지 않음 + 15:30" 처럼
+  시각 무관하게 고치고, 롤오버 계약은 별도 단위 테스트가 고정하게 둔다.
+- 데이터 의존 생산 스크립트를 검증할 때는 **과거 구간 replay + 임시 원장 경로**(`--ledger /tmp/... --report-json /tmp/...`)로
+  실 DB 를 읽어 끝까지 돌려 정산·리포트 렌더까지 확인한다. 당일 봉이 아직 없으면 정산이 안 되므로 과거 창을 쓴다.
+
+## 9. 나쁜 버전의 모습
 
 - 로그에 완료만 있고 DB 행·발행본·실측 수치가 없다.
 - 원인을 분리하지 않고 환경 문제로 뭉갠다(브리지/컨테이너/호스트/자격증명 중 어디인지 미확인).
