@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T11:30:00+09:00",
+ "updated_at": "2026-12-03T13:25:30+09:00",
  "owner": "quant-trader",
  "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
  "rules": [
@@ -758,26 +758,27 @@
    "owner": "trader",
    "affects_model": false,
    "priority": 1,
-   "status": "pending",
+   "status": "needs_approval",
    "recurring": false,
    "title": "[청산 타점] ATR 비례 손절 + 시초·추격 진입 금지 — 제닉 2분14초 손절(-1.61%) 실측",
    "hypothesis": "종목 선택(score 84.4)은 좋았는데 stop_pct=0.01 이 ATR 5.75% 종목에서 ATR의 17%에 불과해 정상 변동에 즉시 털렸다. 09:05 갭업 시초에 전일 고가(17,300) 위를 추격 진입했고 시장가 손절로 -0.62% 슬리피지가 붙었다.",
-   "evidence": "2026-11-26 제닉(123330): entry 09:05:47 @17,350 (전일 고가 17,300 초과) → exit 09:07:01 @17,070 tick stop, pnl -280원(-1.61%), stop_pct 0.01, ATR 5.75%. 상세: docs/PROPOSAL_EXIT_TIMING_20261126.md | 2026-11-30 09:05:17·09:05:33 진입 2건(에이프릴바이오 397030·LIG아큐버 073490, daytrading)이 09:06:02 동시 tick stop — 보유 45초·9초, 저널 -602원. 시초 변동성 구간 진입 후 즉시 손절(제닉 2분14초와 동류).",
+   "evidence": "2026-11-26 제닉(123330): entry 09:05:47 @17,350 (전일 고가 17,300 초과) → exit 09:07:01 @17,070 tick stop, pnl -280원(-1.61%), stop_pct 0.01, ATR 5.75%. 상세: docs/PROPOSAL_EXIT_TIMING_20261126.md | 2026-11-30 09:05:17·09:05:33 진입 2건(에이프릴바이오 397030·LIG아큐버 073490, daytrading)이 09:06:02 동시 tick stop — 보유 45초·9초, 저널 -602원. 시초 변동성 구간 진입 후 즉시 손절(제닉 2분14초와 동류). | 2026-12-03 13:25 저널 실측: 최근 20청산 중 60초내 즉시손절 2건(10%) · 오늘 3청산 전부 tick stop(보유 5.7/55.1/4.4분) → 오늘 60초내 0건.",
    "command": "pytest -q trader_core/tests -k stop  (장 마감 후) · 분봉 적재 후 제닉 09:07 이후 고가 대조",
    "success": "stop_pct_effective = clamp(0.5*atr_pct, 0.015, 0.04) + 단위테스트 · 5거래일간 60초내 즉시손절 비율 감소",
-   "note": "게이트웨이 세션이 전달(2026-11-26). 코드 소유는 터미널 세션 — 수정이 아니라 근거·설계 제안. 제안: ①ATR 비례 손절 ②09:05~09:10 진입금지+전일고가 추격금지 ③stop-limit(-0.3%) ④60초내 손절은 쿨다운 면제(T57). 종목선택(score/edge)은 원인 아님 — 건드리지 말 것.",
+   "note": "게이트웨이 세션이 전달(2026-11-26). 코드 소유는 터미널 세션 — 수정이 아니라 근거·설계 제안. 제안: ①ATR 비례 손절 ②09:05~09:10 진입금지+전일고가 추격금지 ③stop-limit(-0.3%) ④60초내 손절은 쿨다운 면제(T57). 종목선택(score/edge)은 원인 아님 — 건드리지 말 것. | 2026-12-03 13:25 틱: runner 가 command 를 shell 로 실행하나 command 가 산문+괄호라 rc=2 `Syntax error: \"(\" unexpected`, check 미정의로 판정 불가(needs_setup) → 제안 4개가 모두 stop_pct·진입시각·추격금지 등 **전략 파라미터 변경**이라 자율 실행 대신 needs_approval 로 올린다(리뷰보드 2주 실측 + shadow 선행 대상).",
    "created_at": "2026-11-26T09:14:56",
    "created_by": "gateway",
    "from_gateway": true,
    "result": {
-    "ts": "2026-11-26T09:25:31+09:00",
+    "ts": "2026-12-03T13:25:30+09:00",
     "value": null,
-    "check": null,
+    "check": "check 정의 없음",
     "verdict": "수치 없음",
     "rc": 2,
     "stdout_tail": "",
     "stderr_tail": "/bin/sh: 1: Syntax error: \"(\" unexpected"
-   }
+   },
+   "updated_at": "2026-12-03T13:25:00+09:00"
   },
   {
    "id": "T61",
