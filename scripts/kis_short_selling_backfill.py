@@ -240,6 +240,11 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="대상/구간만 출력하고 호출·쓰기 없음")
     ap.add_argument("--ignore-progress", action="store_true")
+    ap.add_argument("--codes-file", default=None,
+                    help="대상 코드 파일(한 줄 1코드). 주면 유동성 유니버스 대신 이 목록만 수집. "
+                         "WHY(2026-12-03 실측): 수집기가 유동성 top200 을 쓰는데 모델 패널 "
+                         "panel_prod200 은 대형주를 빼고 중소형 200 으로 구성돼 교집합이 14종목뿐 "
+                         "→ 11-18 이후 패널 내 일별 공매도 커버가 199/200 → 16/200 으로 붕괴.")
     args = ap.parse_args()
 
     appkey = os.environ.get("KIS_APP_KEY")
@@ -260,6 +265,15 @@ def main():
     start_s, end_s = start_d.strftime("%Y%m%d"), end_d.strftime("%Y%m%d")
 
     targets = universe(conn, args.limit)
+    if args.codes_file:
+        with open(args.codes_file, encoding="utf-8") as f:
+            wanted = [c.strip() for c in f if c.strip()]
+        cur = conn.cursor()
+        cur.execute("SELECT stock_code, stock_name FROM stocks WHERE stock_code = ANY(%s)",
+                    (wanted,))
+        names = {c: n for c, n in cur.fetchall()}
+        cur.close()
+        targets = [(c, names.get(c, c)) for c in dict.fromkeys(wanted)]
     log.info("대상 %d종목 / 구간 %s ~ %s / 호출 상한 %d",
              len(targets), start_s, end_s, args.max_calls)
     if args.dry_run:

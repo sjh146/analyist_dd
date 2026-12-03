@@ -217,8 +217,18 @@ def check_short() -> dict:
     )
     r = rows[0] if rows else ["0", "0", "0", "", ""]
     codes = {x[0] for x in _psql("SELECT DISTINCT stock_code FROM krx_short_selling;")}
+    # 누적 커버(codes 합집합)는 '과거에 한 번이라도 들어왔는가'만 본다 — 수집 범위가 줄면
+    # 최근 일별 커버는 붕괴하는데 누적은 1.0 으로 남아 착시를 만든다(실측 2026-12-03:
+    # 2026-11-18 부터 일 2,601→200행, 패널내 192→15종목인데 누적 커버 1.0).
+    daily = {}
+    for d, joined in _psql(
+        "SELECT trade_date, string_agg(DISTINCT stock_code, ',') FROM krx_short_selling "
+        "WHERE trade_date >= (SELECT max(trade_date) FROM krx_short_selling) - 21 "
+        "GROUP BY trade_date ORDER BY trade_date;"
+    ):
+        daily[str(d)[:10]] = {c for c in (joined or "").split(",") if c}
     return {"n_rows": int(_f(r[0])), "n_codes": int(_f(r[1])), "n_days": int(_f(r[2])),
-            "min_date": r[3], "max_date": r[4], "codes": codes}
+            "min_date": r[3], "max_date": r[4], "codes": codes, "daily_codes": daily}
 
 
 def check_news(table: str) -> dict:
@@ -295,14 +305,25 @@ def evaluate(pc: set[str]) -> list[dict]:
     sh = check_short()
     cover = len(sh["codes"] & pc) / denom
     ready = cover >= TH["panel_cover_frac"] and sh["n_days"] >= TH["short_min_days"]
+    daily = sh.get("daily_codes") or {}
+    last5 = sorted(daily)[-5:]
+    recent_cov = min((len(daily[d] & pc) / denom) for d in last5) if last5 else 0.0
+    recent_rows = [len(daily[d]) for d in last5]
+    scope_broken = bool(last5) and recent_cov < TH["panel_cover_frac"]
     closed = CLOSED_AXES.get("short_selling")
+    blocking = closed or ("수집 범위(수집기 소유)·이력 누적 필요" if not ready else "")
+    if scope_broken:
+        blocking = ("일별 수집 범위 붕괴 — 누적 커버 %.2f 는 착시(최근5일 min %.2f)"
+                    % (cover, recent_cov)) + (f" · {closed}" if closed else "")
     out.append({
         "axis": "short_selling", "items": ["CG141"], "ready": ready and not closed,
         "closed": closed or "",
-        "blocking": (closed or ("수집 범위(수집기 소유)·이력 누적 필요" if not ready else "")),
+        "blocking": blocking,
         "measured": {"n_rows": sh["n_rows"], "n_codes": sh["n_codes"], "n_days": sh["n_days"],
                      "span": f"{sh['min_date']}~{sh['max_date']}",
-                     "panel_cover_frac": round(cover, 3)},
+                     "panel_cover_frac": round(cover, 3),
+                     "panel_cover_recent5d_min": round(recent_cov, 3),
+                     "rows_per_day_recent": recent_rows},
         "thresholds": {"panel_cover_frac": TH["panel_cover_frac"], "n_days": TH["short_min_days"]},
     })
 
