@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T19:35:00+09:00",
+ "updated_at": "2026-12-03T21:16:16+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -26482,23 +26482,31 @@
      "detail": "minute_close_bars 2026-11-10~2026-12-01 · 완전일 16/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 905 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(25일). 남은 완전일 4개.",
      "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261202-201317.log",
      "elapsed_min": 5.7
+    },
+    {
+     "ts": "2026-12-03T21:16:16+09:00",
+     "rc": 0,
+     "verdict": "커버리지 미달 — 그날 영구 소실 위험",
+     "detail": "minute_close_bars 2026-11-10~2026-12-02 · 완전일 17/20 · 커버 0.573(문턱 0.75) · 봉/일 329.0 · 종목 926 · 20일 도달 추정 2026-12-10 · KIS minute_bars 커버 0.453(26일). 롤링 창(≈10거래일) 밖으로 밀리면 백필 불가(11-10~12 실측).",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG466_20261203-210733.log",
+     "elapsed_min": 8.7
     }
    ],
    "result": {
-    "verdict": "진행 — 완전일 +1 적재",
-    "detail": "minute_close_bars 2026-11-10~2026-12-01 · 완전일 16/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 905 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 1.0(25일). 남은 완전일 4개.",
+    "verdict": "커버리지 미달 — 그날 영구 소실 위험",
+    "detail": "minute_close_bars 2026-11-10~2026-12-02 · 완전일 17/20 · 커버 0.573(문턱 0.75) · 봉/일 329.0 · 종목 926 · 20일 도달 추정 2026-12-10 · KIS minute_bars 커버 0.453(26일). 롤링 창(≈10거래일) 밖으로 밀리면 백필 불가(11-10~12 실측).",
     "delta": null,
     "per_exp": null,
     "rc": 0
    },
    "repeat": "daily",
    "repeat_at": "19:30",
-   "not_before": "2026-12-03T19:30:00+09:00",
+   "not_before": "2026-12-04T19:30:00+09:00",
    "outcome": "minute_close_bars 2026-11-10~2026-11-24 · 완전일 11/20 · 커버 0.99(문턱 0.75) · 봉/일 331.0 · 종목 837 · 20일 도달 추정 2026-12-09 · KIS minute_bars 커버 0.135(20일). 남은 완전일 9개.",
    "finished_at": "2026-11-25T18:07:08+09:00",
    "rearmed": {
-    "ts": "2026-12-02T20:18:58+09:00",
-    "next": "2026-12-03T19:30:00+09:00",
+    "ts": "2026-12-03T21:16:16+09:00",
+    "next": "2026-12-04T19:30:00+09:00",
     "note": "repeat=daily — 다음 날 같은 시각 재실행(완전일 누적용)"
    }
   },
@@ -33308,6 +33316,22 @@
    "created_at": "2026-12-03T19:26:00+09:00",
    "finished_at": "2026-12-03T19:27:00+09:00",
    "est_minutes": 6
+  },
+  {
+   "id": "XR63",
+   "title": "[리서처 R63] PPI 가 2026-08 에 동결돼 ppi_yoy 가 두 달 낡은 값이었다 — 2026-10 까지 수리, 재학습 대조군 필요",
+   "status": "needs_setup",
+   "priority": 8,
+   "from_research": "R63",
+   "arm": null,
+   "counterfactual": null,
+   "baseline": null,
+   "command": null,
+   "metric": "wf_sweep_summary",
+   "hypothesis": "ppi_yoy(시장레벨)는 macro_indicators PPI 최신 발표월을 그대로 반영한다. 2026-09 하순~12-03 동안 PPI 가 2026-08 에 멈춰 있어 ppi_yoy 는 두 달 낡은 값을 모든 종목에 동일하게 넣고 있었다. 수리 후 2026-10 값이 들어오므로, 이 기간을 포함한 폴드에서 값이 달라진다.",
+   "evidence": "실측 2026-12-03: cron_macro_daily.log 2026-09-29·09-30·12-03 실행 모두 ECOS PPI INFO-200(짧은 D-10 창). macro_indicators PPI 36행 max 2026-08-01 → 수리 후 38행 max 2026-10-01(커밋 a228e3d). ECOS 404Y014 202610=129.43 는 이미 공표돼 있었다.",
+   "notes": "시장레벨 피처라 횡단면 모델 피처로 제안하지 않는다(품질계약 6). 재학습 시 ppi_yoy 최신월 정합만 확인하고, 성과 기여는 이 대조군으로만 판정한다(command 는 엔지니어가 채운다).",
+   "provenance": "researcher 2026-12-03 21:3x"
   }
  ],
  "updated": "2026-12-03T07:26:00+09:00"
