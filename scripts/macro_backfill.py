@@ -122,6 +122,8 @@ ECOS_INDICATORS: Dict[str, Tuple[str, str, str]] = {
     "PPI": ("404Y014", "M", "*AA"),
 }
 
+MONTHLY_LOOKBACK_YEARS = 2
+
 LOG_PREFIX = "[macro_backfill]"
 
 
@@ -303,7 +305,14 @@ def fetch_ecos_series(start: date, end: date, api_key: str, stat_code: str, cycl
 
 
 def build_ecos_series(start: date, end: date, wanted: Optional[Iterable[str]]):
-    """Return ({indicator_name: {date: value}}, [failure descriptions])."""
+    """Return ({indicator_name: {date: value}}, [failure descriptions]).
+
+    Monthly series (CPI/PPI) are published with a 1~2 month lag, so a short
+    collection window (the cron passes --start=D-10) never contains a new
+    observation and ECOS answers INFO-200 "no data". That silently froze PPI
+    at 2026-08 while the value for 2026-10 was already published. Monthly
+    fetches therefore floor the start date to MONTHLY_LOOKBACK_YEARS back.
+    """
     results: Dict[str, Dict[date, float]] = {}
     failures: List[str] = []
     key = ecos_api_key()
@@ -325,7 +334,8 @@ def build_ecos_series(start: date, end: date, wanted: Optional[Iterable[str]]):
                     series.update(fetch_ecos_series(chunk_start, chunk_end, key, stat_code, cycle, item))
                     chunk_start = date(chunk_start.year + 1, 1, 1)
             else:
-                series = fetch_ecos_series(start, end, key, stat_code, cycle, item)
+                monthly_start = date(end.year - MONTHLY_LOOKBACK_YEARS, end.month, 1)
+                series = fetch_ecos_series(min(start, monthly_start), end, key, stat_code, cycle, item)
             if series:
                 results[name] = series
                 log(f"ECOS {name}: {len(series)} obs "
