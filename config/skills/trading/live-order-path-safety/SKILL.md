@@ -234,6 +234,16 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   belongs to neither class — the request may have reached the broker and filled — so read the working
   orders and positions before reporting a failure or resubmitting (opening-minute timeouts measured as
   `order failed` while the fills were live at the broker).
+- **A client timeout shorter than the batch quote latency is indistinguishable from a dead bridge, and it stops entries while
+  every filter still looks healthy.** Measured: the cycle's 60-symbol quote request (single-threaded COM, sequential) took
+  8–15 s while the client timeout was 5 s, so every cycle aborted; `/health` and a lone `/balance` answered in ~0.05 s the
+  whole time, and `monitor heartbeat failed` / `balance fetch failed: timed out` repeated for hours while the loop's own
+  pre-filter lines showed candidates dropped only by the entry window. Diagnose by timing the **actual** batch request the
+  loop makes (`curl -m 40 "…/quotes?codes=<the same 60 codes>"`), never the health endpoint, and compare it to
+  `request_timeout`; because the bridge is single-threaded, one slow request also blocks the fast endpoints. Fix both the
+  live config value **and** the code default in the same commit (a customer PC keeps its own `config_live.json`, so a
+  config-only fix never reaches it), restart, and prove it from the next cycle's own log — no `timed out` lines, candidates
+  advancing past the price/spread filters, and a real fill.
 - **Resolve an order timeout into a journal row instead of leaving it as "order failed".** If the fill happened
   and nothing is journaled, the position exists only at the broker: it inherits the **global** stop rather than
   the path's (measured: a daytrading entry managed at the 7% global stop instead of its 1%), drops out of the
@@ -249,10 +259,23 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
 
 - 상세: `references/live-path-self-audit.md` — 불변식 자동 감사 루프(브로커↔저널 불일치, 손절 미집행, 미체결 주문제존, 유동성 위반)와 일일 개선 큐 설계
 
+- 상세: `references/paper-signal-grading.md` — 무주문(dry_run) 전환·분봉 채점 절차(진입시각 이후 봉만, 청산 유형별 분해, 사전 판정기준)
+
 - 상세: `references/cost-audit.md` — 실비용 감사(fees 컬럼 0 알람 → 요율 계상 → 트리거 대비 체결 슬리피지 → 합산 재판정 → 지정가 청산 배선 계약·진입 추격 측정)
 
 ## Editing the live order path itself
 
+- **Swapping the broker is an adapter job, not a rewrite — but only if the order path already talks to a thin local contract.**
+  When the live loop speaks HTTP to a local bridge (`/health /balance /positions /orders /daily_pnl /quotes /subscribe
+  /order /cancel`), a new broker is implemented behind that same contract and the strategy/runner code does not change.
+  Say this explicitly when the owner proposes leaving a COM/HTS integration for a REST+WebSocket API: it converts an
+  "architecture change" into one adapter plus a verification ladder, which is what makes the maintenance win real.
+  Migrate in three gated phases, never in one cutover: (1) **shadow reads** — the new adapter serves quotes/balance/
+  positions while the old broker still places orders, and you diff the two sources (price, equity, holdings) for days;
+  (2) **paper orders** on the new API's paper domain, exercising place → unfilled-cancel → partial-fill → restart-recovery,
+  confirming fill state from the broker's push channel rather than from the order response; (3) **minimum-size live**
+  with the broker↔journal mismatch audit required to stay at zero. Keep the old adapter runnable until phase 3 has a
+  clean multi-day record, because the fallback is what makes the migration reversible.
 - **An algorithm change is not done until it has traded once in the session, as intended.** The owner's standing rule:
   "알고리즘 변경했으면 의도한 대로 잘 매매되는지 장중에 테스트해봐야 해". So every change ships with a live
   observation plan written before the restart — the concrete line to look for (order price vs the cycle quote,
@@ -436,6 +459,21 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   일일 한도를 이미 소진했거나 진입창이 닫힌 뒤라면 새 사이징·필터·상한은 오늘 쓰이지 않으므로, 재기동의 유일한 효과는
   보유 포지션의 틱 감시가 20~30초 끊기는 것이다. 커밋·테스트는 지금 끝내고, 재기동은 장 마감 후로 미루되
   **미뤘다는 사실과 그 이유(보유 종목·소진된 한도)를 보고에 적는다** — 적지 않으면 "적용했다"는 말이 다음 세션에 잘못 전달된다.
+- **폴링 간격이 트레일 무장을 결정한다 — 고점을 놓치면 보호 규칙이 발동하지 않는다.** 30초 사이클로 보유하던
+  종목이 +4.83%(관측 hwm)까지 올랐지만 실제 당일 고가는 +5.9% 였고, 무장선 5.6% 를 0.06%p 차이로 못 넘어
+  트레일이 발동하지 않은 채 되돌림을 다 맞았다(지수 급등일, 2026-12-03). 보유 중에는 사이클을 10초로 조이고
+  (`cap_for_holdings`), 무장선 근처(±1%p)에 있으면 더 촘촘히 찍는다 — 백그라운드 사이클의 hwm 은 "관측된"
+  고점이고, 지표는 "실제" 고점이라는 차이를 보고서에 명시한다.
+- **장중 분봉은 DB에 없다(당일 23:00 적재) — 게이트 입력을 분봉에 의존하면 장중에는 항상 빈 값이다.**
+  당일 고가를 분봉에서 계산하려던 시도는 장중에 `{}` 를 돌려주고 fail-open 으로 조용히 통과했다. 장중 판정에
+  필요한 값(고가·저가·전일종가)은 브리지 `/quotes` 응답에 이미 있으므로(`high`, `low`, `diff`=전일대비,
+  `current`) 그것을 쓴다. 검증도 장중에 가능한 경로(호가 1건 조회)로 한다.
+- **추격 게이트는 '고가 대비' 로 판정하고, 강한 테마일 때만 문턱을 낮춘다.** 게이트는 `off_high =
+  (진입가 − 당일고가)/당일고가` 로 계산하고 `off_high > −1%` 면 차단하며, 호가가 없으면 통과(fail-open)시킨다.
+  측정 근거: 진입가가 당일 고점이었던 건이 4분 뒤 -1.44% 로 밀렸다. 단 이 게이트는 신고가 돌파 매매를
+  전부 막으므로, 정상 국면(베어가드 비활성) + 종목 당일 +5% 이상이면 문턱을 0.3% 로 낮추는 예외를 둔다
+  (`chase_relax_*`). 예외 조건은 호가의 `diff`/`current` 로 전일종가를 복원해 계산하고, 없으면 예외 없음(fail-open).
+  지수 국면은 엔진의 `bear_guard.active` 로만 판단한다(지수 등락률은 엔진이 들고 있지 않다).
 - **A per-cycle decision log is a disk leak, not observability.** Recording every candidate on every cycle (the natural
   way to explain a blocked entry) grows the bookkeeping DB by hundreds of MB a month while carrying almost no
   information — the same candidate, same reason, every 10 s (measured: ~8.4k rows/day, DB 45 MB, 22.9k rows older than
@@ -446,6 +484,32 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   the known number, and leave the trades table untouched — diagnostic rows are disposable, fills are the money record.
   Expect the dedupe to be invisible until the next session; verify it with a per-day row count query, not with the
   code you added.
+- **A post-exit cooldown scoped to the whole path is a throughput ceiling that bites hardest when stops are tight.**
+  Measured: a 30-minute cooldown per screener × 4 exits = roughly two hours of the session with entries closed,
+  while the daily cap was 6 and only 4 filled — the day reads as "no candidates" although every filter passed.
+  Diagnose from the newest `decisions.gates_json` row, not the loop log: the skip line truncates to "(+2 more)" and
+  drops the code names, while the gate row carries `post_exit_cooldown` with elapsed minutes and the last exit
+  timestamp. Prefer scoping the cooldown to the exited **code** (block that name, not the path) or shortening it,
+  and quote the arithmetic — `exits × cooldown` versus session length — so the owner sees the cap it imposes.
+- **The entry window must close before the forced-close window, with a buffer worth trading.** Extending entries up
+  to the forced-flat start (entries to 15:00 against a 15:00–15:20 close) means a late fill is liquidated minutes
+  later for the round-trip cost — a near-certain small loss that presents itself as "one more trade". End entries
+  at least one exit-bound before the flat window (or require a minimum expected hold) and say which buffer you chose.
+- **Never ship an unmeasured tightening as the fix for one bad trade — it becomes the binding constraint within the hour.**
+  Measured: a spread cap cut 0.30 %→0.15 % to avoid the day's bad entries blocked 9 of 22 candidates and produced
+  zero fills, forcing a same-session revert. If you do tighten on a single observation, mark it temporary in the
+  commit message, state the revert condition, and re-count how many candidates pass each gate afterwards — the
+  gate you just tightened is the first place to look when entries stop.
+- **Record the cost at close, not only in a nightly backfill job.** A journal whose `fees` is written only by a
+  reconciliation cron stays gross whenever that cron skips (bridge not connected, broker figure truncated to thousands),
+  and that day's expectancy — including the sizing decision made from it — is computed on gross. Compute the round-trip
+  rate inside `close_trade` (commission both sides + sell-side tax), tag the row (`fees_model: rate-2026`), and let broker
+  reconciliation overwrite it when it succeeds; keep the rate constants in **one** module that the backfill tool also
+  imports, so the two paths cannot drift. Two consequences to plan for in the same commit: tests that pin `pnl == gross`
+  must be updated (their red is the intended contract change, not a regression), and the exit journal must carry
+  `exit_order` / `reference_price` even when the caller's plan lacks them — derive them at the journal write
+  (`exit_order_source: derived_from_plan`) instead of trusting every call site (measured: on the day the tick path was
+  already fixed, five monitor-path exits still recorded only `rule`, so the execution audit was impossible).
 - **Queue live-path defects as protected tasks, not as auto-merge candidates.** File the finding with
   its measured evidence (row, prices, timestamps) and mark it protected so the autonomous loop produces
   a proposal plus a human-review request rather than editing the order path unattended.
@@ -540,6 +604,15 @@ Four defects that look like "the strategy is bad" but are order-path mechanics, 
   the unfilled case must show exactly **one cancel + one market**, the filled case **no market**. Treat a position
   read failure as unknown (`-1`), not as flat — reading "could not read" as "no position" skips the fallback and
   leaves the stop unexecuted, the exact failure the fallback exists to prevent.
+- **A cache entry without a bid is not permission to sell at market — resolve that one symbol first.** The
+exit path reads `bid1` from the cycle's quote cache, and an entry that exists but carries no bid (fill-only or
+partial snapshot) silently downgrades the chosen limit exit into a market order: the journal then shows
+`exit_order: market` beside `exit_quote.bid1: null` while `exit_limit_first` is still on, and nobody notices
+because a market sell crosses to the same bid — until the book is thin and it does not. Resolve it before
+placing: one **single-code** quote call (~0.1–0.3 s, versus the 8–15 s batch), take its `bid1` for the limit,
+merge the fresh quote back into the cache so the journal records the numbers the exit was priced from, and
+keep market as the fail-open path only when that call also fails (log the failure). Prove it from the next
+exit row's `exit_order`/`exit_quote`, not from the branch you added.
 - **Close the trigger-vs-fill gap by correcting the journal, not by explaining it in a report.** When market
   exits keep filling worse than the trigger, run a post-close tool that overwrites **today's closed rows'**
   `entry_price`/`exit_price` with the broker's per-code averages (print before→after per row), then add an audit
@@ -583,6 +656,17 @@ Read the current and the day's high for each exited code, compute the missed/avo
 report it per name with the exit rule that fired — then fix only the rule that actually cost money (a
 90-minute time exit cutting a winner, not the stop). Conceding a whole day of exits because the index
 recovered is how the wrong rule gets loosened.
+
+**When the fill was *better* than its trigger, the complaint is about stop width, not execution.** A tick
+stop triggered at −0.75 % filled 0.41 % **above** its trigger while the owner still asked "why did you sell
+so cheap" — because the name closed 2.5 % above the exit. Do three arithmetic steps before answering:
+trigger vs fill (execution), fill vs current and vs the day's high (opportunity cost), and **stop width vs
+the day's high–low range** (measured: 0.75 % stop against a 5.9 % range → the stop sat at 13 % of the range,
+i.e. inside the noise, and the low of the day was below it). Report the three numbers with the rule that
+fired, say plainly that the exit was not cheap relative to its own trigger, and only then discuss widening —
+a stop loosened on one whipsaw is not a measured improvement. Re-measure the barrier grid first and quote
+the cost of each extra 0.25 %, because a wider stop converts many small losses into fewer large ones and the
+mixed result is indistinguishable from noise at this sample size.
 
 **Per-stock returns are quoted net of fees and tax, every time.** The owner's standing ask is "수수료·세금까지 합쳐서
 종목별 수익률": commission on both sides plus the sell-side tax, with the components shown

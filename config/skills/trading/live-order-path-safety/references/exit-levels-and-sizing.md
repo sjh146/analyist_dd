@@ -163,6 +163,30 @@ that line means negative expectancy at the current payoff — fix the payoff, an
 stop is quietly capping realized wins below the take-profit target before crediting a raised target with
 the improvement.
 
+## Throughput killers that look like "no candidates"
+
+- **A post-exit cooldown with `scope="screener"` locks the whole path, not the name.** Measured: one exit
+  starts a 30-minute ban on every new entry on that path, so four exits in a session block roughly two hours
+  of entry time — the daily entry cap can never be reached and the log reads like a quiet market. Diagnose it
+  from the journal, not the log line: `decisions.gates_json` carries `post_exit_cooldown` with the elapsed
+  minutes and the timestamp of the last exit (`G skip` lines hide the code). Shortening the window is the
+  wrong fix; change the **scope to per-code** (`scope="code"`: the exited name is blocked, the rest of the
+  path is free) and keep the window itself.
+- **An entry window that overlaps the forced-exit window produces positions born dead.** With entries open
+  until 15:00 and `close_exit_window` 15:00-15:20, a 14:42 entry was force-closed at 15:00:12 for -0.66%
+  plus fees. Keep the entry deadline at least 15-20 minutes before the forced-exit window opens, and when the
+  owner asks to extend it, quote the measured net P&L of entries inside the overlap separately.
+- **When "왜 진입 안 하지", enumerate every candidate against every gate from the journal's own decision rows
+  before touching a threshold.** `decisions.gates_json` per cycle names the failing gate and its value. Gates
+  stack: loosening the spread cap (0.15% → 0.25%) only revealed that the chase gate and the edge floor were
+  binding, and the pass count stayed 0. Report the per-gate block counts and the one or two candidates that
+  miss by a hair ("-0.96% vs -1.00%") — that is the decision the owner actually makes.
+- **A late-session limit order that never filled is not a missed profit.** At 14:56 a 3-share limit buy was
+  placed and cancelled unfilled 85 seconds later; counting it as "we would have gained" inflates every
+  counterfactual. Read the order state from the journal row (`entry order cancelled unfilled`) before
+  computing what a blocked or unfilled name "would have" earned — and price that counterfactual at the
+  blocking timestamp, never at the day's high.
+
 ## Knobs (`trader_core/config.py`)
 
 | knob | default | decides |
