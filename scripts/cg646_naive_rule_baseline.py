@@ -156,6 +156,10 @@ def main() -> int:
     conn.close()
 
     res = {"topk": args.topk, "fee_roundtrip_pct": round(fee_rt * 100, 4),
+           # 2026-12-03 CG655: 실행 파라미터를 증거에 남긴다 — 같은 스크립트를 다른
+           # 유동성 문턱(1e9 vs 5e9)·topk 로 돌린 결과가 구분되지 않던 문제(재현 불가).
+           "params": {"min_value": args.min_value, "max_day_chg": args.max_day_chg,
+                      "min_dates": args.min_dates, "model_version": args.model_version},
            "n_preds": len(preds), "n_codes": len(stocks), "horizons": {}}
 
     for h in (1, 5):
