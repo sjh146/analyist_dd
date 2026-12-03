@@ -2043,7 +2043,9 @@
       "priority": 12,
       "from_trader": "swing-limit-reference-price-stale",
       "created_at": "2026-11-10T15:15:31+09:00",
-      "affects_model": false, "closed_by": "review-board 2026-12-03", "closed_reason": "swing 경로 비활성(config_live screeners=[daytrading]) — 돈 영향 0. 라이브 경로 아님(2사이클 연속 승인 종결). 재활성화 시 선행 조건으로 재개방.",
+      "affects_model": false,
+      "closed_by": "review-board 2026-12-03",
+      "closed_reason": "swing 경로 비활성(config_live screeners=[daytrading]) — 돈 영향 0. 라이브 경로 아님(2사이클 연속 승인 종결). 재활성화 시 선행 조건으로 재개방.",
       "hypothesis": null,
       "command": null,
       "metric": null,
@@ -2916,18 +2918,34 @@
       "evidence": "실측 2026-12-02: reports/cron_sync_exit_prices.log 11-30 'fixed 0 of 5', 12-01 'fixed 0 of 7'(둘 다 rc=0). 같은 바이너리를 15:17에 손으로 돌리자 'fixed 5 of 6'으로 5행 정정(356680 19,800→19,748 · 203650 2,880→2,869 · 089890 40,850→40,713 · 456010 28,650→28,589 · 082270 14,200→14,169). bridge_sup.log 에 12-01 15:25~15:29 'bridge not connected (poll 1/3)' 3회, 12-02 09:00~09:24 5회 — 마감·개장 직후 링크가 실제로 끊긴다. 미정정 상태의 저널 낙관 편향은 오늘 533원(브로커 평균 청산가 대비).",
       "method": "① 래퍼(/home/jhshi/cron/sync_exit_prices.sh)에 health 로그 + 'fixed 0 of N' 경고 추가(적용). ② 도구가 브로커 사전이 비면 비정상 종료하도록 trader-agent 쪽 수정(터미널 세션 소유 — 핸드오프). ③ 16:20 재시도 크론 추가로 16:40 체결 적재 전 정정 보장.",
       "command": "tail -20 /home/jhshi/analyist_dd/reports/cron_sync_exit_prices.log",
+      "check": "/usr/bin/python3 /home/jhshi/analyist_dd/scripts/check_exit_price_sync.py",
+      "check_target": {
+        "op": "<=",
+        "value": 0
+      },
+      "check_note": "판정값 = 최근 3일 창의 '나쁜 실행 수' — ERROR 줄(미연결+정정 0행) · '브로커 미연결' WARN. 실행 블록 없는 평일은 정보로만 찍고 판정값에 넣지 않는다(휴장일 오탐). check 미정의로 매 틱 '판정불가'만 남던 것을 2026-12-03 23:5x 수리(scripts/check_exit_price_sync.py + tests/test_check_exit_price_sync.py 3 passed). 첫 실측값 1 = 12-02 15:19 ERROR 블록 — trader-agent 가 브로커 사전 공백 시 비정상 종료하도록 고쳐지면 0.",
       "attempts": [
         {
           "ts": "2026-12-02T16:47:38+09:00",
           "rc": 0,
           "detail": "check 미정의"
+        },
+        {
+          "ts": "2026-12-03T23:48:09+09:00",
+          "rc": 0,
+          "detail": "check 미정의"
+        },
+        {
+          "ts": "2026-12-03T23:49:20+09:00",
+          "rc": 0,
+          "detail": "R59: 1 <= 0 → 미달"
         }
       ],
       "result": {
-        "detail": "check 미정의",
-        "check_value": null,
+        "detail": "R59: 1 <= 0 → 미달",
+        "check_value": 1.0,
         "rc": 0,
-        "log": "data/reports/res_cycle/logs/res_R59_20261202-164738.log"
+        "log": "data/reports/res_cycle/logs/res_R59_20261203-234920.log"
       }
     },
     {
