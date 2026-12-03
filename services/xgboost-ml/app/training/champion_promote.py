@@ -121,7 +121,12 @@ def _read_robust_oos(candidate_dir: str):
                "protocol": str(data.get("protocol") or "")[:160],
                "source": os.path.basename(path)}
         for k in ("expectancy_pct", "expectancy_t", "n_sessions", "n_trades", "halves",
-                  "topk", "max_day_chg_pct", "created_at"):
+                  "topk", "max_day_chg_pct", "created_at",
+                  # CG191 (2026-12-03): 표본 구성(in-sample vs OOS) — 게이트가 '어느 표본'의
+                  # 순기대인지 요약에 남기기 위해 함께 읽는다(기존 후보 파일엔 없는 키 = 무영향).
+                  "train_end", "train_boundary_source", "sample_composition",
+                  "expectancy_in_sample_pct", "in_sample_sessions",
+                  "expectancy_oos_pct", "oos_sessions", "oos_trades", "oos_t", "oos_halves"):
             if k in data:
                 rec[k] = data[k]
         return rec
@@ -172,13 +177,47 @@ def _expectancy_verdict(candidate, champion, *, min_pct: float, min_sessions: in
     if candidate is None or candidate.get("expectancy_pct") is None:
         return summary, ("돈 증거 없음(<후보>/robust_oos.json 의 expectancy_pct) — "
                          "scripts/model_metric_protocol_audit.py 로 측정하라")
-    exp = float(candidate["expectancy_pct"])
-    ns = int(candidate.get("n_sessions") or 0)
-    nt = int(candidate.get("n_trades") or 0)
-    halves = candidate.get("halves") or {}
-    champ_exp = None if champion is None else champion.get("expectancy_pct")
+    # ── 표본 정의 (CG191, 2026-12-03 · 리뷰보드 승인 범위: '측정 정의'만) ────────────────
+    # WHY: 종전엔 표본 구분이 없어, 후보의 학습구간과 게이트 표본이 겹치면 **학습한 세션의
+    # 성적**이 승격 근거가 됐다(실측 2026-12-02: 후보 fit_end=11-16 · 표본 종료 11-09 →
+    # 113/113 세션 in-sample, OOS 0). robust_oos.json 에 OOS 분해가 있으면 **OOS 표본**으로
+    # 판정한다. 분해가 없는 옛 후보 파일은 종전 동작 그대로(전체 표본)다 — 키 부재 = 무영향.
+    oos_n = candidate.get("oos_sessions")
+    has_oos_split = (oos_n is not None) and (candidate.get("train_end") is not None)
+    if has_oos_split:
+        summary["sample_definition"] = "oos(학습경계 이후 세션)"
+        summary["train_end"] = candidate.get("train_end")
+        summary["in_sample_pct"] = candidate.get("expectancy_in_sample_pct")
+        summary["in_sample_sessions"] = candidate.get("in_sample_sessions")
+        summary["all_pct"] = candidate.get("expectancy_pct")
+        summary["all_sessions"] = candidate.get("n_sessions")
+        summary["source"] = candidate.get("source")
+        if int(oos_n) == 0 or candidate.get("expectancy_oos_pct") is None:
+            return summary, (
+                "돈 증거의 OOS 표본이 0세션 — 학습경계 train_end=%s 가 게이트 표본 종료보다 "
+                "뒤라 전 표본(%s세션)이 in-sample 이다(측정 불가, 음수로 단정하지 않는다). "
+                "재학습 시 fit_end 상한(CG191)을 적용해 OOS 세션을 남겨야 승격 판정이 성립한다"
+                % (candidate.get("train_end"), candidate.get("n_sessions")))
+        exp = float(candidate["expectancy_oos_pct"])
+        ns = int(oos_n)
+        nt = int(candidate.get("oos_trades") or 0)
+        halves = candidate.get("oos_halves") or {}
+    else:
+        summary["sample_definition"] = "all(분해 없음 — 옛 후보 파일)"
+        exp = float(candidate["expectancy_pct"])
+        ns = int(candidate.get("n_sessions") or 0)
+        nt = int(candidate.get("n_trades") or 0)
+        halves = candidate.get("halves") or {}
+    if champion is not None and (champion.get("oos_sessions") is not None
+                                 and champion.get("expectancy_oos_pct") is not None):
+        champ_exp = champion.get("expectancy_oos_pct")
+        champ_def = "oos"
+    else:
+        champ_exp = None if champion is None else champion.get("expectancy_pct")
+        champ_def = "all"
     summary.update({"pct": exp, "sessions": ns, "trades": nt, "halves": halves,
-                    "champion_pct": champ_exp, "t": candidate.get("expectancy_t"),
+                    "champion_pct": champ_exp, "champion_sample_definition": champ_def,
+                    "t": candidate.get("oos_t") if has_oos_split else candidate.get("expectancy_t"),
                     "source": candidate.get("source")})
     why: list[str] = []
     if exp <= min_pct:

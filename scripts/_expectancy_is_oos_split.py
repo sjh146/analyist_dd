@@ -90,6 +90,10 @@ def main(argv=None) -> int:
     ap.add_argument("--dump-sessions", action="store_true",
                     help="모델별 세션 순기대를 날짜 키로 함께 기록 — 짝(paired) 검정용. 기본은 미기록(비트 동일)")
     ap.add_argument("--json-out", default="/app/reports/overnight/expectancy_is_oos_split.json")
+    ap.add_argument("--write-robust-oos", dest="write_robust_oos", default=None,
+                    help="쉼표로 준 모델 라벨의 <dir>/robust_oos.json 에 OOS 분해 필드를 **추가**한다"
+                         "(CG191, 2026-12-03). 기존 키는 덮어쓰지 않는다 — 승격 게이트의 표본 정의를"
+                         " '학습구간 이후 세션'으로 명시하기 위한 측정 필드다.")
     args = ap.parse_args(argv)
 
     trades_path = next((p for p in (TRADES, FALLBACK_TRADES) if os.path.exists(p)), None)
@@ -146,6 +150,8 @@ def main(argv=None) -> int:
             "oos": _stats([per_session[i] for i in out_idx], [dates_s[i] for i in out_idx]),
             "n_rows_scored": int(len(tt)),
         }
+        # CG191: OOS 표본의 거래 수(세션당 topk 픽) — 게이트의 표본 최소치 조건을 OOS 로 볼 때 쓴다.
+        rec["oos_trades"] = int(sum(_detail.get(dates_s[i], {}).get("n_pick", 0) for i in out_idx))
         if getattr(args, "dump_sessions", False):
             rec["sessions"] = {dates_s[i]: round(float(per_session[i]), 4)
                                for i in range(len(dates_s))}
@@ -154,6 +160,50 @@ def main(argv=None) -> int:
               f"(세션 {rec['all'].get('n_sessions')}) | in-sample {rec['in_sample'].get('avg_pct')}%p "
               f"(세션 {rec['in_sample'].get('n_sessions')}) | OOS {rec['oos'].get('avg_pct')}%p "
               f"(세션 {rec['oos'].get('n_sessions')}, t={rec['oos'].get('t_stat')})")
+
+    # ── CG191 (2026-12-03): 표본 정의를 증거 파일에 **명시**한다 ──────────────────────
+    # WHY: 승격 돈 게이트는 robust_oos.json 의 expectancy_pct 를 읽는데, 그 표본이
+    #      모델 학습구간과 겹치면 '학습한 세션의 성적'이 승격 근거가 된다(실측 2026-12-02:
+    #      후보 fit_end=2026-11-16 · 게이트 표본 종료 2026-11-09 → OOS 0/113 세션).
+    #      여기서는 같은 표본을 학습경계로 잘라 in-sample / OOS 를 **추가 필드**로 남긴다
+    #      (기존 키 불변 → 게이트 동작은 champion_promote 쪽 정의 변경으로만 바뀐다).
+    if args.write_robust_oos:
+        want = {x.strip() for x in str(args.write_robust_oos).split(",") if x.strip()}
+        dirs = dict(spec)
+        for label, rec in out["models"].items():
+            if label not in want:
+                continue
+            d = dirs.get(label)
+            path = os.path.join(d, "robust_oos.json") if d else None
+            if not path or not os.path.exists(path):
+                print(f"[w] {label}: robust_oos.json 없음 — 건너뜀({path})")
+                continue
+            with open(path, encoding="utf-8") as f:
+                cur = json.load(f)
+            add = {
+                "expectancy_in_sample_pct": rec["in_sample"].get("avg_pct"),
+                "in_sample_sessions": rec["in_sample"].get("n_sessions"),
+                "expectancy_oos_pct": rec["oos"].get("avg_pct"),
+                "oos_sessions": rec["oos"].get("n_sessions"),
+                "oos_trades": rec.get("oos_trades"),
+                "oos_t": rec["oos"].get("t_stat"),
+                "oos_halves": rec["oos"].get("halves"),
+                "train_end": rec.get("train_end"),
+                "train_boundary_source": rec.get("train_boundary_source"),
+                "sample_composition": {
+                    "sample_sessions": out["sample"]["n_sessions"],
+                    "sample_date_start": out["sample"]["date_start"],
+                    "sample_date_end": out["sample"]["date_end"],
+                    "rule": "in_sample = date <= train_end · oos = date > train_end",
+                    "measured_at": out["created_at"],
+                },
+            }
+            cur.update({k: v for k, v in add.items() if v is not None or k in ("expectancy_oos_pct",)})
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(cur, f, ensure_ascii=False, indent=2)
+            print(f"[w] {label}: {path} 에 OOS 분해 기록 (OOS {add['oos_sessions']}세션 "
+                  f"{add['expectancy_oos_pct']}%p · in-sample {add['in_sample_sessions']}세션 "
+                  f"{add['expectancy_in_sample_pct']}%p)")
 
     os.makedirs(os.path.dirname(args.json_out) or ".", exist_ok=True)
     with open(args.json_out, "w") as f:
