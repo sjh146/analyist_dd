@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-04T03:30:00+09:00",
+  "updated_at": "2026-12-04T07:00:00+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -33568,13 +33568,13 @@
       "title": "[측정정합성·선행] v7 패널(12-14) 도착 즉시 '그 패널의 기준선'을 세운다 — 새 데이터 축 판정이 또 0.5406(구 패널)과 비교되는 것을 막는다",
       "hypothesis": "v7 은 12-14 에 새로 빌드되므로 패널 자체가 바뀐다(행·피처·유니버스). 지금 등록 기준선 0.5406 은 panel_420_asofpatch(누수 플래그) 값이고, 청정 prod200 v6o 에서 같은 arm 을 재면 0.5466±0.0094 로 +0.0060 격차가 난다(CG518). v7 에서 기준선을 다시 세우지 않으면 12-14 데이터 축 결과가 또 다른 패널의 값과 비교되어 Δ 해석이 오염된다. 또한 배포가능 최고 조합(CO_smooth_d1_h5)이 패널 교체 후에도 기준선을 이기는지 같은 런에서 확인해야 한다.",
       "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 7200 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v7.npz --folds 5 --seeds 3 --only LS_quant_q30_h5,CO_smooth_d1_h5 --out /app/reports/overnight/cg662_v7_baseline.jsonl --summary-out /app/reports/overnight/cg662_v7_baseline_summary.json'",
-      "counterfactual": "같은 런의 LS_quant_q30_h5 + v6o 같은 프로토콜 값(CG518: LS 0.5466±0.0094 · CO_smooth_d1_h5 0.5496±0.0138, 5폴드×5시드)",
+      "counterfactual": "LS_quant_q30_h5 (같은 런 v7 기준선 arm — --only 태그와 첫 토큰이 일치해야 구동기 judge 가 짝 Δ 를 만든다. 참고 v6o 같은 프로토콜: LS 0.5466±0.0094 · CO_smooth_d1_h5 0.5496±0.0138, CG518 5폴드×5시드)",
       "success": "사전등록(변경 금지): ① rc=0·요약 JSON 생성(mtime 신선) ② v7 LS_quant_q30_h5 5폴드 평균±std 기록 → 이것을 v7 기준선으로 등록 ③ CO_smooth_d1_h5 의 in-run 짝 Δ ≥ +0.02 & 폴드승률 ≥0.8 이면 '패널 교체 후에도 배포가능 arm 우위' 로 기록, 미달이면 '우위 없음' ④ v6o(CG518) 대비 패널 격차를 수치로 명시 ⑤ 이후 모든 v7 실험의 Δ 는 0.5406 이 아니라 ②의 값 대비로만 보고.",
       "setup_needed": "선행은 CG464(v7 빌드, not_before 2026-12-14T23:00)뿐이다. 빌드 완료·sidecar 마지막 거래일 2026-12-14 확인 후 이 항목이 자동 착수한다(코드 변경 없음 — 기존 config 2개 재사용).",
       "not_before": "2026-12-14T23:40:00+09:00",
       "created_at": "2026-12-04T04:25+09:00",
       "attempts": [],
-      "note": "2026-12-04 04:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG471/CG518 은 v6o 재앵커, 이 항목은 v7(신 패널) 기준선 등록 + 배포가능 arm 전이 확인. 이유: 25사이클 무개선 카운터가 구 패널 기준선(0.5406)을 쓰는 동안 12-14 데이터 축 결과가 같은 함정에 빠지는 것을 막는다."
+      "note": "2026-12-04 04:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG471/CG518 은 v6o 재앵커, 이 항목은 v7(신 패널) 기준선 등록 + 배포가능 arm 전이 확인. 이유: 25사이클 무개선 카운터가 구 패널 기준선(0.5406)을 쓰는 동안 12-14 데이터 축 결과가 같은 함정에 빠지는 것을 막는다. | [2026-12-04 06:5x 엔지니어 수리] 구동기 판정불가 경고(대조군 태그 없음) 수리 — counterfactual 첫 토큰을 --only 태그(LS_quant_q30_h5)로 바꿨다. 이전 값은 산문(\"같은 런의 …\")이라 judge 가 태그로 인식하지 못했다. 프로토콜·문턱 변경 없음."
     },
     {
       "id": "CG663",
@@ -33649,14 +33649,53 @@
       "title": "[돈·전방] 현행 배포 판본(~0.5548, 12-01~) h1 전방 순기대가 양(+)인가 — ≥10 전방일 도달 시 판정",
       "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && VER=$(python3 -c \"import json;print('champ-'+json.load(open('services/xgboost-ml/app/models/champion/robust_auc.json'))['recorded_at'].replace('-','').replace(':','').replace('T','-'))\") && echo \"판본=$VER\" && docker exec stock_xgboost_ml sh -c \"cd /app && OMP_NUM_THREADS=2 timeout 900 python -u scripts/forward_scorecard.py --model-version $VER --out /app/reports/overnight/cg664_curchamp.json\"",
       "counterfactual": "같은 전방일·같은 체결성 필터(±25%·29.9%·50억)·수수료 왕복 0.21%p 의 그날 체결가능 풀평균(널)",
-      "success": "사전등록(변경 금지): rc=0·요약 JSON 신선(mtime) 후 — ① 전방 n_dates≥10 ② h1 top10 Δ(arm−풀) ≥ +0.1%p ③ t≥2 ④ 앞/뒤 절반 both_positive ⑤ topk 절대 순기대>0. ①~⑤ 전부면 '현행 챔피언 전방 돈 엣지 있음' 기록(CG475/승격 검토로 연결), 하나라도 미달이면 '노이즈'로 닫고 재학습·데이터 축으로 이동.",
-      "hypothesis": "11-27 교체된 현행 챔피언은 단일분할 val AUC 0.5548 로만 근거가 있고(다중폴드 robust_oos 0.4807<0.5406), 전방 돈 증거는 현재 1~2일뿐(CG663). 표본이 ≥10 전방일에 도달하면 그 판본의 실제 h1 순기대를 널 대비로 처음 판정할 수 있다.",
+      "success": "사전등록(변경 금지, 2026-12-04 07:0x 검정력 게이트 추가): rc=0·요약 JSON 신선(mtime) 후 — ① n_dates≥10 (interim) ② h1 top10 Δ(arm−풀) ≥ +0.1%p ③ t≥2 ④ 앞/뒤 절반 both_positive ⑤ topk 절대 순기대>0. **검정력 규칙(신설·데이터 미열람 상태에서 등록)**: 전방 Δ 일별 sd 실측 2.82%p → n=10 에서 MDE80=2.50%p, n=25 1.58%p, n=62 1.00%p. 따라서 n_dates<62 에서는 판정을 \"노이즈\"로 닫지 않고 \"판정불가(interim·검정력 부족)\"로만 기록한다 — 관측 효과 +0.44%p 를 검정하려면 n≈321세션이 필요하다. ①~⑤ 전부면 \"현행 챔피언 전방 돈 엣지 있음\"(n≥62 에서만), 미달·검정력부족이면 재학습·데이터 축으로 이동.",
+      "hypothesis": "11-27 교체된 현행 챔피언은 단일분할 val AUC 0.5548 로만 근거가 있고(다중폴드 robust_oos 0.4807<0.5406), 전방 돈 증거는 현재 1~2일뿐(CG663). 표본이 ≥10 전방일에 도달하면 그 판본의 실제 h1 순기대를 널 대비로 처음 판정할 수 있다. ※ 2026-12-04 07:0x 보강: 표본 10일로는 관측 효과(+0.44%p)의 검정이 수학적으로 불가능하다(MDE 2.5%p). 이 항목의 가치는 판정이 아니라 interim 추세 기록이다.",
       "not_before": "2026-12-16T20:00:00+09:00",
-      "note": "2026-12-04 05:2x 엔지니어 자율(CG663 후속). not_before 2026-12-16 = 12-01 이후 약 11거래일 축적(현 속도 +1날짜/거래일). 중복 아님: CG447 은 판본혼합 수리, CG622 는 스무딩 축 종결 — 이 항목은 '현행 판본 자체의 전방 h1 돈 판정'(아직 잰 적 없음). 주의: 12-16 전에 또 판본이 교체되면 판본 ID·not_before 를 갱신하라(커맨드가 champion/robust_auc.json recorded_at 을 읽어 자동 산출). 표본<10 이면 실행 금지(단일분할·소표본 승격 금지 규칙).",
+      "note": "2026-12-04 05:2x 엔지니어 자율(CG663 후속). not_before 2026-12-16 = 12-01 이후 약 11거래일 축적(현 속도 +1날짜/거래일). 중복 아님: CG447 은 판본혼합 수리, CG622 는 스무딩 축 종결 — 이 항목은 '현행 판본 자체의 전방 h1 돈 판정'(아직 잰 적 없음). 주의: 12-16 전에 또 판본이 교체되면 판본 ID·not_before 를 갱신하라(커맨드가 champion/robust_auc.json recorded_at 을 읽어 자동 산출). 표본<10 이면 실행 금지(단일분할·소표본 승격 금지 규칙). | [2026-12-04 06:5x 엔지니어 수리] 검정력 게이트 추가: n=25 실측 Δsd 2.82%p → n=10 MDE80 2.50%p·n=62 1.00%p·관측효과 검정 필요 n≈321. n<62 는 \"판정불가\"로만 기록(노이즈로 닫지 않음). 근거: forward_scorecard.json money.date_deltas_pct(25일).",
       "created_at": "2026-12-04T05:20+09:00",
       "depends_on": [
         "CG663"
       ]
+    },
+    {
+      "id": "CG666",
+      "kind": "money_rule",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 1,
+      "title": "[돈·선택규칙] '모델>추격' 우위(+1.653%p t2.65, CG655)는 추격 상한 문턱의 인공물인가 — 상한 10/5/3% 로 조이면 사라지는가",
+      "hypothesis": "CG655 는 50억 유니버스·cap25%에서 모델 top10 이 '당일등락 상위' 규칙을 +1.653%p(t 2.65) 이겼다. 그러나 그 우위가 모델 선택력이 아니라 '급등 추격이 이 표본에서 나빴다'는 문턱 효과라면, 추격 상한을 조이면 우위가 0 으로 수렴해야 한다.",
+      "counterfactual": "같은 25~26세션·같은 50억 하한·같은 top10 에서 max_day_chg 를 25(CG655) → 10 → 5 → 3% 로 바꾼 같은 런 3-arm(모델/당일등락/풀평균).",
+      "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 python3 scripts/cg646_naive_rule_baseline.py --min-dates 20 --min-value 5e9 --topk 10 --max-day-chg {10,5,3} --out reports/overnight/cg666_chg{CAP}_k10.json",
+      "success": "사전등록: 모델−당일등락 짝 Δ 가 cap25 +1.653(t2.65) 대비 cap5 에서도 ≥+0.5%p & t≥2 유지되면 '추격 회피 우위는 문턱과 무관한 신호'. 0 으로 붕괴하면 '문턱 인공물'로 기록하고 이 축을 닫는다.",
+      "result": {
+        "verdict": "문턱 인공물 — 상한을 조이면 우위가 붕괴(축 종결)",
+        "detail": "동일 50억·k10·h1(25~26세션, 체결성 ±25%·수수료 왕복 0.21%p): cap25 모델Δ+0.454(t0.89)·모델−추격 Δ+1.653(t2.65) → cap10 Δ+0.542(t1.14) → cap5 Δ+0.084(t0.18) → cap3 Δ−0.540(t−1.07). 모델 vs 풀평균은 cap25 +0.454 / cap10 +0.328 / cap5 +0.346 / cap3 +0.266 로 전부 t<1 (25~26세션 MDE80 1.58~1.6%p). 즉 CG655 의 '유의한 우위'는 급등 추격 규칙이 cap25 에서만 나쁘게 작동한 결과이고, 모델 자체의 선택 우위는 +0.3~0.45%p 로 이 표본에서 검정 불가. 배포 근거로 사용 금지.",
+        "table": {
+          "cap25": {
+            "model_pool": 0.454,
+            "model_chg": 1.653
+          },
+          "cap10": {
+            "model_pool": 0.328,
+            "model_chg": 0.542
+          },
+          "cap5": {
+            "model_pool": 0.346,
+            "model_chg": 0.084
+          },
+          "cap3": {
+            "model_pool": 0.266,
+            "model_chg": -0.54
+          }
+        }
+      },
+      "evidence": "reports/overnight/cg655_naive_rule_liq50.json · cg666_chg10_k10.json · cg666_chg5_k10.json · cg666_chg3_k10.json (2026-12-04 06:4x~06:5x)",
+      "expected": "CG655/647 계열 '모델>단순규칙' 주장을 배포·승격 근거로 쓰는 것을 차단하고, 남은 돈 축을 '효과 크기'가 아니라 '검정력' 기준으로 재설계한다.",
+      "note": "2026-12-04 06:5x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 재학습 없는 읽기전용 분석(load<1). 함의: 25세션에서 +0.5%p 급 효과는 원리적으로 검정 불가(sd 2.5~2.8%p) → 전방 판정은 n≥62 에서만, 그 전에는 interim. 다음 레버는 모델 조정이 아니라 데이터(수집) 축이다.",
+      "created_at": "2026-12-04T06:55+09:00"
     }
   ],
   "updated": "2026-12-03T07:26:00+09:00"
