@@ -24,6 +24,7 @@ import psycopg2
 
 TARGET = 0.05
 COST = 0.23
+HOLD_CAP_BARS = 90   # 실운영 max_hold_90m 과 동일 — 시간 손절이 있으면 목표 도달 전에 끝난다
 
 
 def load_env(path: str = "/home/jhshi/analyist_dd/.env") -> None:
@@ -67,7 +68,7 @@ def main() -> int:
         if len(trs[c]) >= 7 and cl > 0 and tv and tv >= 5e9:
             info[(c, d)] = (float(np.mean(trs[c][-14:])) / cl * 100.0, float(o))
 
-    def payoff_series(stop_of):
+    def payoff_series(stop_of, target=None):
         out = []
         for key, (atr, o) in info.items():
             if not (4.75 <= atr <= 10.3):
@@ -76,39 +77,59 @@ def main() -> int:
             if not series:
                 continue
             stop = stop_of(atr)
-            up, dn = o * (1 + TARGET), o * (1 - stop)
+            tgt = TARGET if target is None else target
+            up, dn = o * (1 + tgt), o * (1 - stop)
             p = None
-            for _, px in sorted(series):
+            held = 0
+            ordered = sorted(series)
+            for idx, (_, px) in enumerate(ordered):
+                if idx >= HOLD_CAP_BARS:
+                    p = (px / o - 1) * 100
+                    held = idx
+                    break
                 if px >= up:
-                    p = TARGET * 100
+                    p = tgt * 100
+                    held = idx + 1
                     break
                 if px <= dn:
                     p = -stop * 100
+                    held = idx + 1
                     break
             if p is None:
-                p = (sorted(series)[-1][1] / o - 1) * 100
-            out.append((atr, p - COST))
+                p = (ordered[-1][1] / o - 1) * 100
+                held = len(ordered)
+            out.append((atr, p - COST, held))
         return np.array(out)
 
     scenarios = {
-        "A 고정 0.75%": lambda atr: 0.0075,
-        "B clamp(0.5ATR,1.5~4%)": lambda atr: min(0.04, max(0.015, 0.5 * atr / 100)),
-        "C clamp(0.3ATR,1.0~3%)": lambda atr: min(0.03, max(0.010, 0.3 * atr / 100)),
+        "A 고정 0.75%/5%": (lambda atr: 0.0075, TARGET),
+        "D max(.75,15ATR)/5%": (lambda atr: max(0.0075, 0.15 * atr / 100), TARGET),
+        "F max(.75,25ATR)/5%": (lambda atr: max(0.0075, 0.25 * atr / 100), TARGET),
+        "G 1.5%/10%": (lambda atr: 0.015, 0.10),
+        "H 2.0%/13.3%": (lambda atr: 0.020, 0.1333),
+        "I 1.2%/8%": (lambda atr: 0.012, 0.08),
+        "J 1.5%/7.5%": (lambda atr: 0.015, 0.075),
     }
     print(f"표본: 유동성 50억+ · ATR 4.75~10.3% · 목표 +5% · 비용 {COST}%\n")
-    print(f"{'시나리오':<24}{'표본':>7}{'순기대':>9}{'t':>7}{'승(목표)':>9}{'손절률':>8}")
+    print(f"{'시나리오':<24}{'표본':>7}{'순기대':>9}{'t':>7}{'승(목표)':>9}{'손절률':>8}{'보유분':>7}{'건/일':>6}{'일기대':>10}")
     for name, fn in scenarios.items():
-        arr = payoff_series(fn)
+        arr = payoff_series(fn[0] if isinstance(fn, tuple) else fn,
+                            fn[1] if isinstance(fn, tuple) else None)
         if len(arr) < 30:
             print(f"{name:<24} 표본 부족")
             continue
         p = arr[:, 1]
         t = p.mean() / (p.std(ddof=1) / np.sqrt(len(p)))
+        hold = float(np.median(arr[:, 2])) if arr.shape[1] > 2 else 0.0
+        slots = 3
+        per_day = min(6.0, slots * (380.0 / max(hold, 1.0)))
+        daily = p.mean() * per_day
         print(f"{name:<24}{len(p):>7}{p.mean():>8.3f}%{t:>7.2f}"
-              f"{np.mean(p >= TARGET*100 - COST - 0.01):>8.1%}{np.mean(p <= -1):>8.1%}")
+              f"{np.mean(p >= (fn[1] if isinstance(fn, tuple) else TARGET)*100 - COST - 0.01):>8.1%}"
+              f"{np.mean(p <= -1):>8.1%}{hold:>7.0f}{per_day:>6.1f}{daily:>9.2f}%")
 
-    print("\nATR 구간별 (B 시나리오)")
-    arr = payoff_series(scenarios["B clamp(0.5ATR,1.5~4%)"])
+    print("\nATR 구간별 (A 시나리오)")
+    arr = payoff_series(lambda atr: 0.0075, TARGET)
     for lo, hi in ((4.75, 6.25), (6.25, 7.7), (7.7, 10.3)):
         sel = arr[(arr[:, 0] >= lo) & (arr[:, 0] < hi)]
         if len(sel) > 30:
