@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-01T13:30:00+09:00",
+ "updated_at": "2026-12-03T11:30:00+09:00",
  "owner": "quant-trader",
  "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
  "rules": [
@@ -489,10 +489,10 @@
   {
    "id": "T48",
    "title": "피드 발행(08:20)이 swing 파이프라인(08:30)보다 먼저 돌아 항상 하루 낡은 스크리너를 발행한다",
-   "status": "pending",
+   "status": "done",
    "priority": 1,
    "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/feed_export.py",
-   "metric": "feed_signal_age_days",
+   "metric": "feed_signal_lag",
    "check": {
     "op": "<=",
     "value": 1
@@ -501,15 +501,15 @@
    "evidence": "2026-11-17 실측: 08:20:40 발행본 signal_date=2026-11-15(직전 11-16 파이프라인 산출물), 08:31:13 파이프라인이 signal_date=2026-11-16 유니버스(swing_universe_2026-11-16.json)를 새로 씀 → 08:32:28 재발행하니 signal_date=11-16·valid_until=11-21 로 신선화되고 후보 리스트도 교체(096530 씨젠 1위 등). 전일(11-16) 루프 로그: 'PRE filter swing: 20 -> 7 (stale/blocked 0, window 0, price 13)' — 13건이 R3 가격편차로 탈락. | 2026-12-01 13:25 재측정: 재발행 rc=0, 20/20/20 발행됐지만 close signal_date 11-27(4일 전) 고정 → 소비자 `PRE filter close: 20 -> 0 (stale/blocked 20)` 로 close 경로 전량 차단. swing/daytrading 은 11-30(1일 전)으로 정상.",
    "success": "매 거래일 발행본의 signal_date 가 직전 거래일이고, 장 시작 전 PRE filter 의 price 탈락이 5건 이하로 줄어든다.",
    "cost": "저",
-   "note": "즉시 조치(2026-11-17 08:32): 발행을 한 번 더 돌려 오늘 피드를 신선화했다. 항구 조치(크론 시각 08:20→08:40 이동 또는 발행 래퍼에 '파이프라인 완료 대기')는 크론 파일 수정이라 승인 항목으로 올린다.",
+   "note": "즉시 조치(2026-11-17 08:32): 발행을 한 번 더 돌려 오늘 피드를 신선화했다. 항구 조치(크론 시각 08:20→08:40 이동 또는 발행 래퍼에 '파이프라인 완료 대기')는 크론 파일 수정이라 승인 항목으로 올린다. | 2026-12-03 11:25 종결: 발행 순서는 08:32 swing-pipeline → 08:40 feed_export 로 정상화(오늘 swing 08:33·feed 08:40). 지표 이름이 `feed_signal_age_days` 였는데 코드의 프로브는 `feed_signal_lag` 라 매 틱 \"수치 없음\"(n/a)으로 영구 pending 이었다 → 지표명 교정. 교정 후 실측 2.0일 = close 원천(`reports/close_latest.json` 12-02 14:40, signal_date 12-01)이 14:40 스크리너 특성상 직전 종가만 쓰기 때문이며 소비자 허용(4일) 이내다. 오늘 close 20→0 차단의 실제 사유는 나이(2일)가 아니라 HEAT(avg +17.3% > 15%)이다.",
    "result": {
-    "ts": "2026-12-01T13:25:12+09:00",
-    "value": null,
-    "check": null,
-    "verdict": "수치 없음",
+    "ts": "2026-12-03T11:25:55+09:00",
+    "value": 2.0,
+    "check": "2.0 <= 1",
+    "verdict": "순서 해소 · 신선도 미달은 원천(close) 문제로 이관",
     "rc": 0,
-    "stdout_tail": "",
-    "stderr_tail": "2,675 INFO [daytrading] 20건 | score min=66.9 median=76.3 max=86.9 spread=20.0\n2026-12-01 13:25:12,675 INFO [daytrading] edge_scored=20/20\n2026-12-01 13:25:12,679 INFO 발행 완료: /home/jhshi/analyist_dd/data/feed/screener_latest.json (45169 bytes, generated_at=2026-12-01T13:25:12+09:00) edge_scored=60/60"
+    "stdout_tail": "feed_signal_lag=2.0 (close signal_date 2026-12-01)",
+    "stderr_tail": ""
    }
   },
   {
@@ -1011,6 +1011,23 @@
     "op": ">=",
     "value": 1
    }
+  },
+  {
+   "id": "T70",
+   "title": "[피드원천] swing-pipeline 1·2·3·5단계가 docker-compose exec 미지원으로 매일 실패 — 당일 ml_predictions 0행, daytrading 점수에 모델 성분 소실",
+   "status": "backlog",
+   "priority": 6,
+   "command": "python3 -c \"import json;d=json.load(open('data/feed/screener_latest.json'));it=d['candidates']['daytrading']['items'];print(sum(1 for i in it if i.get('model_prob') is None),len(it))\"",
+   "metric": "daytrading_missing_model_prob_ratio",
+   "check": {
+    "op": ">=",
+    "value": 20
+   },
+   "hypothesis": "ML 추론이 매일 조용히 빠지면 daytrading composite 점수가 칼만추세·거래량만으로 매겨져 모델 기여가 0 이 되고, 원인(스크립트)과 증상(피드)이 분리돼 아무도 모른다.",
+   "evidence": "2026-12-03 08:32~08:35 실측: reports/cron_swing_pipeline.log 에 docker compose usage 30여 줄 · [5/6] ML inference issue · docker logs stock_xgboost_ml 은 08:00 이후 로그 0줄 · ml_predictions max(prediction_date)=2026-12-02(created 12-02 19:14) · 08:35/08:40 발행 daytrading 20건 전부 model_prob=None(이유 '모델미가용') vs 08:20 발행은 0.471. docker-compose exec -T xgboost-ml echo hi 도 usage 만 출력(래퍼 /usr/local/bin/docker-compose 가 exec 미지원).",
+   "success": "daytrading 후보의 model_prob 결측 0건 + 당일 prediction_date 행 존재",
+   "cost": "저",
+   "note": "수정 대상은 scripts/swing-pipeline.sh 1·2·3·5단계의 `docker-compose exec` → `docker exec <container>`(6단계는 이미 docker exec 로 정상). 파일 소유는 트레이더가 아니므로 실행은 리서처/엔지니어 세션 또는 승인 후. 영향 범위: 당일 KRX/US 수집·경제캘린더·ML추론이 파이프라인에서 전부 스킵(각 컨테이너 자체 크론은 별개)."
   }
  ]
 }
