@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T02:49:53+09:00",
+ "updated_at": "2026-12-03T21:17:39+09:00",
  "owner": "quant-researcher",
  "purpose": "장외 자율 데이터 수집·품질 백로그. 각 항목은 재현 명령과 DQ 기준(check)을 스스로 갖고, scripts/researcher_cycle.py 가 앞에서부터 실행한다.",
  "rules": [
@@ -690,13 +690,18 @@
      "ts": "2026-12-02T02:47:50+09:00",
      "rc": 0,
      "detail": "T17: 1 >= 1 → 충족"
+    },
+    {
+     "ts": "2026-12-03T15:35:28+09:00",
+     "rc": 0,
+     "detail": "T17: 1 >= 1 → 충족"
     }
    ],
    "result": {
     "detail": "T17: 1 >= 1 → 충족",
     "check_value": 1.0,
     "rc": 0,
-    "log": "data/reports/res_cycle/logs/res_T17_20261202-024750.log"
+    "log": "data/reports/res_cycle/logs/res_T17_20261203-153528.log"
    }
   },
   {
@@ -1535,13 +1540,18 @@
      "ts": "2026-12-01T22:48:25+09:00",
      "rc": 0,
      "detail": "R27: 0 <= 0 → 충족"
+    },
+    {
+     "ts": "2026-12-03T04:47:54+09:00",
+     "rc": 0,
+     "detail": "R27: 0 <= 0 → 충족"
     }
    ],
    "result": {
     "detail": "R27: 0 <= 0 → 충족",
     "check_value": 0.0,
     "rc": 0,
-    "log": "data/reports/res_cycle/logs/res_R27_20261201-224824.log"
+    "log": "data/reports/res_cycle/logs/res_R27_20261203-044753.log"
    },
    "note": " || **[2026-10-09 21:1x 스캔 — 자기신고 미배선 러너 목록]** 크론이 실제로 돌리는데 dq_runner_claim 행을 만들지 않는 수집 경로 3개(배선조차 없음, R23 텍스트 휴리스틱에도 걸린다): ① `kis_backfill_range.py`(kis_backfill.sh) — record_claim 문자열 0 ② `run_close_job.py`(close_job.sh) — 컨테이너 내부라 dq_claim.py 모듈 부재(R28 유형 → phase 로그 브리지 필요) ③ `run_swing_job.py`(swing_pipeline.sh 도 동일, claim 브리지 0). 다음 사이클: ②③은 full_pipeline_dd.sh 의 `scripts/yf_claim_from_phase_log.py` 를 그대로 재사용, ①은 러너 내부 배선(크론 파일 무수정)."
   },
@@ -2228,13 +2238,18 @@
      "ts": "2026-12-02T00:48:27+09:00",
      "rc": 0,
      "detail": "R41: 0 <= 0 → 충족"
+    },
+    {
+     "ts": "2026-12-03T06:47:20+09:00",
+     "rc": 0,
+     "detail": "R41: 0 <= 0 → 충족"
     }
    ],
    "result": {
     "detail": "R41: 0 <= 0 → 충족",
     "check_value": 0.0,
     "rc": 0,
-    "log": "data/reports/res_cycle/logs/res_R41_20261202-004816.log"
+    "log": "data/reports/res_cycle/logs/res_R41_20261203-064715.log"
    },
    "notes": " [2026-11-20 21:2x 수리 — 부분 스냅샷 가드, 자율] 실측: 리서처 틱 R41 command(`--today`)는 18:47 에 도는데 일봉 적재(daily_bars.sh)는 18:55 에 끝난다 → `--today` 는 'DB 최신 날짜'를 쓰므로 18:47 에는 **전일 세션(11-19)이 yfinance 스윕분만 든 상태**로 잡혀 기존 정상 기록을 덮었다(11-19: scored 3832→3722 · trade_value_sum 17.99조→null · breadth 64.7→70.9 · adr 2.24→2.72). 19:40 원장 크론(Hermes job 10212cee483b)이 재기록해 53분 뒤 복구 — 그 사이 엔지니어 틱·피드가 그 값을 읽는다. 수리는 시각 하드코딩이 아니라 **내용 판정**: `_looks_partial(new, prev)` = 봉수가 기존×0.98 미만이거나 거래대금 있는 기록을 0/null 로 덮으려 하면 skip(+`--force` 로만 강제). 상향·동일 재실행은 통과하므로 멱등 계약 유지. 회귀 8건 `tests/test_market_pattern_ledger_partial_guard.py`(기존 커버리지 검사 20건 포함 28 통과). 실경로 검증 2종: ① 정상 데이터로 `--today` → changed sessions [] (오탐 없음, 64세션 불변) ② 실 DB + 18:47 로그값(scored 3722·tv null)을 주입 → `[guard] 부분 스냅샷 … 차단` 후 11-19 기록 3832·17.99조 보존."
   },
@@ -2421,13 +2436,18 @@
      "ts": "2026-12-02T04:48:32+09:00",
      "rc": 0,
      "detail": "R44: 0 <= 1 → 충족"
+    },
+    {
+     "ts": "2026-12-03T19:48:39+09:00",
+     "rc": 0,
+     "detail": "R44: 0 <= 1 → 충족"
     }
    ],
    "result": {
     "detail": "R44: 0 <= 1 → 충족",
     "check_value": 0.0,
     "rc": 0,
-    "log": "data/reports/res_cycle/logs/res_R44_20261202-044806.log"
+    "log": "data/reports/res_cycle/logs/res_R44_20261203-194812.log"
    },
    "approved_by": "2026-11-21",
    "note": "[11-21 사용자 승인] sns_post_features 일일 배선 승인 — writer 는 있는데 스케줄이 없어 5거래일 동결."
@@ -2981,6 +3001,42 @@
    ],
    "notes": "코드 측 동결 기본값은 수리·커밋(e06e193)했다. 남은 것은 스케줄 배선뿐이며 크론 파일 수정이라 승인 항목. 이 피처 8개는 feature_coverage(209)에 아직 없어 등록 모델의 주 피처는 아니고 CG380 계열 실험에서 force_features 로 쓰였다 — 모델 기여도는 미측정(성과로 계상하지 않음).\n[실측 2026-12-03 02:49 크론 요청 큐 등록] CRQ000008 20 20 * * 1-5 build_event_rolling.py(기본 --from 2025-08-01·--to=최신 거래일). 20:15 파이프라인 뒤. 남은 것은 터미널 세션의 crontab 적용뿐.",
    "provenance": "researcher 2026-12-02 21:2x"
+  },
+  {
+   "id": "R63",
+   "title": "PPI 가 2026-08 에 동결 — 크론의 짧은 수집 창(D-10)이 월간지표 발표 지연과 충돌해 매일 INFO-200",
+   "status": "done",
+   "priority": 4,
+   "kind": "collect",
+   "recurring": true,
+   "affects_model": true,
+   "hypothesis": "macro_daily.sh 는 --start=D-10 을 넘긴다. PPI/CPI 는 발표 지연이 1~2개월이라 그 창(202611~202612)에는 관측치가 없고, ECOS 는 INFO-200 '해당하는 데이터가 없습니다' 를 돌려준다. 코드가 M 주기를 D 와 같은 짧은 창으로 조회하는 한 최신 발표월은 영원히 창 밖이다.",
+   "evidence": "[실측 2026-12-03 21:2x] ① reports/cron_macro_daily.log 1~20행: 2026-09-29·09-30 실행 모두 'ECOS PPI: RuntimeError: ECOS INFO-200'. 같은 로그 372~376행(12-03 실행)까지 PPI 36행 · max(date)=2026-08-01 로 불변. ② 같은 창(--start=D-10) dry-run 재현: 'ECOS PPI: RuntimeError: INFO-200' 0 obs. ③ ECOS StatisticItemList 404Y014 = PPI(기본분류) · M · *AA 총지수 · END_TIME=202610, 직접 조회 202607~202612 → 202610=129.43 존재(이미 공표). ④ 수리 후 같은 창 dry-run: 'ECOS PPI: 23 obs (2024-12-01 .. 2026-10-01)'. ⑤ 실반영: macro_indicators PPI 36→38행, max 2026-08-01 → 2026-10-01 (테이블 47,125→47,127). ⑥ 회귀 tests/test_macro_monthly_lookback.py 2 passed(월간 바닥·일별 청킹 불변).",
+   "method": "build_ecos_series 가 cycle=M 일 때 시작일을 MONTHLY_LOOKBACK_YEARS(2년) 전으로 내려 최신 발표월을 항상 포함. D 주기 연 단위 청킹은 그대로. 커밋 a228e3d.",
+   "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 && /usr/bin/python3 scripts/macro_backfill.py --only \"PPI\" --start \"$(date -d '10 days ago' +%F)\" --end \"$(date +%F)\"",
+   "check": "docker exec stock_postgres psql -U stock_user -d stock_trading -tAc \"SELECT CASE WHEN (SELECT max(date) FROM macro_indicators WHERE indicator_name='PPI') >= (CURRENT_DATE - INTERVAL '75 days') THEN 0 ELSE 1 END\"",
+   "check_target": {
+    "op": "<=",
+    "value": 0,
+    "unit": "PPI 최신 발표월이 75일보다 낡음(0 정상 — 발표 지연 2개월 허용)"
+   },
+   "notes": "CPI 도 같은 함수를 쓰므로 함께 보호된다(max 2026-11-01 유지). 모델 기여도(ppi_yoy)는 재측정 전이라 성과로 계상하지 않는다 — 이 항목은 신선도 결함 수리다.",
+   "provenance": "researcher 2026-12-03 21:2x"
+  },
+  {
+   "id": "R64",
+   "title": "USD/KRW 원천 FRED(DEXKOUS)가 8거래일 지연 — ECOS 는 당일 제공하지만 두 원천의 레벨이 최대 1.0% 달라 단순 gap-fill 은 가짜 점프를 만든다",
+   "status": "needs_approval",
+   "priority": 4,
+   "kind": "investigate",
+   "recurring": false,
+   "affects_model": true,
+   "hypothesis": "fx_usd_krw·fx_change_1m·fx_change_3m(시장레벨)이 macro_indicators 의 USD/KRW 를 읽는다. FRED DEXKOUS 는 2026-11-23 이후 갱신이 없고, ECOS 731Y001(매매기준율)은 당일까지 있다. 두 원천은 같은 날에도 최대 1.0% 다르므로(기준·시각 차이) FRED 꼬리를 ECOS 로 메우면 fx_change 에 인공 점프가 생긴다.",
+   "evidence": "[실측 2026-12-03 21:3x] ① FRED DEXKOUS CSV 최신 = 2026-11-23 1343.12 (12-03 기준 8거래일 지연). ② ECOS 731Y001/0000001 조회 20261115~20261203 → 20261203 1326.1 까지 존재. ③ 겹치는 구간 대조(FRED vs ECOS): 11-09 1344.55 vs 1357.9(+1.0%) · 11-18 1332.32 vs 1338.8(+0.5%) · 11-20 1342.41 vs 1330.8(−0.9%) → 날짜 정렬 자체가 하루 어긋난 흔적. ④ 현 DB: USD/KRW 11,401행 max 2026-11-23, JPY/KRW·CNY/KRW 동일. ⑤ 모델창(120일) coverage 행이 없어(R51) fx 피처의 최신 커버리지는 지금 측정 불가.",
+   "method": "택일: (A) FX 원천을 ECOS 731Y001 로 전면 교체(단일 기준·당일 신선) + 재학습 — 과거 값이 최대 1% 바뀌므로 발행/피처 계약 변경에 준해 리뷰보드 승인 필요. (B) FRED 유지, 8거래일 지연을 정상값으로 문서화. (C) FRED 꼬리만 ECOS 로 gap-fill — 레벨 불일치로 기각(가짜 점프). 권고=(A).",
+   "command": "",
+   "notes": "시장레벨 피처라 횡단면 모델 피처로 제안하지 않는다(품질계약 6). 지금은 결함을 기록만 하고 원천 교체는 승인 대기. 교체 시 fx_change_* 의 과거 분포가 달라지므로 챔피언 재검증 없이 반영 금지.",
+   "provenance": "researcher 2026-12-03 21:3x"
   }
  ]
 }
