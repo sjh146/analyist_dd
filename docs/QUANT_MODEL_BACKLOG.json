@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-04T01:25+09:00",
+ "updated_at": "2026-12-04T03:30:00+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -34,7 +34,7 @@
    "kind": "data_axis",
    "owner": "engineer",
    "affects_model": true,
-   "status": "pending",
+   "status": "done",
    "priority": 2,
    "title": "[데이터 축·시점대기] 공매도 계열(short_selling_ratio·short_ratio_5d·days_to_cover)이 비영 60거래일을 채우면 비중첩 표본으로 재판정",
    "hypothesis": "공매도 계열은 11-10 이후에만 값이 있(었)다 → 19일 창의 +0.10 IC 는 판정 불가(CG658). 60거래일(≈2026-02-10)이 쌓이면 비중첩 12개 표본으로 최소한의 부호검정이 가능하다.",
@@ -42,9 +42,45 @@
    "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 3100 python -u scripts/_cg658_stride_ic.py --panel /app/app/models/wf/panel_prod200_v7.npz --features short_selling_ratio,short_ratio_5d,days_to_cover,atr --out /app/reports/overnight/cg659_stride.json'",
    "success": "사전등록(변경 금지): ① 비영 커버리지 있는 날 ≥60 ② 비중첩(stride 5) 표본 ≥10 에서 IC 평균 ≥ +0.03 이고 부호 일치 ≥70% ③ 같은 창의 atr IC 가 |0.02| 미만(국면 통제) ④ ①~③ 전부면 '정보'로 승격 후보 등록, 아니면 공매도 축 영구 종결.",
    "est_minutes": 30,
-   "not_before": "2026-02-10T23:00:00+09:00",
-   "note": "2026-12-04 01:2x 엔지니어 자율 신설(CG658 판정 후속). 공매도 원천은 11-10~12-03 백필로 82% 밀도가 됐지만 그 이전 이력은 공백(비영 0.24%) — 축적 없이는 420일 패널 판정이 불가능하다.",
-   "created_at": "2026-12-04T01:25+09:00"
+   "not_before": "2027-02-05T20:00:00+09:00",
+   "note": "2026-12-04 01:2x 엔지니어 자율 신설(CG658 판정 후속). 공매도 원천은 11-10~12-03 백필로 82% 밀도가 됐지만 그 이전 이력은 공백(비영 0.24%) — 축적 없이는 420일 패널 판정이 불가능하다. | [2026-12-04 02:1x 엔지니어 수리] 02:07 틱이 이 항목을 실행해 rc=1 실행실패(FileNotFoundError panel_prod200_v7.npz). 원인 2개: ① not_before 를 2026-02-10 으로 적어(연도 오타·이미 과거) 달력 게이트가 무력화 ② 선행 CG464(v7) 가 아직 없음 → depends_on 누락. 실측 근거: d25 패널(11-09~12-03)에서 공매도 계열 비영 거래일 = 19일(필요 60일), 60거래일 도달 = 2027-02-04 → not_before 2027-02-05 20:00 로 정정, depends_on=[CG464] 추가. ⚠ 이 항목의 success ④는 '①~③ 미달이면 공매도 축 영구 종결'이므로 조기 실행은 축을 잘못 닫는다 — 달력·선행 게이트는 필수다. | [2026-12-04 03:2x 엔지니어 종결] 등록 시 전제('비영 60거래일이 2027-02-04 에야 찬다')가 틀렸다 — 420일 패널(panel_prod200_v6o_mh)에 short_selling_ratio 비영일이 이미 118일(커버≥50% 99일) 있었다. 그래서 달력 대기 없이 사전등록 프로토콜(stride h5 IC ≥+0.03·부호 70%, atr 통제)을 그대로 적용했고 미달로 종결. IC 0 인 피처라 돈 지표도 창에 따라 부호가 뒤집힌다(위 result.per_exp) — 이 축은 '데이터가 더 쌓이면 재개' 대상이 아니라 닫힌 축이다. 재개 조건은 '짧은 창에서 우연히 튀는 것'이 아니라 새 원천(예: 대차잔고·공매도 잔고 시계열)이 생길 때만이다.",
+   "created_at": "2026-12-04T01:25+09:00",
+   "attempts": [
+    {
+     "ts": "2026-12-04T02:07:33+09:00",
+     "rc": 1,
+     "verdict": "실행실패",
+     "detail": "측정값 없음 — 종료코드 1 — FileNotFoundError: [Errno 2] No such file or directory: '/app/app/models/wf/panel_prod200_v7.npz'",
+     "log": "data/reports/me_cycle/logs/me_cycle_CG659_20261204-020730.log",
+     "elapsed_min": 0.0
+    }
+   ],
+   "result": {
+    "verdict": "축 종결(노이즈) — 사전등록 ② 미달 + 돈 지표 방향 불안정",
+    "detail": "실측(2026-12-04 03:2x, panel_prod200_v6o_mh.npz · 200종목 314일 61,640행): ① 비영 커버리지 ≥50% 날 = 99일(전체 비영 118일, 2026-05-27~11-17) → 사전문턱 60일 충족 ② short_selling_ratio stride(h5) IC = −0.0078 (양 12/22 = 54.5%) · naive IC −0.033(t −1.76) → 문턱(+0.03, 70%) 미달 ③ 대조군 atr stride IC −0.0144(|IC|<0.02 충족) → 창 특이성 통제됨 ④ 돈 지표 확인: 하위10%−풀 h5 +1.257%p(t 1.78, 반쪽 +2.23/+0.28), 상위10%−풀 +0.760%p(t 1.03, −1.38/+2.90) → 같은 스크린을 d25 창(19일, 11-09~12-03)에서 재면 부호가 뒤집힘: 하위 −0.952%p(t −1.35) / 상위 +1.406%p(t 2.40) → 창마다 방향이 뒤집히는 비안정 신호. days_to_cover·short_interest_ratio 는 420일 패널에서 전량 0(원천 이력이 11-09 이후뿐) → 판정 불가.",
+    "delta": null,
+    "per_exp": {
+     "panel": "panel_prod200_v6o_mh.npz (200 codes, 314 dates, 2026-08-04~2026-11-17)",
+     "days_cov_ge_50": 99,
+     "stride_ic": -0.0078,
+     "stride_sign": "12/22",
+     "naive_ic": -0.033,
+     "naive_t": -1.76,
+     "atr_stride_ic": -0.0144,
+     "money_h5_bottom_minus_pool_pct": 1.257,
+     "money_h5_top_minus_pool_pct": 0.76,
+     "money_d25_bottom_minus_pool_pct": -0.952,
+     "money_d25_top_minus_pool_pct": 1.406,
+     "files": [
+      "reports/overnight/cg659_stride_v6o.json",
+      "reports/overnight/cg659_money.json"
+     ]
+    },
+    "rc": 0
+   },
+   "depends_on": [
+    "CG464"
+   ]
   },
   {
    "id": "CG625",
@@ -33424,6 +33460,101 @@
    "summary_out": "/app/reports/overnight/cg657_screen.json",
    "note": "2026-12-04 00:5x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). CG464(v7) 완주 직후 20~25분으로 판정 가능. 근거: 12-03 21:31 공매도 백필(3,582행·199/200종목)+supply 피처 재빌드 후 prod200 고정 패널에서 short_selling_ratio 비영률이 0.078→0.823(median)로 회복 — 다만 그 회복이 모델 입력에서 실제로 선별 정보가 되는지는 아직 미측정(CG516 은 h5 IC −0.0217 t −1.63 로 노이즈 판정, 그 측정은 결손 이전 창). 이 항목은 성능 실험이 아니라 '교정 원천이 살아있는지' 게이트다. | 2026-12-04 01:2x 엔지니어 실측(선행 차단): d25 패널(11-09~12-03, 19일)에서는 short_selling_ratio 가 풀드 AUC 0.5729·날짜별 IC +0.102(12/14)로 상위 4위였으나, 같은 도구로 420일 패널(v6o, 314일)을 재면 IC −0.033(비중첩 n=22 → −0.0078, 12/22) 이고 대조 피처 atr 도 19일 +0.0588 vs 3년 −0.0144 로 부호가 뒤집힌다 → 19일 창 신호는 시장 국면(고변동·고공매도 종목 아웃퍼폼) 산물로 판단. days_to_cover·short_interest_ratio 는 장기 창에 데이터가 아예 없어(0일) 신규 열이다. 증거: data/reports/overnight/cg658_stride_{d25,v6o}.json (사본) · 실측 원본 services/xgboost-ml/reports/overnight/",
    "updated_at": "2026-12-04T01:25+09:00"
+  },
+  {
+   "id": "CG660",
+   "kind": "feature_axis",
+   "owner": "engineer",
+   "affects_model": true,
+   "status": "done",
+   "priority": 1,
+   "est_minutes": 40,
+   "metric": "wf_sweep",
+   "title": "[피처 축·교차항] depth1 스텀프는 '국면×종목' 상호작용을 표현할 수 없다 — 종목상수×시장레벨 교차항 arm vs 같은 depth1 대조군",
+   "hypothesis": "실측 근거: 패널 최고 단일피처가 전부 종목상수 재무(quality_roa 0.5534·quality_score 0.5507·value_per 0.5454)이고 시간가변 최고는 변동성군(|AUC−0.5|≈0.05)이다. 시장레벨 41개는 날짜내 상수라 횡단면 rank=0.5 로 정보가 0 이다(CG640: 날짜내 상수 62개가 gain 51%). 지금까지는 이들을 **제거**(drop-const)하거나 rank 만 걸었다(Δ≤+0.011). 그런데 가장 잘 재현된 HP 는 depth1(단일 스텀프)이라 트리가 국면(시장레벨)×종목(종목상수) 상호작용을 **순차 분할로 만들 수 없다** — 명시적 교차항만이 그 자유도를 준다. 가설: ppi_yoy·금리·환율·지수변동 같은 시장레벨 × ROA·PER·부채비율 같은 종목상수의 곱(≤120열)이 depth1 에서 시간가변 횡단면 신호를 만든다.",
+   "command": "docker exec -d stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 7200 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --folds 5 --seeds 3 --only LS_quant_q30_h5,CG660_ix_const --out /app/reports/overnight/cg660_interact.jsonl --summary-out /app/reports/overnight/cg660_interact_summary.json > /app/reports/overnight/cg660_interact.log 2>&1'",
+   "counterfactual": "LS_quant_q30_h5 (같은 패널·같은 폴드·같은 시드, 교차항 없음) — 같은 런 안에서 짝 비교",
+   "success": "사전등록(변경 금지): 5폴드×3시드 평균 AUC Δ(교차항 − 대조군) ≥ +0.02 이고 폴드 승률 ≥ 0.8 → 승격 후보 검토(단, 승격은 champion_promote --dry-run --require-expectancy 별도). Δ < +0.02 면 '노이즈'로 축 종결하고, 돈 지표(체결필터+0.21%p)를 함께 기록한다. 교차항이 대조군을 하회하면 상호작용 축은 닫는다.",
+   "setup_needed": "구현 완료(2026-12-04 03:5x) — 남은 것은 백그라운드 실행 완료 대기뿐이다. add_derived(scripts/wf_label_sweep.py) 에 kind='interact' 분기 추가: 종목단위 a×b 교차항을 파생 컬럼으로 붙이고 이름 목록을 함께 확장(dv_names 강제 포함 경로 재사용 → 선별에서 탈락하지 않음, '피처 열 수 불일치' 가드도 자동 통과). 스모크(--folds 2 --seeds 1) rc=0·선별 42개(edge30+교차12).",
+   "note": "2026-12-04 02:5x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG14 는 유니버스 슬라이스(150u) 축, CG640/641 은 날짜내 상수 **제거** 축, CG8/CG11 은 rank·depth1 축 — 교차항은 측정된 적 없다. 위험: 조정 축 상한 +0.011 이 반복됐으므로 기대값을 낮게 잡고, 미달이면 즉시 축 종결한다. | 2026-12-04 03:5x 엔지니어: 열 수 보존 설계 대신 **파생 컬럼 경로**로 구현했다(교차항은 컬럼 추가지만 add_derived 가 이름·정렬·강제선별을 이미 처리). 쌍은 사전 등록 12개(재무 4 × 변동성/거래량/ATR 3)로 고정 — 결과를 보고 쌍을 고르면 다중비교가 된다. 스모크(2폴드·1시드) 실측: 교차항 0.5552±0.0028 vs 대조군 0.5497±0.0063 (Δ+0.0055, 판정 아님). 추론 경로 재현성: 교차항은 종목단위 a_i×b_i 라 횡단면 정보가 필요 없어 rank 변환과 달리 배포 가능하다. | [2026-12-04 03:1x 엔지니어 실행·판정] 스모크 후 5폴드×3시드 본실행 rc=0. 결과: Δ+0.0062·승률 5/5 → 문턱(+0.02) 미달로 '노이즈' 기록. 단 폴드 전승은 최근 26사이클 기록 중 처음이라 축을 버리지 않고 게이트 ON 상태(CG661)로 후속 측정했다.",
+   "created_at": "2026-12-04T02:55+09:00",
+   "not_before": "2026-12-04T03:50:00+09:00",
+   "result": {
+    "verdict": "노이즈(사전문턱 미달) — 폴드 5/5 양(+)이지만 Δ+0.0062",
+    "detail": "5폴드×3시드(같은 런 짝): 교차항 0.5528±0.0099 vs 대조군 0.5466±0.0096 → Δ+0.0062, 폴드별 Δ +0.0072/+0.0004/+0.0079/+0.0087/+0.0065 = 승률 5/5(1.0). 사전문턱 +0.02 미달. 돈 지표(체결필터 ON·수수료 0.21%p·255세션): k5 Δ−0.015%p(t −0.07) · k10 Δ+0.234%p(t 1.59) — 짝 Δ 유의하지 않음. 널(풀 평균 −0.429%p) 대비 top-k Δ는 k5 +1.021(t 3.14)/k10 +1.242(t 4.93)로 양 arm 모두 +.",
+    "delta": 0.0062,
+    "per_exp": {
+     "cg660_ix_const": 0.5528,
+     "LS_quant_q30_h5": 0.5466,
+     "folds_ix": [
+      0.5403,
+      0.5461,
+      0.5549,
+      0.5528,
+      0.5696
+     ],
+     "folds_ctl": [
+      0.5331,
+      0.5457,
+      0.547,
+      0.5441,
+      0.5631
+     ],
+     "money_k5_delta_pct": -0.015,
+     "money_k10_delta_pct": 0.234,
+     "money_k10_t": 1.59,
+     "files": [
+      "reports/overnight/cg660_interact_summary.json",
+      "reports/overnight/cg660_money.json"
+     ]
+    },
+    "rc": 0
+   }
+  },
+  {
+   "id": "CG661",
+   "kind": "feature_axis",
+   "owner": "engineer",
+   "affects_model": true,
+   "status": "done",
+   "priority": 2,
+   "title": "[피처 축·교차항] CG660 교차항을 프로덕션 게이트(core48) 안에서 재측정 — 배포 후보가 되려면 게이트 ON 에서 이겨야 한다",
+   "hypothesis": "CG660 교차항은 게이트 OFF 에서 Δ+0.0062(5/5 폴드 +)였다. 배포 모델은 core48 게이트를 켠 상태로 학습하므로, 교차항이 실제 후보가 되려면 같은 게이트에서 이겨야 한다. 게이트가 줄인 피처셋에서 교차항이 상대적으로 더 큰 몫을 차지할 수 있다.",
+   "counterfactual": "CO_core30_h5 (같은 패널·폴드·시드, 게이트 ON·교차항 없음)",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --folds 5 --seeds 3 --only CO_core30_h5,CG661_ix_core --out /app/reports/overnight/cg661_ix_core.jsonl --summary-out /app/reports/overnight/cg661_ix_core_summary.json'",
+   "success": "사전등록: 폴드평균 Δ ≥ +0.02 이고 폴드 승률 ≥ 0.8 → 승격 후보 검토. 미달이면 교차항 축은 '게이트 ON 에서도 노이즈'로 종결.",
+   "est_minutes": 15,
+   "not_before": "2026-12-04T03:30:00+09:00",
+   "note": "2026-12-04 03:1x 엔지니어 자율 신설(CG660 후속, 규칙 4-a). 같은 런 짝 비교만 사용.",
+   "created_at": "2026-12-04T03:18+09:00",
+   "attempts": [],
+   "result": {
+    "verdict": "노이즈(문턱 미달) — 게이트 ON 에서도 Δ+0.0106",
+    "detail": "5폴드×3시드: 교차항 0.5457±0.0148 vs 대조군 CO_core30_h5 0.5351±0.0158 → Δ+0.0106, 폴드별 Δ +0.0163/−0.0020/+0.0191/+0.0113/+0.0080 = 승률 4/5. 사전문턱 +0.02 미달. 참고: 조정 축 실측 상한(+0.011)과 같은 크기 — 새 레버가 아니라 기존 상한 안의 변동으로 본다.",
+    "delta": 0.0106,
+    "per_exp": {
+     "CG661_ix_core": 0.5457,
+     "CO_core30_h5": 0.5351,
+     "folds_ix": [
+      0.5382,
+      0.528,
+      0.5389,
+      0.5525,
+      0.5708
+     ],
+     "folds_ctl": [
+      0.5219,
+      0.5299,
+      0.5198,
+      0.5412,
+      0.5628
+     ],
+     "files": [
+      "reports/overnight/cg661_ix_core_summary.json"
+     ]
+    },
+    "rc": 0
+   }
   }
  ],
  "updated": "2026-12-03T07:26:00+09:00"

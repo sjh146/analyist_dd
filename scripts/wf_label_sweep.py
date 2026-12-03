@@ -160,6 +160,19 @@ CONFIGS = [
      "transform": "rank", "pool": "timevary",
      "desc": "시간가변 + 횡단면 rank"},
 
+    # CG660(2026-12-04) — depth1 스텀프는 '국면×종목' 상호작용을 표현할 수 없다.
+    #   종목상수(재무 스냅샷) × 시간가변(변동성/거래량/ATR) 교차항 12개를 강제 포함(dv_names)해
+    #   같은 레시피의 대조군(LS_quant_q30_h5)과 짝 비교한다. 쌍은 사전 등록 — 결과 보고 고르지 않는다.
+    #   교차항은 종목 단위 a×b 라 추론 경로(종목 스트리밍)에서 재현 가능 = 배포 가능.
+    {"id": "CG660_ix_const", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "derived": {"kind": "interact", "pairs": [
+         ["value_per", "volatility_20d"], ["value_per", "volume_ratio_20"], ["value_per", "atr_pct"],
+         ["value_pbr", "volatility_20d"], ["value_pbr", "volume_ratio_20"], ["value_pbr", "atr_pct"],
+         ["quality_roa", "volatility_20d"], ["quality_roa", "volume_ratio_20"], ["quality_roa", "atr_pct"],
+         ["quality_score", "volatility_20d"], ["quality_score", "volume_ratio_20"],
+         ["quality_score", "atr_pct"]]},
+     "desc": "CG660 처리군 — 종목상수×시간가변 교차항 12개(사전등록 쌍) 강제 포함, 나머지 동일"},
+
 
 
 
@@ -203,6 +216,17 @@ CONFIGS = [
     {"id": "CO_core30_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
      "core_only": True,
      "desc": "core48 안에서 edge top30 — 프로덕션 게이트를 켠 상태의 대조군"},
+    # CG661(2026-12-04) — CG660 교차항(5/5 폴드 +, Δ+0.0062)을 **프로덕션 게이트가 켜진 상태**에서 재측정.
+    #   108사이클 축소 정책상 새 피처가 실제로 배포 후보가 되려면 core48 게이트 안에서 이겨야 한다.
+    {"id": "CG661_ix_core", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "top30",
+     "core_only": True,
+     "derived": {"kind": "interact", "pairs": [
+         ["value_per", "volatility_20d"], ["value_per", "volume_ratio_20"], ["value_per", "atr_pct"],
+         ["value_pbr", "volatility_20d"], ["value_pbr", "volume_ratio_20"], ["value_pbr", "atr_pct"],
+         ["quality_roa", "volatility_20d"], ["quality_roa", "volume_ratio_20"], ["quality_roa", "atr_pct"],
+         ["quality_score", "volatility_20d"], ["quality_score", "volume_ratio_20"],
+         ["quality_score", "atr_pct"]]},
+     "desc": "CG661 처리군 — 게이트 ON(core48) + 교차항 12개 강제 포함, 대조군은 CO_core30_h5"},
     {"id": "CO_core_all_h5", "kind": "quantile", "horizon": 5, "q": 0.30, "select": "all",
      "core_only": True,
      "desc": "core48 전체(선별 없음) — 게이트 적용 시 프로덕션 피처셋과 동일 규모"},
@@ -2037,8 +2061,39 @@ def add_derived(df, base_names, spec, log=None):
     _kind = str(spec.get("kind") or "delta")
     if _kind == "miss":
         return _add_miss_ind(df, base_names, spec, srcs, log=log)
+    if _kind == "interact":
+        # CG660(2026-12-04): 종목상수 × 시간가변 **교차항**. depth1 스텀프는 '국면×종목'
+        #   상호작용을 표현할 수 없다(단일 피처 임계값만 본다). 교차항은 종목 단위로
+        #   a_i × b_i 로 계산되므로 횡단면(그날 다른 종목) 정보가 필요 없어 추론 경로
+        #   (app/inference/predictor.py 종목 스트리밍)에서도 재현 가능하다 — rank 변환과 달리 배포 가능.
+        #   쌍 목록은 사전 등록(spec.pairs)이며 결과를 보고 고르지 않는다.
+        pairs = [p for p in (spec.get("pairs") or []) if isinstance(p, (list, tuple)) and len(p) == 2]
+        if not pairs:
+            raise RuntimeError("derived.pairs 가 비었다")
+        out = df.copy()
+        new = []
+        for a, b in pairs:
+            a, b = str(a), str(b)
+            if a not in base_names or b not in base_names:
+                if log:
+                    log(f"  교차항 건너뜀 {a}×{b} — 패널 컬럼 없음")
+                continue
+            name = f"ix_{a}__{b}"
+            if name in out.columns:
+                raise RuntimeError(f"교차항 이름이 기존 컬럼과 충돌: {name}")
+            va = df[a].astype(float).values
+            vb = df[b].astype(float).values
+            v = va * vb
+            v = np.where(np.isfinite(v), v, 0.0)
+            out[name] = v
+            new.append(name)
+        if not new:
+            raise RuntimeError("교차항이 하나도 만들어지지 않았다")
+        if log:
+            log(f"  교차항 {len(new)}개 = {len(pairs)}쌍 (종목단위 a×b, 배포 가능)")
+        return out, list(base_names) + new
     if _kind != "delta":
-        raise RuntimeError(f"derived.kind 알 수 없음: {_kind!r} (delta | miss)")
+        raise RuntimeError(f"derived.kind 알 수 없음: {_kind!r} (delta | miss | interact)")
     if not srcs:
         raise RuntimeError("derived.sources 가 패널 컬럼과 하나도 일치하지 않는다")
     lags = [int(k) for k in (spec.get("lags") or [1, 5])]
