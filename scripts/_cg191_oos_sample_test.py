@@ -48,6 +48,12 @@ def legacy(pct, sessions=113, trades=1771, stable="both_positive", front=0.1, ba
 
 
 CHAMP = legacy(0.0)
+# OOS 챔피언 기준선 — OOS 후보와 정의가 같아야 비교가 성립한다(2026-12-03 리뷰 반영).
+CHAMP_OOS = legacy(0.05)
+CHAMP_OOS.update({"train_end": "2026-10-01", "expectancy_in_sample_pct": 0.3,
+                  "in_sample_sessions": 88, "expectancy_oos_pct": 0.05,
+                  "oos_sessions": 25, "oos_trades": 75,
+                  "oos_halves": {"front_pct": -0.2, "back_pct": 0.1, "stable": "unstable"}})
 print("[1] OOS 분해 없는 옛 후보 — 종전 동작 유지")
 s, why = verdict(legacy(0.5), CHAMP)
 check("통과(이유 없음)", why is None, why)
@@ -73,7 +79,7 @@ cand.update({"train_end": "2026-11-13", "expectancy_in_sample_pct": 0.9,
              "in_sample_sessions": 105, "expectancy_oos_pct": 0.4,
              "oos_sessions": 8, "oos_trades": 24,
              "oos_halves": {"front_pct": 0.5, "back_pct": 0.3, "stable": "both_positive"}})
-s, why = verdict(cand, CHAMP)
+s, why = verdict(cand, CHAMP_OOS)
 check("세션 부족 거부", why is not None and "세션 8" in why, why)
 check("판정값=OOS", s.get("pct") == 0.4 and s.get("sessions") == 8, s)
 
@@ -102,6 +108,35 @@ rec = _read_robust_oos(d)
 check("oos_sessions 전달", rec.get("oos_sessions") == 0, rec)
 check("train_end 전달", rec.get("train_end") == "2026-11-13", rec)
 check("value 유지", rec.get("value") == 0.47, rec)
+
+print("[6] 혼합 버전 — 표본 정의 불일치는 판정하지 않는다(2026-12-03 리뷰 지적)")
+oos_champ = legacy(0.9)
+oos_champ.update({"train_end": "2026-10-01", "expectancy_in_sample_pct": 0.3,
+                  "in_sample_sessions": 88, "expectancy_oos_pct": 0.05,
+                  "oos_sessions": 25, "oos_trades": 75,
+                  "oos_halves": {"front_pct": 0.1, "back_pct": 0.0, "stable": "both_positive"}})
+s_, why = verdict(legacy(0.9), oos_champ)          # legacy 후보 × OOS 챔피언
+check("legacy 후보×OOS 챔피언 거부", why is not None and "표본 정의 불일치" in why, why)
+cand_oos = legacy(0.9)
+cand_oos.update({"train_end": "2026-09-15", "expectancy_in_sample_pct": 0.9,
+                 "in_sample_sessions": 60, "expectancy_oos_pct": 0.45,
+                 "oos_sessions": 53, "oos_trades": 159,
+                 "oos_halves": {"front_pct": 0.3, "back_pct": 0.6, "stable": "both_positive"}})
+s_, why = verdict(cand_oos, legacy(0.1))          # OOS 후보 × legacy 챔피언
+check("OOS 후보×legacy 챔피언 거부", why is not None and "표본 정의 불일치" in why, why)
+
+print("[7] OOS 필드가 있는데 학습경계가 없다 → 불완전 증거로 거부(legacy 경로 미끄러짐 차단)")
+cand_nb = legacy(0.9)
+cand_nb.update({"expectancy_oos_pct": None, "oos_sessions": 0})
+s_, why = verdict(cand_nb, CHAMP)
+check("경계 없음 거부", why is not None and "분해가 불완전" in why, why)
+
+print("[8] oos_sessions>0 인데 OOS 순기대 값이 없다 → 거부(메시지 구분)")
+cand_np = legacy(0.9)
+cand_np.update({"train_end": "2026-09-15", "expectancy_oos_pct": None,
+                "oos_sessions": 12, "oos_trades": 36})
+s_, why = verdict(cand_np, oos_champ)
+check("값 없음 거부", why is not None and "OOS 순기대 값이 없다" in why, why)
 
 print(f"\n결과: {OK} PASS · {FAIL} FAIL")
 sys.exit(0 if FAIL == 0 else 1)

@@ -183,7 +183,18 @@ def _expectancy_verdict(candidate, champion, *, min_pct: float, min_sessions: in
     # 113/113 세션 in-sample, OOS 0). robust_oos.json 에 OOS 분해가 있으면 **OOS 표본**으로
     # 판정한다. 분해가 없는 옛 후보 파일은 종전 동작 그대로(전체 표본)다 — 키 부재 = 무영향.
     oos_n = candidate.get("oos_sessions")
-    has_oos_split = (oos_n is not None) and (candidate.get("train_end") is not None)
+    # 2026-12-03 리뷰(확신도 높음, 파일:라인 champion_promote L186): 종전 조건은 train_end 까지
+    # 요구해서, OOS 필드는 있는데 학습경계가 빠진 파일이 **legacy 경로(전체 표본)로 미끄러져**
+    # 0세션 후보가 양수 in-sample 순기대로 통과할 수 있었다. 필드가 하나라도 있으면 분해 파일로
+    # 간주하고, 경계가 없으면 '불완전한 증거'로 거부한다(fail-closed).
+    has_oos_fields = oos_n is not None
+    if has_oos_fields and candidate.get("train_end") is None:
+        summary["sample_definition"] = "oos(분해 불완전)"
+        summary["source"] = candidate.get("source")
+        return summary, ("돈 증거의 OOS 분해가 불완전하다 — train_end(학습경계)가 없어 in-sample/OOS 를 "
+                         "가를 수 없다(측정 불가). scripts/_expectancy_is_oos_split.py "
+                         "--write-robust-oos 로 다시 측정하라")
+    has_oos_split = has_oos_fields
     if has_oos_split:
         summary["sample_definition"] = "oos(학습경계 이후 세션)"
         summary["train_end"] = candidate.get("train_end")
@@ -192,12 +203,15 @@ def _expectancy_verdict(candidate, champion, *, min_pct: float, min_sessions: in
         summary["all_pct"] = candidate.get("expectancy_pct")
         summary["all_sessions"] = candidate.get("n_sessions")
         summary["source"] = candidate.get("source")
-        if int(oos_n) == 0 or candidate.get("expectancy_oos_pct") is None:
+        if int(oos_n) == 0:
             return summary, (
                 "돈 증거의 OOS 표본이 0세션 — 학습경계 train_end=%s 가 게이트 표본 종료보다 "
                 "뒤라 전 표본(%s세션)이 in-sample 이다(측정 불가, 음수로 단정하지 않는다). "
                 "재학습 시 fit_end 상한(CG191)을 적용해 OOS 세션을 남겨야 승격 판정이 성립한다"
                 % (candidate.get("train_end"), candidate.get("n_sessions")))
+        if candidate.get("expectancy_oos_pct") is None:
+            return summary, ("돈 증거의 OOS 순기대 값이 없다(oos_sessions=%s) — 분해 파일이 불완전하다"
+                             % oos_n)
         exp = float(candidate["expectancy_oos_pct"])
         ns = int(oos_n)
         nt = int(candidate.get("oos_trades") or 0)
@@ -208,8 +222,9 @@ def _expectancy_verdict(candidate, champion, *, min_pct: float, min_sessions: in
         ns = int(candidate.get("n_sessions") or 0)
         nt = int(candidate.get("n_trades") or 0)
         halves = candidate.get("halves") or {}
-    if champion is not None and (champion.get("oos_sessions") is not None
-                                 and champion.get("expectancy_oos_pct") is not None):
+    champ_has_oos = (champion is not None and champion.get("oos_sessions") is not None
+                     and champion.get("expectancy_oos_pct") is not None)
+    if champ_has_oos:
         champ_exp = champion.get("expectancy_oos_pct")
         champ_def = "oos"
     else:
@@ -219,6 +234,13 @@ def _expectancy_verdict(candidate, champion, *, min_pct: float, min_sessions: in
                     "champion_pct": champ_exp, "champion_sample_definition": champ_def,
                     "t": candidate.get("oos_t") if has_oos_split else candidate.get("expectancy_t"),
                     "source": candidate.get("source")})
+    # 표본 정의 일치 강제 (2026-12-03 리뷰, 확신도 높음): 후보가 OOS 인데 챔피언이 전체 표본이면
+    # 비교가 apples/oranges 다 — legacy 후보의 in-sample 부풀림이 OOS 챔피언을 이기거나(허위 통과),
+    # 반대로 신형 후보가 부풀려진 챔피언 숫자를 못 넘어 영구 차단된다. 정의가 다르면 판정하지 않는다.
+    if (champ_def == "all") != (not has_oos_split):
+        return summary, ("표본 정의 불일치 — 후보 %s vs 챔피언 %s. 같은 프로토콜로 양쪽을 측정해야 "
+                         "비교가 성립한다(scripts/_expectancy_is_oos_split.py --write-robust-oos 를 "
+                         "양쪽 디렉터리에 실행)" % ("oos" if has_oos_split else "all", champ_def))
     why: list[str] = []
     if exp <= min_pct:
         why.append(f"순기대 {exp:+.3f}%p ≤ 문턱 {min_pct:+.3f}%p")
