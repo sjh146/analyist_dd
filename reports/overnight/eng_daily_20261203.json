@@ -1,0 +1,189 @@
+{
+ "date": "2026-12-03",
+ "stage": "daily_offhours",
+ "role": "engineer",
+ "challenger": {
+  "dir": "app/models/champion_cand",
+  "trained_at": "2026-12-03T11:53:24",
+  "n_rows": 11586,
+  "n_features": 210,
+  "up_rate": 0.4228,
+  "fit_end": "2026-11-16",
+  "val_start": "2026-11-16",
+  "data_end": "2026-12-03",
+  "single_split_ensemble_auc": 0.5243,
+  "deployed_substance_auc": 0.5201,
+  "model_aucs": {
+   "xgboost": 0.5274,
+   "lightgbm": 0.513,
+   "catboost": 0.4175
+  },
+  "robust_auc": 0.4666,
+  "robust_folds": [
+   0.4347,
+   0.3627,
+   0.6026
+  ],
+  "robust_folds_requested": 5,
+  "robust_folds_evaluated": 3,
+  "robust_fold_std": 0.1005,
+  "expectancy_pct_all": -0.1238,
+  "expectancy_t": -0.66,
+  "n_sessions": 113,
+  "n_trades": 1771,
+  "halves": {
+   "front_pct": -0.0992,
+   "back_pct": -0.148,
+   "stable": "neither",
+   "split_date": "2026-08-14"
+  },
+  "expectancy_in_sample_pct": -0.1238,
+  "in_sample_sessions": 113,
+  "expectancy_oos_pct": null,
+  "oos_sessions": 0,
+  "train_end": "2026-11-16"
+ },
+ "champion": {
+  "dir": "app/models/champion",
+  "files_mtime": "2026-10-01 (모델 파일 미교체)",
+  "baseline_auc_recorded": 0.5548,
+  "baseline_metric": "ensemble_auc(단일분할)",
+  "robust_auc": 0.4807,
+  "robust_folds": [
+   0.4468,
+   0.5146
+  ],
+  "robust_folds_evaluated": 2,
+  "robust_fold_std": 0.0339,
+  "expectancy_all_pct": -0.1152,
+  "expectancy_in_sample_pct": -0.1924,
+  "expectancy_oos_pct": 0.1563,
+  "oos_sessions": 25,
+  "oos_t": 0.26,
+  "oos_halves": {
+   "front_pct": 0.177,
+   "back_pct": 0.1372,
+   "stable": "both_positive",
+   "split_date": "2026-10-22"
+  }
+ },
+ "gate": {
+  "command": "champion_promote --candidate app/models/champion_cand --champion app/models/champion --dry-run --require-expectancy",
+  "status": "kept_incumbent",
+  "reason": "돈 기준 게이트 거부: 돈 증거의 OOS 표본이 0세션 — 학습경계 train_end=2026-11-16 가 게이트 표본 종료보다 뒤라 전 표본(113세션)이 in-sample 이다(측정 불가, 음수로 단정하지 않는다). 재학습 시 fit_end 상한(CG191)을 적용해 OOS 세션을 남겨야 승격 판정이 성립한다",
+  "live_score_gate": null,
+  "expectancy_gate": {
+   "present": true,
+   "sample_definition": "oos(학습경계 이후 세션)",
+   "train_end": "2026-11-16",
+   "in_sample_pct": -0.1238,
+   "in_sample_sessions": 113,
+   "all_pct": -0.1238,
+   "all_sessions": 113,
+   "source": "robust_oos.json"
+  },
+  "candidate_auc": null,
+  "candidate_robust_oos_auc": null,
+  "champion_baseline": 0.5548,
+  "summary": "app/reports/ml_result_cg191.json",
+  "promoted": false
+ },
+ "dq_leak": {
+  "stock_constant_ratio": 0.4242,
+  "threshold": 45,
+  "market_level_count": 18,
+  "null_ratio_high": 1,
+  "coverage_illusion_max": 0.992992,
+  "oldest_age_days": 9.71,
+  "asof_violations": 0,
+  "verdict": "통과"
+ },
+ "scoreboard": {
+  "robust": 0.5519,
+  "baseline": 0.5406,
+  "delta": 0.0113,
+  "no_improve_cycles": 25
+ },
+ "code_changes": [
+  {
+   "commit": "041a2c0",
+   "files": [
+    "scripts/_expectancy_is_oos_split.py",
+    "services/xgboost-ml/app/training/champion_promote.py",
+    "scripts/_cg191_oos_sample_test.py"
+   ],
+   "change": "CG191 표본 정의: robust_oos.json 에 in-sample/OOS 분해 기록 + 게이트가 OOS 표본으로 판정(OOS 0세션=측정불가 거부)",
+   "verification": "_cg191_oos_sample_test.py 14/14 PASS · 기존 후보 파일(분해 없음) 종전 동작 유지 확인"
+  }
+ ],
+ "delegation": {
+  "ask_claude": "수리 완료(e7e94fe) — CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 부재로 2바이트 출력이던 위임 복구",
+  "review": "reports/claude_review_cg191_20261203.md (4564 bytes) — 확신도 높음 3건 채택·수리(2aabdfb)"
+ },
+ "cycles_today": {
+  "CG466": "21:16 rc=0 — 인트라데이 커버 17/20일·0.573(문턱 0.75), 12-10 도달 추정",
+  "FAC-03": "22:07 rc=0 — 게이트 밖(신호 0 정상), 리밸런싱 간격 불일치 3건 유지",
+  "runnable_pending": "0 (CG464 12-14 · CG617 12-09 · CG621 12-23 · CG647 12-24 · CG466/FAC-03 매일)"
+ },
+ "next": [
+  "게이트 충실 챌린저(cand_gate_fit0831, end-date 2026-08-31) 재학습 → OOS 48세션으로 첫 정직한 순기대 측정",
+  "CG624(라이브 스코어 게이트 경로) 승인 대기 — 챔피언 자신도 0신호",
+  "데이터 축 CG464(12-14)/CG617(12-09) 대기"
+ ],
+ "cg191": {
+  "commit": "041a2c0 (+ 2aabdfb 리뷰 반영)",
+  "what": [
+   "robust_oos.json 에 in-sample/OOS 분해 필드 기록(추가 키만)",
+   "게이트가 OOS 표본으로 판정, OOS 0세션·불완전 분해·표본 정의 불일치는 거부"
+  ],
+  "tests": "_cg191_oos_sample_test.py 18/18 PASS",
+  "measurement_today_candidate": {
+   "train_end": "2026-11-16",
+   "oos_sessions": 0,
+   "in_sample_pct": -0.1238,
+   "verdict": "측정 불가(전 표본 in-sample)"
+  },
+  "measurement_champion_same_sample": {
+   "oos_pct": 0.1563,
+   "oos_sessions": 25,
+   "oos_t": 0.26,
+   "oos_halves": {
+    "front": 0.177,
+    "back": 0.1372,
+    "stable": "both_positive"
+   }
+  }
+ },
+ "gate_faithful_challenger": {
+  "dir": "app/models/cand_gate_fit0831",
+  "recipe": "retrain_champion --days 90 --end-date 2026-08-31 --stock-limit 200",
+  "train_window": "2026-06-02~2026-08-12",
+  "single_split_auc": 0.534857,
+  "robust_auc": 0.5079,
+  "robust_folds": [
+   0.5372,
+   0.4787
+  ],
+  "robust_folds_evaluated": 2,
+  "in_sample_pct": 0.2455,
+  "in_sample_sessions": 55,
+  "oos_pct": -0.7006,
+  "oos_sessions": 58,
+  "oos_t": -2.18,
+  "oos_halves": {
+   "front": -1.129,
+   "back": -0.2722,
+   "stable": "neither"
+  },
+  "gate": "kept_incumbent — 순기대 -0.701 ≤ 0 · 분할 불안정 · 챔피언 OOS +0.156 대비 개선 부족",
+  "interpretation": "현행 레시피의 첫 '진짜 OOS' 돈 측정 — 학습구간 밖에서 유의하게 음(−0.70%p/세션, t −2.18). in-sample +0.2455 와 부호가 반대.",
+  "artifacts": [
+   "services/xgboost-ml/reports/overnight/cg191_gate_faithful_audit.json",
+   "services/xgboost-ml/reports/overnight/expectancy_is_oos_split_gate0831.json"
+  ]
+ },
+ "backlog_changes": {
+  "CG191": "done",
+  "CG656": "신설(게이트 충실 챌린저 일일 병행 학습)"
+ }
+}
