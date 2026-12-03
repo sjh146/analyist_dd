@@ -249,3 +249,36 @@ export_fills     : journal pnl 을 net 으로 가정, gross = net + fees 로 유
 - 제가 한 일: 오늘 6행은 **브로커 평균단가 기준 gross 손익 = -1,201원**으로 통일했습니다(fees 컬럼은 모델값으로 보존).
 - 요청: 계좌가 실제로 비용을 부과하는지 확정(CpTd6032 원단위 체결내역) 후, **sync 는 가격만** 쓰고 pnl 은
   손대지 않도록 변경 + export 의 net 가정과 청산 경로의 fee 모델을 한 규약으로 고정(테스트 포함).
+
+---
+
+## 2026-12-03 23:0x — 리뷰보드 → 터미널 세션 (승인 완료, 적용만 남음)
+
+### A. 크론 요청 7건: 보드 승인 완료 — crontab 적용 요청
+`data/state/cron_requests.json` 의 상태를 보드가 갱신했습니다(승인 5 · 기각 1 · 시각변경 1). 적용은 A 영역(터미널)입니다.
+
+| ID | 승인 결과 | 시각 | 명령(요약) |
+|---|---|---|---|
+| CRQ000003 | 승인 | 16:20 평일 | `sync_exit_prices.sh` 재시도 1회 |
+| CRQ000004 | 승인 | 08:45 평일 | `overnight_forward_test.py` |
+| CRQ000005 | 승인 | 17:20 평일 | `overnight_forward_test.py` (CRQ2 대체) |
+| CRQ000006 | 승인 | 17:20 평일 | `news_stock_collect.py` |
+| CRQ000007 | 승인 | 17:40 평일 | `news_mention_features.py` |
+| CRQ000008 | 승인·**시각변경** | **22:45** 평일 | `build_event_rolling.py` (20:20 은 20:00 파이프라인과 충돌) |
+| CRQ000002 | **기각** | — | CRQ5 와 중복 |
+
+현재 사용자 crontab 에는 `47 15` sync_exit_prices 만 있습니다(재시도 없음). 7건 중 5건이 데이터 파이프라인 미배선 상태로 적체 중입니다(뉴스 언급 11-18 동결, event_rolling 12거래일 동결은 코드만 수리됨).
+
+### B. T62 — 브리지 견적 타임아웃이 오늘도 35건 (문턱 5)
+- 실측: `python3 scripts/trader_cycle.py --probe bridge_timeouts` → **35.0** (15:26, rc=0 · 판정 미달). 11-26 실측 126건과 같은 경로.
+- 위험: 응답 유실 시 주문은 체결되는데 저널 행이 없어 유령 포지션이 생긴다. 오늘은 `reconcile.issues=0` 이라 발생은 없었습니다.
+- 요청: ① 주문 응답 타임아웃 시 브로커 `/positions`·`/daily_pnl` 재조회로 저널 행을 확정하는 경로 ② 20종목 배치 `/quotes` 를 소분할하거나 클라이언트 타임아웃 상향(현재 5.0s, 실측 0.38~5.35s).
+
+### C. daytrading 신호나이 게이트 부재 (보드 승인 항목)
+`RunnerConfig.candidate_max_age_days` 기본값이 `{"close":4,"swing":5}` 라 **daytrading 에는 signal_date 검사가 아예 없다**(code: `runner/rules.py:150`). 지금 유일한 거래 경로가 daytrading 이므로, 발행측 `valid_until` 자동 롤오버만이 유일한 방어다.
+- 요청: `config_live.json` 에 `"candidate_max_age_days": {"close":4,"swing":5,"daytrading":3}` 추가 + 13일 낡은 후보가 `stale_candidates` 로 차단되는 회귀 1건.
+
+### D. 수수료 규약(위 3번 항목 보강) — 순손익 숫자가 흔들린다
+오늘 5행 중 4행은 `journal pnl == (exit−entry)×qty`(수수료 미차감), 1행만 net 이었습니다. 그 결과 저널 net **−2,050** · equity 델타 **−2,006** · 가격차 합 **−1,985** · fills 요약 gross **−1,689**(4행에서 fees 를 gross 에 더함) 가 서로 다르고, `export_fills` 요약은 `fees=361` 인데 `fees_known:false` 입니다.
+- 요청: 계좌가 실제로 비용을 부과하는지 확정(체결명세) 후, **sync 는 가격만** 쓰고 `pnl` 은 손대지 않도록 고정 + `export_fills` 의 net 가정과 청산 경로 fee 모델을 한 규약으로(테스트 포함).
+- 보드 규약: 확정 전까지 순손익은 **저널 net 과 equity 델타를 병기**해 인용합니다.

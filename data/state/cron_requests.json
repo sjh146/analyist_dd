@@ -1,0 +1,94 @@
+{
+ "seq": 8,
+ "items": [
+  {
+   "id": "CRQ000001",
+   "owner": "gateway",
+   "schedule": "0 8 * * 1-5",
+   "command": "/home/jhshi/cron/example.sh",
+   "why": "큐 동작 확인용 예시",
+   "status": "rejected",
+   "created": "2026-12-01T19:28:37+09:00",
+   "note": "동작 확인 후 정리",
+   "closed": "2026-12-01T19:28:40+09:00"
+  },
+  {
+   "id": "CRQ000002",
+   "owner": "gateway",
+   "schedule": "55 16 * * 1-5",
+   "command": "cd /home/jhshi/analyist_dd && set -a; . ./.env; set +a; POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/overnight_forward_test.py >> reports/cron_overnight_forward.log 2>&1",
+   "why": "R004 오버나이트 포워드 원장 적재·정산(20세션 판정, ASK010). 일봉 적재(16:10~16:45) 뒤 실행, 멱등이라 지연분은 다음 실행이 catch-up",
+   "status": "rejected",
+   "created": "2026-12-02T14:09:17+09:00",
+   "note": "리뷰보드 2026-12-03: CRQ000005(17:20)와 같은 스크립트·같은 목적의 중복. 08:45(CRQ4)+17:20(CRQ5) 2회로 통합.",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  },
+  {
+   "id": "CRQ000003",
+   "owner": "gateway",
+   "schedule": "20 16 * * 1-5",
+   "command": "/home/jhshi/cron/sync_exit_prices.sh",
+   "why": "마감 직후(15:47) 브리지 끊김 구간에 청산가 정정이 0행으로 조용히 실패(11-30 'fixed 0 of 5', 12-01 'fixed 0 of 7', 12-02 15:17 수동 실행은 'fixed 5 of 6'). 16:40 체결 적재 전에 재시도 1회 필요.",
+   "status": "approved",
+   "created": "2026-12-02T15:20:53+09:00",
+   "note": "리뷰보드 2026-12-03 승인: 15:47 실패 후 16:20 재시도 1회(멱등). 터미널 세션 crontab 적용 대기.",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  },
+  {
+   "id": "CRQ000004",
+   "owner": "discord",
+   "schedule": "45 8 * * 1-5",
+   "command": "cd /home/jhshi/analyist_dd && set -a; . ./.env; set +a; POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/overnight_forward_test.py >> reports/cron_overnight_forward.log 2>&1",
+   "why": "ASK011: R004 오버나이트 포워드 원장 미배선(ledger 0바이트) — 08:45 장전 적재(멱등)",
+   "status": "approved",
+   "created": "2026-12-02T20:11:08+09:00",
+   "note": "리뷰보드 2026-12-03 승인: 장전 08:45 적재(멱등).",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  },
+  {
+   "id": "CRQ000005",
+   "owner": "discord",
+   "schedule": "20 17 * * 1-5",
+   "command": "cd /home/jhshi/analyist_dd && set -a; . ./.env; set +a; POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/overnight_forward_test.py >> reports/cron_overnight_forward.log 2>&1",
+   "why": "ASK011: 일봉이 장후에 적재되는 경우 대비 17:20 2차 적재(멱등, 중복 기록 없음)",
+   "status": "approved",
+   "created": "2026-12-02T20:11:08+09:00",
+   "note": "리뷰보드 2026-12-03 승인: 장후 17:20 적재(멱등·CRQ000002 대체).",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  },
+  {
+   "id": "CRQ000006",
+   "owner": "researcher",
+   "schedule": "20 17 * * 1-5",
+   "command": "cd /home/jhshi/analyist_dd && set -a; . ./.env; set +a; POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/news_stock_collect.py --codes-file reports/panel_codes.txt --from $(date -d '9 days ago' +\\%F) --to $(date +\\%F) --max-queries 120 --sleep 6.0 >> reports/cron_news_stock_collect.log 2>&1",
+   "why": "R57: 뉴스 언급 수집기 스케줄 부재(11-18 동결). 멱등 upsert·커서 회전, 200종목 8~10분/일, 비용 0",
+   "status": "approved",
+   "created": "2026-12-03T02:49:07+09:00",
+   "note": "리뷰보드 2026-12-03 승인: R57 뉴스 언급 수집기(멱등·비용 0).",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  },
+  {
+   "id": "CRQ000007",
+   "owner": "researcher",
+   "schedule": "40 17 * * 1-5",
+   "command": "cd /home/jhshi/analyist_dd && set -a; . ./.env; set +a; POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/news_mention_features.py --from $(date -d '9 days ago' +\\%F) --to $(date +\\%F) >> reports/cron_news_mention_features.log 2>&1",
+   "why": "R57: news_mention_features 빌더 스케줄 부재 — 수집기(17:20) 뒤 당일 창 격자 생성, 멱등",
+   "status": "approved",
+   "created": "2026-12-03T02:49:08+09:00",
+   "note": "리뷰보드 2026-12-03 승인: news_mention_features 빌더(17:40, 수집기 17:20 뒤).",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  },
+  {
+   "id": "CRQ000008",
+   "owner": "researcher",
+   "schedule": "45 22 * * 1-5",
+   "command": "cd /home/jhshi/analyist_dd && set -a; . ./.env; set +a; POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5434 /usr/bin/python3 scripts/build_event_rolling.py >> reports/cron_build_event_rolling.log 2>&1",
+   "why": "R62: event_rolling_features 12거래일 동결 — 기본 --to 상수는 e06e193 수리, 남은 것은 스케줄뿐(20:15 파이프라인 뒤 20:20)",
+   "status": "approved",
+   "created": "2026-12-03T02:49:08+09:00",
+   "note": "리뷰보드 2026-12-03 승인하되 **시각 변경**: 20:20 은 20:00 저녁 파이프라인(약 2시간)과 겹친다 → 22:45 로 옮겨 적용.",
+   "decided_at": "2026-12-03T22:55:00+09:00"
+  }
+ ],
+ "crontab_snapshot": ""
+}

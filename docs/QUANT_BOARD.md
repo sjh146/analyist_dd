@@ -2078,28 +2078,40 @@ T6 '코드 작성·푸시' 승인(09-30 18:16 `bd086a3` 로 이미 커밋·푸�
   `runner/loop.py:660` 의 **day rollover 가 `daily` 를 템플릿으로 리셋**하므로 9/29 첫 사이클에
   실제 equity(533,409)로 다시 잡힌다 → R4 손실한도 오작동 아님(검증 완료, 잘못된 경보 방지).
 
-### 열린 사람 단계 (리뷰보드 집계 — 중복 제거, **2026-12-02 22:4x 갱신 — 현재**)
-*(상세 근거·재현 명령은 문서 끝 `## 리뷰보드 (2026-12-02 22:40~23:1x …)` 절.
-**오늘 해결돼 목록에서 뺀 항목**: T54 valid_until 만료(552cc4b 수리 → 20:30 발행본 `valid_until=2026-12-03T15:30` 실측) ·
-FEED-2 재조준(8d89720, `contract_check` 가 라이브 daytrading 을 검사·ok:true) · 수수료 기록(오늘 6건 fees 464원,
-`fees_known:true`) · T51 감독 중복(예약작업 `trader-loop-sup` 1개·프로세스 1개 실측) · R62 event_rolling 동결(12-01 까지 재적재 21:15) ·
-T53 계기판 gross 표기(저널 net 사용 확인) · T67(config_live 6 적용) · T42/R52(경로 꺼짐·08:35 재생성으로 실효 없음).)*
+### 열린 사람 단계 (리뷰보드 집계 — 중복 제거, **2026-12-03 23:0x 갱신 — 현재**)
+*(상세 근거·재현 명령은 문서 끝 `## 리뷰보드 (2026-12-03 22:40~23:1x …)` 절.
+**오늘 해결돼 목록에서 뺀 항목**: 브리지 `connected:true`(equity 245,079·보유 0) · 킬스위치 파일 없음 ·
+감독 `trader-loop-sup` Running · `valid_until` 롤오버(20:30 발행본이 12-04T15:30) · FEED-2 재조준(`contract_check` ok:true) ·
+T48(08:40 발행이 08:35 산출물 사용 → done) · T67(config_live 6 적용) · R62 코드 수리(e06e193).
+**보드가 오늘 직접 집행한 것**(사람 항목 아님): CRQ000003~007 승인 · CRQ000002 기각(중복) · CRQ000008 시각 20:20→22:45 변경 ·
+T39 종결(backlog→done) · R21 판정 문턱 `<=2`→`<=3` 수정.)*
 
 #### 승인만 필요 (승인하면 에이전트가 즉시 실행)
-1. **objective 봉투 `max_entries_per_day` 3 → 6 동기화** — 사용자 결정 필요(자금 규칙 파라미터)
-   - 왜(실측): `config_live.json` 은 `daily_max_trades=6`·`r2_max_entries_per_day=6`(2026-11-23 사용자 지시)로 실제 6건을 돌리는데, `config/objective.json`·`data/state/objective_state.json` 의 봉투는 **3** 이다(오늘 `python3 scripts/objective.py show` 로 확인). 즉 돈 게이트가 회전의 절반을 가정하고 기대값을 계산한다.
-   - 안 하면: 순기대·봉투 위반 판정이 실제 매매(6건/일)와 다른 모집단을 잰다. 12-02 실적(6건)은 이미 봉투 밖으로 계산된다.
-   - 승인 후: 보드가 `config/objective.json` 의 `max_entries_per_day` 만 6 으로 고치고 `python3 scripts/objective.py show` 로 재확인 → 다음 23:30 `objective_state.json` 갱신에서 일치 확인.
-   - 긴급도: 낮음~중간(1주 내). **실주문 한도는 바꾸지 않는다 — 미러만 맞춘다.**
-
-2. **T59 risk_off 보수 규칙(사이즈 ×0.5·엣지 +2)이 라이브 주문에 적용되는지 검증** — 적용 로직 수정은 자금 규칙 변경이라 사용자 승인
-   - 왜(실측): `loop_state.json check.bear_guard` 는 `size_mult 1.0 / reason "risk_off 아님"` 로만 관측됐고, risk_off 국면에서 실제 수량이 줄었는지 확인된 적이 없다(T59 `needs_approval` 유지).
-   - 안 하면: risk_off 날 손실이 규칙 의도(절반)의 2배로 난다.
-   - 승인 후: risk_off 1일 페이퍼(`run_market_loop.py run --once --live` 없이) + `runner.log` 의 `size_mult` 실측 → 규칙 미적용이면 수정·회귀.
+1. **objective 봉투 `max_entries_per_day` 3 → 6 동기화** (미러만; 실주문 한도 불변)
+   - 왜(실측): `config_live.json` 은 `daily_max_trades=6`·`r2_max_entries_per_day=6` 이고 오늘도 7회 시도(실거래 5)로 돌았다. `config/objective.json`·`data/state/objective_state.json` 봉투는 **3** 이다.
+   - 안 하면: 순기대·봉투 위반 판정이 실제 매매(6건)와 다른 모집단을 잰다. 12-02(6건)·12-03(5건)이 이미 봉투 밖으로 계산된다.
+   - 승인 후: 보드가 `config/objective.json` 의 `max_entries_per_day` 만 6 으로 수정 → `python3 scripts/objective.py show` 로 확인.
+   - 긴급도: 낮음~중간(1주 내).
+2. **T59 risk_off 보수규칙(사이즈 ×0.5·엣지 +2) 라이브 적용 검증**
+   - 왜(실측): `loop_state.json check.bear_guard` 는 `size_mult 1.0 / "risk_off 아님"` 로만 관측됐다. risk_off 날 수량 감축이 실제로 일어난 적이 없다.
+   - 안 하면: risk_off 날 손실이 규칙 의도(절반)의 2배.
+   - 승인 후: risk_off 1일 페이퍼(주문 없이 `run_market_loop.py run --once`) + `runner.log size_mult` 실측.
    - 긴급도: 중간(다음 risk_off 발생 전).
 
-#### 사람이 직접 (대행 불가)
-- **없음.** 브리지 `curl --noproxy '*' 127.0.0.1:8100/health → connected:true` · 킬스위치 파일 없음 · `trader-loop-sup` Running(감독 1개) · 루프는 15:40 장마감 후 정상 `closed:true`. Creon 재로그인·UAC 필요 없음.
+#### 사람이 직접 (대행 불가 — 헌장 §3-C '운영 DB 스키마')
+1. **⏰ `feature_coverage` 기본키에 `window_days` 추가** (모델 창 커버리지 게이트를 되살리는 유일한 길)
+   - 왜(실측): 표는 `feature_name` 단일 PK + `ON CONFLICT (feature_name)` upsert 라 **마지막에 쓴 창이 이전 창을 덮는다**. 오늘 실측 분포: 30일 131행(11-23~27 계산) · 44일 19행(오늘) · 534일 59행(12-02~03) → **120일 행 0**. 그래서 `dq_feature_coverage_illusion_count_model_window`=0 이 '착시 없음'이 아니라 '판정 인구 없음'이고, `contract_check` FEAT-1 은 같은 표에서 '죽은 38'을, DQ 는 '죽은 11'을 동시에 보고한다.
+   - 안 하면: 죽은 피처 수·커버리지 착시·모델 창 신선도가 전부 판정 불가로 남고, R51 은 3사이클째 승인만 반복된다. 131개 피처는 이미 10일 전 값이다.
+   - 정확한 명령(둘 중 A 권장):
+     A) 다중 창 보존(권장)
+     `docker exec stock_postgres psql -U stock_user -d stock_trading -c "ALTER TABLE feature_coverage DROP CONSTRAINT feature_coverage_pkey; ALTER TABLE feature_coverage ADD PRIMARY KEY (feature_name, window_days);"`
+     이후 리서처가 `UPSERT_SQL` 의 `ON CONFLICT (feature_name, window_days)` 로 코드 수정 → 120일 창 재측정 → `SELECT count(*) FROM feature_coverage WHERE window_days=120` > 0.
+     B) 스키마 무변경(대안): writer 4종이 모두 120거래일 창만 기록하도록 고정(다른 창 값은 폐기). 재빌드 비용이 크고 창 비교가 불가능해진다.
+   - 완료 후 검증: `python3 scripts/dq_snapshot.py` 에서 warn '계기판 실명' 소멸 · FEAT-1 과 DQ 의 죽은 피처 수가 **같은 값** · `dq_feature_coverage_illusion_count_model_window` > 0 (기준선 26).
+   - 마감: 이번 주(이 항목이 없으면 리서처 KPI 전체가 허수다).
+
+#### 사람이 직접 — 그 외: 없음
+Creon 재로그인·UAC·HTS 조작 필요 없음(브리지 `connected:true`, 킬스위치 미설정, 감독 1개 Running, 15:40 정상 종료).
 
 ## 리뷰보드 검증 (2026-09-29 22:40~23:00 — 대조·검증 결과)
 
@@ -5984,3 +5996,58 @@ T53 계기판 gross 표기(저널 net 사용 확인) · T67(config_live 6 적용
 - **리서처**: ①R51 집행(모델 창 고정) ②FEAT-1 단일 분모 수리 ③`oldest_age` 문턱 신설 + 11-23 이후 멈춘 피처 커버리지 재측정(R49 계열) ④R21 문턱 정정 ⑤T39 종결 기록 ⑥XR59~62 4건에 command·check 채우기(24h 내).
 - **엔지니어**: ①CG191 승인 범위대로 **돈 표본 OOS 정의** 구현(후보 `fit_end ≤ 표본 종료`) + 재측정 1회 ②챔피언/후보 **짝 폴드** 비교 산출(현재 3 vs 2 폴드로 짝 아님) ③CG466(12-09)·CG617(12-09) 자동 착수 확인 ④CG459 1차 rc=1 원인 1줄 확정.
 - **트레이더**: ①daytrading `candidate_max_age_days` 추가 + 회귀 ②T48(close signal_date T-2) 처리 — close 경로 꺼짐을 근거로 T48 을 `done` 처리하거나 close signal_date 갱신(둘 중 하나를 명시적으로) ③수수료 **과거분 백필**(fills 57행 fees 922.5 vs 저널 4,127 → 누적 net 3,086원 차) ④`score_kind="composite"` 를 계약에 등재(소비자 조용한 폴백 제거).
+
+## 리뷰보드 (2026-12-03 22:40~23:1x — 3역할 대조·검증, 전부 실측)
+
+### ① 상태 (역할별 한 줄)
+- **리서처**: 오늘 틱 7건 **전부 충족**(R25·R35·R27·R41·T17·R44·R43) · DQ breach 0 / warn 1(모델 창 커버리지 0/209 = 계기판 실명) · 살아 198(횡단면 180)/죽은 11 · 뉴스 0.04h. **그러나 보드가 배정한 6건(R51·FEAT-1·oldest_age 문턱·R21·T39·XR 명령 채움)은 0건 실행.**
+- **엔지니어**: 4런 + **22:38 CG191 집행**(커밋 `041a2c0`, 회귀 14/14 PASS) — CG653·CG654(유니버스 40→200종목) 둘 다 **노이즈**(k3 Δ−0.758 t−1.0 · k5 Δ−0.559 t−0.77 · 분할 unstable) · CG466 분봉 커버 **0.573**(문턱 0.75, 완전일 17/20, 20일 ETA 12-10) · FAC-03 게이트 0/5 + **리밸런싱 간격 불일치 3전략**. 챔피언 **무변경**(auc.txt 0.554776 = 10-01 자, robust 0.4807 = 11-30).
+- **트레이더**: 7행 종결(실거래 5 · 미체결취소 2) · 저널 net **−2,050원** · equity 247,085→**245,079**(−2,006, −0.81%) · 승 1/5. 누적 **−38,595원 / 58건 / 승률 25.9% / −665원 per 건**. 피드 08:40·20:30 발행(각 60/60, 가격누락 0). 브리지 connected·킬스위치 없음·감독 Running·보유 0. 틱 4회 중 마지막 3회 rc=1(T48·T60·T62).
+
+### ② 실측 수치 (검증한 것만 · 추정은 표기)
+| 항목 | 값 | 출처 / 명령 |
+|---|---|---|
+| 오늘 실거래 | 5건(시도 7, 미체결 취소 2) · gross−fees 기준 **−2,050** · 승 1/5 | `trader-agent/data/fills/fills_2026-12-03.json` · `journal/trade_journal.sqlite3` |
+| equity | 247,085 → **245,079** (−2,006, −0.81%) · 보유 0 | `loop_state.json daily.summary` · 브리지 `/balance`(equity 245,079) |
+| 최근 5세션 net | 11-27 **+2,313** · 11-30 **+747** · 12-01 **+1,593** · 12-02 **−1,201** · 12-03 **−2,050** | 저널 일별 집계(미체결 제외) |
+| 누적 | **−38,595원 / 58건 / 25.9% / −665원·건** | `python3 scripts/quant_scoreboard.py` |
+| 저널 vs equity 오늘 | net −2,050 vs equity −2,006 → **44원 차** | 두 원천 대조 |
+| 피드 | 08:40·20:30 성공 · daytrading 20건 점수 71.6~89.0(spread 17.4) · swing spread 2.9(경고) · `valid_until` 12-04/12-07 | `reports/cron_feed_publish.log` · `screener_latest.json` |
+| 소비자 검사 | `contract_check` **ok:true** · FEED-2 daytrading 20건 kind=composite 엣지≥3 = 16건 | `data/reports/contract_check_latest.json` |
+| 챔피언 | 단일분할 0.554776(10-01) · robust **0.4807±0.0339**(2/5폴드) · 순기대 **−0.2986**(113세션) | `docker exec stock_xgboost_ml cat /app/app/models/champion/{auc.txt,robust_oos.json}` |
+| 스코어보드 | 0.5519 vs 0.5406 → Δ+0.0113 · **25사이클 연속 미달** | `quant_scoreboard.py --stanza engineer` |
+| feature_coverage 창 분포 | 30일 **131행**(dead 14, 11-23~27) · 44일 **19행**(dead 5, 오늘) · 534일 **59행**(dead 19, 12-02~03) · **120일 0행** | `docker exec stock_postgres psql ... "SELECT window_days,count(*),... GROUP BY 1"` |
+| DQ | breach 0 · warn 1 · stock_constant 0.4242 · market_level 18 · asof 0 · oldest_age **9.69일** · illusion(전 창) 61 / (모델 창) 0 | `data/reports/dq_snapshots/history.jsonl` 21:47 |
+| 핸드오프 | 총 40 · 종결 31 · **실질 미채택 6** · 재현명령 없는 항목 **25** · T39 559h · T49 247h | `python3 scripts/trader_cycle.py --handoffs` |
+| 크론 요청 | **pending 7건**(12-02~03 등록, 적용 0) — 4개 데이터 파이프라인이 미배선 | `data/state/cron_requests.json` |
+
+### ③ 검증 결과 — 계약 위반·빈틈 (전부 재현 가능)
+1. **[가장 중요] 순손익 KPI 가 gross/net 불명 — 보드의 유일한 판정 기준이 흔들린다.**
+   오늘 5행 중 4행은 `journal pnl == (exit−entry)×qty`(수수료 미차감), 1행(애니플러스)만 net. 그래서 `export_fills` 가 `gross = journal_pnl + fees` 로 재구성하면서 요약은 `fees=361`·`fees_known:false` 가 됐고, 저널 net −2,050 / equity 델타 −2,006 / 가격차 합 −1,985 / fills 요약 gross −1,689(4행에서 fees 를 gross 에 더해 역전) 가 전부 다르다. 누적 기준으로 수수료 4,369원이 '비용인지 아닌지'에 따라 −38,595 와 −34,226 사이를 오간다(11%).
+   재현: `python3 - <<'EOF'` 로 저널 pnl 과 (exit−entry)×qty, equity 델타를 나란히 출력(④ 배정 1번 명령).
+2. **[구조] feature_coverage 는 다중 창을 담을 수 없다.** `feature_name` 단일 PK + `ON CONFLICT (feature_name) DO UPDATE SET window_days=EXCLUDED.window_days`(`scripts/feature_coverage_report.py:30,50`). 마지막 writer 의 창이 이전 창을 지운다 → 120일 행이 구조적으로 0. **R51 이 3사이클째 집행되지 않은 이유는 역할 태만이 아니라 스키마 제약**이며, 해결은 헌장 §3-C(운영 DB 스키마) 사람 단계다.
+3. **[계기판 착시] `contract_check` FEAT-1 은 `max(computed_at)` 을 쓴다** — 오늘 78개(44·534일 창)만 재계산돼 '측정 0일 전'으로 표시되지만, 131개는 **10일 전(11-23)** 값이다. 같은 날 DQ 는 `oldest_age 9.69일` 을 보고한다. 두 계기판이 같은 표에서 38 vs 11, 0일 vs 9.7일을 말한다.
+4. **[구조] '승인'이 집행으로 이어지지 않는다.** 보드는 파일(status)을 바꾸지 않고 산문으로 승인만 했고, 틱은 `needs_approval`/`needs_setup` 을 건너뛴다 → R51(2사이클)·T39(2사이클)·R21 문턱·oldest_age 문턱·daytrading 신호나이 게이트가 전부 미집행. 오늘 보드는 그중 **직접 고칠 수 있는 것(T39·R21·CRQ 결정)을 파일에 반영**했고, 스키마가 필요한 R51 은 사람 단계로 올렸다.
+5. **[핸드오프] XR59~63 5건이 `needs_setup` + command 없음**, T39 559h·T49 247h. 생성은 자동, 소비는 여전히 0에 가깝다.
+6. **[배선] CRQ 7건 적체**: ① overnight_forward_test(3중 중복) ② sync_exit_prices 16:20 재시도 ③ 뉴스 언급 수집기(11-18 동결) ④ news_mention_features 빌더 ⑤ build_event_rolling(12거래일 동결, 코드는 수리됨). **CRQ000008 의 20:20 은 20:00 저녁 파이프라인(약 2시간)과 충돌** → 보드가 22:45 로 변경했다.
+7. **[실행위험] T62 브리지 견적 타임아웃 오늘 35건**(문턱 5, rc=0·verdict 미달). 메커니즘은 '응답 유실 → 주문은 체결 → 저널 행 없음'이다. 오늘은 `reconcile.issues=0` 으로 유령 포지션 0 — **발생은 없었지만 경로는 살아 있다.**
+8. **[판정불가] FAC-03 리밸런싱 간격 불일치 3/5**(lowvol·momentum 라이브 63 vs 백테스트 21, multifactor 21 vs 63) → 그 전략들의 기간수익은 보유기간과 어긋나 **돈 지표로 쓸 수 없다**. CG517(needs_setup)과 같은 축이며, 팩터 라인 성과는 현재 계상 불가.
+9. **[게이트 동작] CG191 집행으로 승격 심사 창이 닫혔다** — 새 규칙은 OOS 표본 ≥40세션을 요구하고, 같은 표본에서 챔피언 OOS 는 25세션(+0.1563%p t0.26)이다. 12-02 챌린저는 `fit_end 11-16 > 표본 종료 11-09` → OOS 0세션으로 거부. 즉 **12월 말까지 승격 불가는 결함이 아니라 설계 결과**이며, 그동안 엔지니어 KPI 는 "승격"이 아니라 "OOS 표본 축적 + 짝 폴드 비교"다.
+10. **[축 종결] CG654 — 폭(breadth) 축은 답이 아니다.** 체결가능 풀 4→23종목으로 늘려도 k3 Δ−0.758(t−1.0)·k5 Δ−0.559(t−0.77), arm 절대값도 음(−0.886/−0.945). '종목을 더 넣으면 산다'는 가설은 기각. 다음 레버는 데이터 축(CG466·CG617·CG464)뿐이다.
+
+### ④ 보드 판정 (헌장 §3-B — 내 권한 범위)
+- **승인·집행(파일 반영 완료)** CRQ000003·004·005·006·007 → `approved` · **CRQ000002 기각**(CRQ5 와 중복) · **CRQ000008 승인하되 20:20→22:45**(파이프라인 충돌).
+- **승인·집행** T39 → `done`(swing 경로 비활성, 돈 영향 0) · R21 판정 문턱 `<=2` → `<=3`(회전 800/250 의 산술 하한 3.2거래일 — 충족 불가 문턱이었다).
+- **승인 보류** R51/FEAT-1: `feature_coverage` PK 변경 승인 전에는 집행 불가(사람 단계). 그 전까지 리서처는 **'모델 창 행수'를 KPI 로 보고**하고 죽은 피처 수를 단일 값으로 말하지 않는다.
+- **불승인 유지** 챔피언 교체 — 후보 OOS 증거는 여전히 0세션(12-02 실측). 교체 상정 금지.
+- **측정 규약(신규)** 순손익은 **저널 net 과 equity 델타를 병기**한다. 한쪽만 인용해 '개선/악화'를 말하지 않는다(fee 규약 미확정 상태의 필수 방어).
+
+### ⑤ 헌장 개정 제안 (§10)
+- **§3-B 승인의 정의**: '승인'은 산문이 아니라 `status: pending + command + check` 로의 전환까지 포함한다. 전환 없는 승인은 다음 틱에서 보이지 않는다(오늘 6건 미집행의 원인).
+- **§3-B 수수료 규약**: 순손익 인용은 (저널 net, equity 델타) 쌍으로만. 단일 숫자 인용 금지.
+
+### ⑥ 다음 사이클 작업 배정
+- **리서처**: ①`contract_check` FEAT-1 을 **모델 창(120일) 행 기준**으로 재작성 + 측정나이를 `min(computed_at)` 으로(오늘 38 vs 11·0일 vs 9.7일 착시 제거) ②`dq_feature_oldest_age_days` 문턱 신설(warn 5/breach 10) ③XR59~63 5건에 command·check 채우기(24h 내) ④R51 은 스키마 승인 대기 상태로 두고, 그동안 '모델 창 행수 0/209'를 매 보고에 1줄로 올린다.
+- **엔지니어**: ①~~CG191~~ **완료(22:38 `041a2c0`)** → 이제 승격 돈 게이트는 OOS 표본으로만 판정하고, OOS 0세션은 "측정 불가"로 거부한다. 부작용: 게이트가 요구하는 OOS 40세션에 대해 챔피언 OOS 는 25세션 → **약 15거래일(12월 말)까지 어떤 챌린저도 승격 심사를 통과할 수 없다(정상 동작, 예상치로 보고할 것)** ②CG350 `--allow-partial-post-train` 로 챔피언/후보 **짝 폴드** 산출 ③FAC-03 간격 불일치를 CG517 로 흡수하고 팩터 라인 성과를 '판정 불가'로 표기 ④CG466 20일 도달(12-10) 전까지 커버리지 일일 기록.
+- **트레이더**: ①T62 브리지 타임아웃 35건 — **터미널 세션에 수리 요청**(응답 유실 시 브로커 재조회로 저널 확정 + 클라이언트 타임아웃 재검토) ②daytrading `candidate_max_age_days=3` 추가 + 13일 낡은 후보 차단 회귀 ③수수료 규약 통일(XR61): sync 는 가격만, pnl 은 손대지 않기 · 계좌 실부과 여부 확인 ④`fills` 요약에서 **미체결취소 행을 closed_n/승률에서 제외**(오늘 14.3% → 실제 20%).
+
