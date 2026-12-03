@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T07:17:05+09:00",
+ "updated_at": "2026-12-03T19:35:00+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -32173,16 +32173,16 @@
    "created_at": "2026-12-01T07:11:38+09:00",
    "updated_at": "2026-12-03T05:14:51+09:00",
    "not_before": "2026-12-09T20:10:00+09:00",
-   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 18000 python -u scripts/wf_wave.py --days 45 --limit 200 --universe prod --panel /app/app/models/wf/panel_prod200_idwin.npz --end-date 2026-12-09'",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 18000 python -u scripts/wf_wave.py --days 45 --codes-file /app/scripts/data/panel_codes_v6o.txt --panel /app/app/models/wf/panel_prod200_idwin.npz --end-date 2026-12-09'",
    "counterfactual": "현행 panel_prod200_v6o.npz(2025-08-04~2026-11-17) — 분봉 구간 겹침 666/61,640행(1.08%), dates≥2026-11-10 은 314거래일 중 6일 → 인트라데이 열 비영 비율 0.011 로 게이트 0.5 도달 불가",
    "success": "① rc=0 · panel_prod200_idwin.npz 생성(행수 0 아님·sidecar 존재) ② sidecar 마지막 거래일=2026-12-09 ③ patch_panel_intraday --table minute_close_bars 를 이 패널에 스모크로 돌려 리포트의 with_bars_ratio ≥ 0.5 (분봉 이력일이 패널 거래일의 절반 이상) ④ scripts/panel_feature_screen.py 누수 게이트(단일피처 |AUC−0.5|>0.25 0개) 통과 ⑤ scripts/feature_window_guard.py 로 momentum_3_12m 비영(선행 이력이 짧은 창에서 죽지 않았는지) 확인",
    "hypothesis": "인트라데이 판정은 '패널이 분봉 구간을 덮는가'가 전제인데 420일 패널은 어떤 날짜에 지어도 커버리지 ≤6% 다(분봉이 2026-11-10 부터). 45일 창으로 지으면 패널 거래일 ~32 중 분봉 20일(~60%)을 덮어 CG450 의 사전문턱 ①을 만족하고, 5폴드(폴드당 ~6일)×5시드 짝 비교가 성립한다.",
    "expected": "미지 — 패널 자체는 모델 실험이 아니다. 목적은 CG450 이 '커버리지 미달'로 조용히 닫히는 것을 막는 것.",
    "cost": "45일×200종목 ≈ 9,000페어 · 실측 0.42~2.17 pair/s → 70분~6시간(est 180분, timeout 5h)",
-   "est_minutes": 180,
+   "est_minutes": 60,
    "metric": "panel_build",
    "summary_out": "/app/app/models/wf/panel_prod200_idwin.npz",
-   "note": "2026-12-01 07:1x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 실측 근거: (a) cg450_patch.json rows_with_bars=666/61,640=1.08% · date_range 2025-08-04~2026-11-17 · (b) v6o 패널 자체 실측 dates≥2026-11-10 은 6일/1,188행 = 1.93% · (c) minute_close_bars 14완전일 (2026-11-10~11-27, 331봉/일, 커버 0.99). 즉 '이력 20일'만 채워도 게이트 ① 은 안 열린다 — 패널 창이 문제였다. not_before=12-09 20:10 은 CG466 백필이 12-08 봉까지 적재(19:30 실행, T-1 제공)해 완전일 20 이 되는 시점 + 당일 일봉 크론(18:55) 이후다. ⚠ end-date 핀 2026-12-09 고정(체크포인트 재개 유효). ⚠ 학습·평가 동시 실행 금지 — 이 항목이 도는 밤에는 다른 pending 을 not_before 로 미뤄라(구동기 lock 이 1차 방어). | 2026-12-03 05:3x 코드 커버리지 재실측: prod200 코드는 매일 196~198/200 커버(CG644 원인 소멸) → 12-09 실행은 현행 명령 그대로 시도 가능. 실패 시 보험: 같은 명령에 --codes-file /app/app/models/wf/minute_codes_pinned.txt 추가(wf_wave 지원, 커밋 29f6ea1)."
+   "note": "2026-12-01 07:1x 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 실측 근거: (a) cg450_patch.json rows_with_bars=666/61,640=1.08% · date_range 2025-08-04~2026-11-17 · (b) v6o 패널 자체 실측 dates≥2026-11-10 은 6일/1,188행 = 1.93% · (c) minute_close_bars 14완전일 (2026-11-10~11-27, 331봉/일, 커버 0.99). 즉 '이력 20일'만 채워도 게이트 ① 은 안 열린다 — 패널 창이 문제였다. not_before=12-09 20:10 은 CG466 백필이 12-08 봉까지 적재(19:30 실행, T-1 제공)해 완전일 20 이 되는 시점 + 당일 일봉 크론(18:55) 이후다. ⚠ end-date 핀 2026-12-09 고정(체크포인트 재개 유효). ⚠ 학습·평가 동시 실행 금지 — 이 항목이 도는 밤에는 다른 pending 을 not_before 로 미뤄라(구동기 lock 이 1차 방어). | 2026-12-03 05:3x 코드 커버리지 재실측: prod200 코드는 매일 196~198/200 커버(CG644 원인 소멸) → 12-09 실행은 현행 명령 그대로 시도 가능. 실패 시 보험: 같은 명령에 --codes-file /app/app/models/wf/minute_codes_pinned.txt 추가(wf_wave 지원, 커밋 29f6ea1). | 2026-12-03 19:2x 코드집합 드리프트 실측(이 틱): `--universe prod` 는 **빌드 시점에 200종목을 다시 뽑는다** — 12-03 에 같은 옵션으로 빌드한 panel_prod200_d25_1202(192종목)의 minute_close_bars 일별 커버는 76~96/192 (40~50%)뿐이고, 수집기 코드집합(v6o 199종목)은 같은 날짜에 196~198/199(98~99%)다. 즉 05:3x 메모의 'prod200 196~198/200' 은 **v6o 코드 목록에서 잰 값**이고, 새로 뽑은 prod 유니버스에는 그대로 적용되지 않는다 (두 집합 교집합 38% — CG644). 그래서 12-09 빌드는 --universe prod 로 두면 게이트 ③(with_bars_ratio ≥0.5)에서 또 미달할 가능성이 크다 → **--codes-file 로 수집집합을 고정**한다. 검증(19:13, 컨테이너): 같은 플래그로 5일 창 빌드 → universe[codes_file] 200→200 · 패널 591행×214열 · 197종목 · 3거래일 · 103초(45일 창 환산 ≈15~20분). 파일: scripts/data/panel_codes_v6o.txt(199종목, /app/scripts/data 로 마운트됨·git 추적)."
   },
   {
    "id": "CG618",
@@ -33282,6 +33282,32 @@
     "note": "k10/k20 은 data/reports 경로가 아니라 services/xgboost-ml/reports/overnight/cg654_money.json 의 conditions.fillable.k 에 있다(구동기 자동판정은 k3·k5 만 인용)."
    },
    "evidence": "services/xgboost-ml/reports/overnight/cg654_headtohead200.json · services/xgboost-ml/reports/overnight/cg654_money.json · data/reports/me_cycle/logs/me_cycle_CG654_20261203-071151.log"
+  },
+  {
+   "id": "CG655",
+   "title": "[돈·확증] 라이브 유동성 문턱(50억)에서 모델 top-k 우위가 유지되는가 — CG646 의 '추격 금지' 우위를 실배포 유니버스 조건으로 재측정",
+   "status": "done",
+   "priority": 1,
+   "owner": "engineer",
+   "kind": "measurement",
+   "affects_model": false,
+   "arm": "arm_model",
+   "metric": "naive_rule_baseline",
+   "command": "cd /home/jhshi/analyist_dd && set -a && . ./.env && set +a && POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=${POSTGRES_HOST_PORT:-5434} python3 scripts/cg646_naive_rule_baseline.py --min-dates 20 --min-value 5e9 --topk 10 --out reports/overnight/cg655_naive_rule_liq50.json",
+   "counterfactual": "같은 하네스·같은 25세션·같은 체결성 필터·같은 수수료 0.21%p 에서 유동성 문턱만 10억(CG646) vs 50억(이 항목) — 라이브 config 의 유동성 하한과 일치시킨다",
+   "baseline": {
+    "kind": "pool",
+    "value": 0.0,
+    "desc": "그날 체결가능 풀 평균(무작위 k 기대) · 유동성 50억"
+   },
+   "success": "사전등록(2026-12-03 19:2x, 실행 전): ① h1 모델−당일등락 짝 Δ ≥ +0.5%p & t ≥ 2 ② 분할 앞/뒤 절반 both_positive ③ 표본 세션 ≥ 20. ①~③ 충족 → '라이브 유동성 문턱에서도 모델의 가치는 추격 금지'로 기록(승격 아님 — 전략 변경은 승인). ① 미달 → CG646 우위가 저유동성 종목에 집중된 것으로 보고 종결.",
+   "hypothesis": "CG646 의 유일한 양(+) 신호(모델 top10 이 당일등락 추격 top10 을 +1.508%p, t 2.23 로 이김)가 유동성 10억 기준에서 나온 값이라면, 라이브가 실제로 거래하는 50억 이상 종목에서는 사라질 수 있다. 살아남으면 '추격 금지'가 라이브 조건의 근거가 된다.",
+   "result": "판정: 사전등록 ①~③ 전부 충족 — 50억 문턱에서 우위가 오히려 강해졌다. h1 25세션·85,847행(체결성 ON·수수료 0.21%p·topk 10): 모델 Δ(pool) +0.454%p/세션(t 0.89, 양세션 10/25, 분할 +0.523/+0.390 both_positive, 절대 +0.618%) · 당일등락 −1.199(t −2.20, 양세션 6/25, 절대 −1.034) · 거래대금 −0.407(t −1.13) · 5일모멘텀 −1.125(t −2.08). 짝차이: 모델−당일등락 +1.653%p(t 2.65, 양세션 16/25, 분할 +0.837/+2.406 both_positive) · 모델−거래대금 +0.861(t 1.49) · 모델−5일모멘텀 +1.578(t 1.95, both_positive) · 하위−모델 −0.709(t −1.25). 대조(10억, CG646): 모델−당일등락 +1.508(t 2.23). h5: 모델 Δ(pool) −0.586(t −0.59) → h5 경로는 여전히 손실. 결론: 모델 대비 '오른 놈 추격'의 손실이 유동성 높은 종목에서 더 크고, 모델은 그 규칙을 유의하게 이긴다. 단 모델 vs 무작위(pool)는 t<1 로 여전히 유의하지 않다 — 알파 주장 금지.",
+   "evidence": "reports/overnight/cg655_naive_rule_liq50.json (대조: reports/overnight/cg646_naive_rule_baseline.json)",
+   "note": "2026-12-03 19:2x 엔지니어 자율(장외 틱·실행 가능 pending 0건·규칙 4). ⚠ 같은 25세션 표본이라 독립 확증이 아니다 — 유동성 문턱만 바꾼 강건성 검정이고, 표본 2배 확증은 CG647(12-24)의 몫이다. ⚠ min_value 는 fillable_ok 후보 풀에 걸리는 유동성 하한이라 '체결 가능 종목'이 줄어든다(n_preds 153,268) — 두 런의 세션 수는 동일(25). 판정에 쓴 것은 짝 Δ 이므로 세션 구성 차이는 없다. 승격 아님(선택·전략 변경은 승인 대상).",
+   "created_at": "2026-12-03T19:26:00+09:00",
+   "finished_at": "2026-12-03T19:27:00+09:00",
+   "est_minutes": 6
   }
  ],
  "updated": "2026-12-03T07:26:00+09:00"
