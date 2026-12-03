@@ -33555,6 +33555,26 @@
     },
     "rc": 0
    }
+  },
+  {
+   "id": "CG662",
+   "kind": "measurement",
+   "owner": "engineer",
+   "affects_model": false,
+   "status": "pending",
+   "priority": 1,
+   "est_minutes": 25,
+   "metric": "wf_sweep",
+   "title": "[측정정합성·선행] v7 패널(12-14) 도착 즉시 '그 패널의 기준선'을 세운다 — 새 데이터 축 판정이 또 0.5406(구 패널)과 비교되는 것을 막는다",
+   "hypothesis": "v7 은 12-14 에 새로 빌드되므로 패널 자체가 바뀐다(행·피처·유니버스). 지금 등록 기준선 0.5406 은 panel_420_asofpatch(누수 플래그) 값이고, 청정 prod200 v6o 에서 같은 arm 을 재면 0.5466±0.0094 로 +0.0060 격차가 난다(CG518). v7 에서 기준선을 다시 세우지 않으면 12-14 데이터 축 결과가 또 다른 패널의 값과 비교되어 Δ 해석이 오염된다. 또한 배포가능 최고 조합(CO_smooth_d1_h5)이 패널 교체 후에도 기준선을 이기는지 같은 런에서 확인해야 한다.",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 7200 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v7.npz --folds 5 --seeds 3 --only LS_quant_q30_h5,CO_smooth_d1_h5 --out /app/reports/overnight/cg662_v7_baseline.jsonl --summary-out /app/reports/overnight/cg662_v7_baseline_summary.json'",
+   "counterfactual": "같은 런의 LS_quant_q30_h5 + v6o 같은 프로토콜 값(CG518: LS 0.5466±0.0094 · CO_smooth_d1_h5 0.5496±0.0138, 5폴드×5시드)",
+   "success": "사전등록(변경 금지): ① rc=0·요약 JSON 생성(mtime 신선) ② v7 LS_quant_q30_h5 5폴드 평균±std 기록 → 이것을 v7 기준선으로 등록 ③ CO_smooth_d1_h5 의 in-run 짝 Δ ≥ +0.02 & 폴드승률 ≥0.8 이면 '패널 교체 후에도 배포가능 arm 우위' 로 기록, 미달이면 '우위 없음' ④ v6o(CG518) 대비 패널 격차를 수치로 명시 ⑤ 이후 모든 v7 실험의 Δ 는 0.5406 이 아니라 ②의 값 대비로만 보고.",
+   "setup_needed": "선행은 CG464(v7 빌드, not_before 2026-12-14T23:00)뿐이다. 빌드 완료·sidecar 마지막 거래일 2026-12-14 확인 후 이 항목이 자동 착수한다(코드 변경 없음 — 기존 config 2개 재사용).",
+   "not_before": "2026-12-14T23:40:00+09:00",
+   "created_at": "2026-12-04T04:25+09:00",
+   "attempts": [],
+   "note": "2026-12-04 04:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG471/CG518 은 v6o 재앵커, 이 항목은 v7(신 패널) 기준선 등록 + 배포가능 arm 전이 확인. 이유: 25사이클 무개선 카운터가 구 패널 기준선(0.5406)을 쓰는 동안 12-14 데이터 축 결과가 같은 함정에 빠지는 것을 막는다."
   }
  ],
  "updated": "2026-12-03T07:26:00+09:00"
