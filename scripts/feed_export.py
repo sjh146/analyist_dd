@@ -209,6 +209,75 @@ def load_edge_bars(codes):
         conn.close()
 
 
+def load_today_extremes(codes):
+    """당일 분봉에서 종목별 (고가, 시가)를 읽는다 — 추격 금지 게이트의 입력.
+
+    WHY(2026-12-03): 후보에 day_high 가 없어 트레이더의 off_high_pct 가 늘 None 이었고
+    "당일 고점 부근에서 사는" 추격 진입이 걸러지지 않았다. 310200 애니플러스는 진입가가
+    그 순간 고점(off_high 0.0%)이었는데도 통과했다. 조회 실패는 빈 dict(fail-open) —
+    피드 발행이 게이트 입력 때문에 죽는 것이 더 나쁘다.
+    """
+    if not codes:
+        return {}
+    try:
+        import psycopg2
+    except ImportError:  # pragma: no cover
+        return {}
+    if not os.environ.get("POSTGRES_PASSWORD"):
+        # 2026-12-03 실측: 크론은 .env 를 로드하지만 수동 실행·도구 호출에서는 빠져
+        # "no password supplied" 로 조용히 비어버렸다. 없을 때만 직접 읽는다.
+        try:
+            with open(os.path.join(os.path.dirname(os.path.dirname(
+                    os.path.abspath(__file__))), ".env"), encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        except OSError as exc:
+            logger.warning("환경변수 로드 실패 — 추격 입력 생략(fail-open): %s", exc)
+            return {}
+    host = os.environ.get("POSTGRES_HOST", "127.0.0.1")
+    if host in ("postgres", "db"):
+        host = "127.0.0.1"
+    port = int(os.environ.get("POSTGRES_PORT", "5434") or 5434)
+    if port == 5432:
+        port = 5434
+    try:
+        conn = psycopg2.connect(host=host, port=port,
+                                user=os.environ.get("POSTGRES_USER", "stock_user"),
+                                password=os.environ.get("POSTGRES_PASSWORD", ""),
+                                dbname=os.environ.get("POSTGRES_DB", "stock_trading"),
+                                connect_timeout=5)
+    except Exception as e:
+        logger.warning("당일 고저 조회 연결 실패 — 추격 입력 생략(fail-open): %s", e)
+        return {}
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT stock_code,
+                   MAX(high_price)::float8 AS day_high,
+                   (ARRAY_AGG(open_price ORDER BY time))[1]::float8 AS day_open
+            FROM minute_bars_unified
+            WHERE trade_date = CURRENT_DATE AND stock_code = ANY(%s)
+            GROUP BY stock_code
+            """,
+            (list(codes),),
+        )
+        out = {}
+        for code, high, opn in cur.fetchall():
+            if high and high > 0:
+                out[str(code)] = (float(high), float(opn) if opn and opn > 0 else None)
+        cur.close()
+        return out
+    except Exception as e:
+        logger.warning("당일 고저 조회 실패 — 생략(fail-open): %s", e)
+        return {}
+    finally:
+        conn.close()
+
+
 def attach_edge_scores(items, edge_bars):
     """후보 item 에 엣지 키 4개를 **추가**한다(기존 키 삭제·의미변경 없음 — 스펙 §2/§6).
 
@@ -693,6 +762,16 @@ def main(argv=None):
         mode = args.swing_score_mode if key == "swing" else "native"
         items = (build_items(key, payload, prev_closes, publish_dt, universe, mode)
                  if key in payloads else [])
+        if key == "daytrading" and items:
+            # 추격 금지 게이트 입력(2026-12-03): 당일 고가·시가. 장전 발행에는 분봉이 없어
+            # 빈 dict 가 되고, 그때는 게이트가 fail-open(기존 동작)으로 남는다.
+            extremes = load_today_extremes([it["stock_code"] for it in items])
+            for it in items:
+                hi, opn = extremes.get(it["stock_code"], (None, None))
+                if hi:
+                    it["day_high"] = str(int(round(hi)))
+                if opn:
+                    it["day_open"] = str(int(round(opn)))
         built_counts[key] = len(items)
         if universe:
             ranked = sum(1 for item in items if item.get("rank_pct") is not None)
