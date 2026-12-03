@@ -119,8 +119,10 @@ def main() -> int:
     today = date.today()
     overdue = []
     for r in reg["rules"]:
-        r["_overdue"] = (r["status"] in {"testing", "proposed"}
-                         and datetime.strptime(r["review"], "%Y-%m-%d").date() <= today)
+        review = r.get("review") or r.get("review_on")
+        r["_review"] = review
+        r["_overdue"] = bool(review) and (r["status"] in {"testing", "proposed"}
+                         and datetime.strptime(review, "%Y-%m-%d").date() <= today)
         if r["_overdue"]:
             overdue.append(r)
 
@@ -137,7 +139,8 @@ def main() -> int:
     print(f"\n{'ID':<14} {'상태':<9} {'검토일':<11} 규칙")
     for r in reg["rules"]:
         flag = " !" if r.get("_overdue") else "  "
-        print(f"{r['id']:<14} {r['status']:<9} {r['review']:<11}{flag}{r['name']}")
+        title = r.get("name") or r.get("rule") or ""
+        print(f"{r['id']:<14} {r['status']:<9} {(r.get('_review') or '-'):<11}{flag}{title}")
     if overdue:
         print(f"\n검토 지난 규칙 {len(overdue)}개:")
         for r in overdue:
