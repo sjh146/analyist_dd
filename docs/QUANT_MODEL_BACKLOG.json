@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T23:12:43+09:00",
+ "updated_at": "2026-12-04T00:45+09:00",
  "owner": "quant-model-engineer",
  "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
  "rules": [
@@ -26310,12 +26310,12 @@
    "not_before": "2026-12-14T23:00:00+09:00",
    "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 36300 python -u scripts/wf_wave.py --days 420 --limit 200 --universe prod --panel /app/app/models/wf/panel_prod200_v7.npz --end-date 2026-12-14'",
    "counterfactual": "현행 최신 패널 panel_prod200_v6o.npz(2026-11-22 빌드) — 마지막 거래일 2026-11-23 이후 세션이 없어 CG443 의 '새 세션 ≥+15' 조건을 채우지 못한다",
-   "success": "① rc=0 · panel_prod200_v7.npz 생성(행수 ≥ panel_prod200_v6o 대비 증가) ② sidecar 의 마지막 거래일 = 2026-12-14 ③ 체크포인트 재개 로그 확인(구간 고정으로 재개 가능) ④ 생성 직후 scripts/panel_feature_screen.py 로 누수 게이트(단일피처 |AUC−0.5|>0.25 0개·종목상수 비율) 통과",
+   "success": "① rc=0 · panel_prod200_v7.npz 생성(행수 ≥ panel_prod200_v6o 대비 증가) ② sidecar 의 마지막 거래일 = 2026-12-14 ③ 체크포인트 재개 로그 확인(구간 고정으로 재개 가능) ④ 생성 직후 scripts/panel_feature_screen.py 로 누수 게이트(단일피처 |AUC−0.5|>0.25 0개·종목상수 비율) 통과 ⑤ 빌드 직전 원천 커버 게이트: krx_short_selling 의 panel_codes_prod200 커버가 최근 5세션 ≥180/200(실측 11-18~12-03 199/200) — 미달이면 그 세션을 먼저 백필하고 빌드한다.",
    "hypothesis": "CG443(유일한 양(+) 돈 축 확증)과 CG450(인트라데이 데이터 축)이 둘 다 '더 새로운 패널'을 선행으로 요구하는데 v7 은 아직 없다. 패널 없이 12-05 에 도달하면 그 밤도 '선행 누락'으로 소진된다. 실측 근거: CG10 이 같은 형태(200종목·420일) 빌드를 161.3분에 완주(ledger 2026-10-03).",
-   "est_minutes": 400,
+   "est_minutes": 240,
    "metric": "panel_build",
    "summary_out": "/app/app/models/wf/panel_prod200_v7.npz",
-   "note": "설계 확인(2026-11-28): not_before=2026-12-14T23:00 · end_date 핀 2026-12-14 이므로 실행 시점엔 마지막 가용 거래일이 12-14 가 되어 성공조건 ② 가 성립한다(사전등록 문턱 변경 없음). 선행 빌드가 11-25 16:11~16:13 에 processed=500/52155(1%)에서 중단 — 구간 핀이 같아 재개 유효. 명령 timeout 36300(10.1h)은 2.17 pair/s 가정; 실측 0.42 pair/s 면 34h 이므로 첫 200페어 로그의 pair/s 로 est·timeout 재산정. [2026-12-02 00:2x 엔지니어 실측·빌드 전 가드] krx_short_selling 수집이 2026-11-18 부터 무너져 있다: 일별 2,601행 → 203/202/199행(×0.077). 패널 유니버스(panel_prod200_v6o 200종목)로 좁혀 보면 커버리지가 **199/200(11-17) → 16/200(11-18) → 14/200(11-30)** 로 붕괴. feature_pipeline.py L894 는 행이 없으면 short_selling_ratio=0.0 으로 대체하므로, v7 을 지금 빌드하면 **최근 약 18거래일(11-18~12-12) 동안 이 피처가 93% 종목에서 0-fill = 조용한 무정보**가 된다(420일 패널의 4%). 빌드 전 필수: ①(KRX-02/03 백필) 또는 ②피처 단위로 커버<50% 세션을 결측으로 표시(0 대체 금지)·해당 세션 학습 제외. 검증: 빌드 후 panel_feature_screen 에서 short_selling_ratio 비영 비율이 v6o 수준(≈32%) 대비 절반 미만으로 떨어지지 않을 것."
+   "note": "설계 확인(2026-11-28): not_before=2026-12-14T23:00 · end_date 핀 2026-12-14 이므로 실행 시점엔 마지막 가용 거래일이 12-14 가 되어 성공조건 ② 가 성립한다(사전등록 문턱 변경 없음). 선행 빌드가 11-25 16:11~16:13 에 processed=500/52155(1%)에서 중단 — 구간 핀이 같아 재개 유효. 명령 timeout 36300(10.1h)은 2.17 pair/s 가정; 실측 0.42 pair/s 면 34h 이므로 첫 200페어 로그의 pair/s 로 est·timeout 재산정. [2026-12-02 00:2x 엔지니어 실측·빌드 전 가드] krx_short_selling 수집이 2026-11-18 부터 무너져 있다: 일별 2,601행 → 203/202/199행(×0.077). 패널 유니버스(panel_prod200_v6o 200종목)로 좁혀 보면 커버리지가 **199/200(11-17) → 16/200(11-18) → 14/200(11-30)** 로 붕괴. feature_pipeline.py L894 는 행이 없으면 short_selling_ratio=0.0 으로 대체하므로, v7 을 지금 빌드하면 **최근 약 18거래일(11-18~12-12) 동안 이 피처가 93% 종목에서 0-fill = 조용한 무정보**가 된다(420일 패널의 4%). 빌드 전 필수: ①(KRX-02/03 백필) 또는 ②피처 단위로 커버<50% 세션을 결측으로 표시(0 대체 금지)·해당 세션 학습 제외. 검증: 빌드 후 panel_feature_screen 에서 short_selling_ratio 비영 비율이 v6o 수준(≈32%) 대비 절반 미만으로 떨어지지 않을 것. | 2026-12-04 00:5x 엔지니어 실측(빌드 전 검증 3건): ① pair/s 재측정 — 20종목×60일 4.84 · 200종목×18일 4.93 · 200종목(codes-file)×19일 4.1 pair/s(야간·OMP2, load 2~3). 52,155 페어 ≈ 2.9~3.5h, 12-14 성장 후(≈57k) ≈ 4h → 하룻밤 완주 가능. est 400 은 과대(240 으로 조정), timeout 36,300 유지. ② 체크포인트 재개 키는 stock_codes·start_date·end_date·code_sig 네 개뿐(feature_pipeline.py L485-493) — 페어 총수가 늘어도 무효화되지 않는다. 11-25 체크포인트(processed=500, end=2026-12-14, code_sig=1795501886.741)는 피처 코드가 바뀌지 않으면 12-14 에 그대로 재개된다. ③ 공매도 결손 해소 확인 — krx_short_selling 이 panel_codes_prod200(200종목) 중 199종목/일을 11-18~12-03 커버(전종목 기준은 385행/일 = 기준 2,601의 ×0.15 이므로 신선도 경보는 계속 뜬다: '범위' 신호이지 패널 결손 아님). 패널 입력 실측(prod200 고정 25일 빌드): short_selling_ratio 비영률 11-18~12-03 min 0.697 / median 0.823 / max 0.899 = 붕괴 전(0.78~0.90) 동급. ⚠ 함정: --universe prod 는 창 길이에 따라 유니버스가 달라진다(25일 창 = 192종목, prod200 과 교집합 73) → 25일 창 빌드로 결손을 재면 0.340 으로 '미복구' 오독한다(이번에 실제로 그렇게 나왔다). 반드시 --codes-file 로 코드집합을 고정해 재측정하라. 증거: data/reports/cg657_source_density_20261204.json · 도구: scripts/panel_feature_density.py"
   },
   {
    "id": "CG465",
@@ -33370,6 +33370,25 @@
    "note": "2026-12-03 23:1x 엔지니어 자율 실측. 함의: ① 리서처 수집 복구(KRX-02/03)는 재학습·신규 피처 실험의 전제라 계속 필요하나 \"11월 성능 하락의 원인\" 으로 보고하지 말 것 ② 챔피언 199피처 중 gain>0 은 112개, 시장레벨(날짜내 상수) 38개가 gain 60.4% — CG640 의 51% 와 같은 방향 ③ 다음 확인은 CG464(v7, 12-14) 이후 더 긴 창에서 날짜내 AUC 재측정.",
    "created_at": "2026-12-03T23:12:43+09:00",
    "updated_at": "2026-12-03T23:12:43+09:00"
+  },
+  {
+   "id": "CG657",
+   "title": "[데이터 축·게이트] v7 패널의 교정 원천(공매도·PPI·이벤트)이 모델 입력에서 살아났는지 스크린 — 안 살아나면 그 원천 축은 닫는다",
+   "status": "pending",
+   "priority": 2,
+   "kind": "데이터 축",
+   "owner": "engineer",
+   "affects_model": true,
+   "created_at": "2026-12-04T00:45+09:00",
+   "not_before": "2026-12-14T23:30:00+09:00",
+   "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/panel_feature_density.py --panel /app/app/models/wf/panel_prod200_v7.npz --features short_selling_ratio,ppi_yoy --json /app/reports/overnight/cg657_density.json && python -u scripts/panel_feature_screen.py --panel /app/app/models/wf/panel_prod200_v7.npz --horizon 5 --q 0.30 --out /app/reports/overnight/cg657_screen.json'",
+   "counterfactual": "panel_prod200_v6o.npz(2026-11-22 빌드 = 교정 전 원천, 11-17 종료) 같은 피처의 비영률·단일피처 AUC. 교정 전 실측: short_selling_ratio 11-18~12-01 비영률 0.078~0.083",
+   "success": "① short_selling_ratio 의 11-18 이후 비영률 ≥0.75 (교정 전 0.078~0.083) ② 교정 원천 중 1종 이상 |단일피처 AUC−0.5| ≥ 0.044(현 선별 문턱) 이고 시간가변(종목별 유니크 ≥3) ③ ②미달 원천은 '정보 없음'으로 축 종결 기록(같은 원천 재시험 금지)",
+   "hypothesis": "공매도 백필(11-10~12-03)·PPI(2026-10)·이벤트 롤링(12-01) 수리가 패널 입력까지 도달하면, 최근 18거래일의 조용한 0-fill 결손이 사라져 선별 후보가 늘어난다. 살아나지 않으면 그 원천은 AUC 레버가 아니므로 데이터 축에서 제외한다.",
+   "est_minutes": 25,
+   "metric": "panel_density+screen",
+   "summary_out": "/app/reports/overnight/cg657_screen.json",
+   "note": "2026-12-04 00:5x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). CG464(v7) 완주 직후 20~25분으로 판정 가능. 근거: 12-03 21:31 공매도 백필(3,582행·199/200종목)+supply 피처 재빌드 후 prod200 고정 패널에서 short_selling_ratio 비영률이 0.078→0.823(median)로 회복 — 다만 그 회복이 모델 입력에서 실제로 선별 정보가 되는지는 아직 미측정(CG516 은 h5 IC −0.0217 t −1.63 로 노이즈 판정, 그 측정은 결손 이전 창). 이 항목은 성능 실험이 아니라 '교정 원천이 살아있는지' 게이트다."
   }
  ],
  "updated": "2026-12-03T07:26:00+09:00"
