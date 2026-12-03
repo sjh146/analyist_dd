@@ -38,6 +38,7 @@ import json
 import math
 import os
 import random
+import statistics
 import sys
 from collections import defaultdict
 
@@ -275,6 +276,64 @@ def baskets(rows, ks, rt_pct, reverse=False):
                 continue
             out[k][key] = sum(p["gross_pct"] for p in pick) / len(pick) - rt_pct
     return out
+
+
+def stock_attribution(rows, k, rt_pct, ctl_series, top_n=5, reverse=False):
+    """top-k 바스켓 Δ 의 **종목 귀속** — 상위 n종목을 빼면 Δ·t 가 남는가(CG500).
+
+    WHY(2026-11-26 CG496): CG495 의 Δ+2.622(t 2.61) 중 상위5종목이 51.9% 였고, 그 5종목을
+    빼면 Δ+1.718(t 1.72) 로 t 가 무너졌다. 세션 축은 CG499 가 자동 병기하지만 종목 축은
+    수동 스크립트(cg496_tail_decomp.py)에 의존해 같은 오독이 재발할 수 있었다.
+
+    기여 정의: 세션 key 에서 종목 p 의 기여 = (p 의 net% − 같은 세션 대조군 바스켓 net%).
+    (fold,date) 세션 합으로 정렬해 상위 n종목을 고르고, 그 종목을 **모든 세션에서** 제외한
+    뒤 Δ 를 다시 계산한다(바스켓 구성이 바뀌므로 세션별로 남은 픽의 평균을 쓴다). 픽이 전부
+    제외되는 세션은 표본에서 빠지며 n_sessions_wo 로 명시한다.
+    """
+    by_sess = defaultdict(list)
+    for r in rows:
+        by_sess[(r["fold"], r["date"])].append(r)
+    picks_by_sess = {}
+    contrib, counts = defaultdict(float), defaultdict(int)
+    for key, rs in by_sess.items():
+        rs = sorted(rs, key=(lambda x: x["score"]) if reverse else (lambda x: -x["score"]))
+        pick = rs[:k]
+        if not pick:
+            continue
+        picks_by_sess[key] = pick
+        c = ctl_series.get(key)
+        if not isinstance(c, (int, float)):
+            continue
+        for p in pick:
+            contrib[p["code"]] += (p["gross_pct"] - rt_pct) - c
+            counts[p["code"]] += 1
+    if not picks_by_sess or not contrib:
+        return None
+    top = sorted(contrib.items(), key=lambda kv: -kv[1])[:top_n]
+    top_codes = {c for c, _ in top}
+    total = sum(contrib.values())
+    deltas = []
+    for key, pick in picks_by_sess.items():
+        c = ctl_series.get(key)
+        if not isinstance(c, (int, float)):
+            continue
+        rest = [p for p in pick if p["code"] not in top_codes]
+        if not rest:
+            continue
+        deltas.append(sum(p["gross_pct"] for p in rest) / len(rest) - rt_pct - c)
+    if not deltas:
+        return None
+    mu = statistics.fmean(deltas)
+    sd = statistics.stdev(deltas) if len(deltas) > 1 else 0.0
+    t = mu / (sd / math.sqrt(len(deltas))) if sd > 0 else 0.0
+    return {
+        "top_n": top_n,
+        "top": [{"code": c, "contrib_sum": round(v, 4), "n_sessions": counts[c]} for c, v in top],
+        "share_pct": (round(100.0 * sum(v for _, v in top) / total, 1) if total else None),
+        "delta_wo_top": round(mu, 4),
+        "t_wo_top": round(t, 3),
+        "n_sessions_wo": len(deltas),
+    }
 
 
 def stride_keys(rows, stride):
@@ -737,12 +796,14 @@ def main(argv=None) -> int:
             if ref and pa.get("n_dates", 0) < 0.5 * ref:
                 pa["invalid"] = (f"짝 교집합 {pa.get('n_dates', 0)}/{ref} 세션 — "
                                  "다른 평가창 의심, 판정 불가")
+            _sa_attr = stock_attribution(fa, k, rt_pct, sc, top_n=5, reverse=flip)
             block["k"][str(k)] = {
                 "arm": stat(list(sa.values())),
                 "control": stat(list(sc.values())),
                 "arm_halves": halves(sa),
                 "control_halves": halves(sc),
                 "paired": pa,
+                **({"stock_attrib": _sa_attr} if _sa_attr else {}),
                 **({"paired_fold_date_legacy": legacy} if legacy is not None else {}),
             }
         out["conditions"][cond] = block
