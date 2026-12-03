@@ -33715,7 +33715,176 @@
       "expected": "매 틱 반복되는 오탐을 없애 진짜 붕괴(11-18형)가 묻히지 않게 하고, 공매도 축을 '수집 붕괴'로 잘못 닫는 판단을 막는다.",
       "note": "2026-12-04 07:1x 엔지니어 자율(장외 틱). KRX-02/KRX-03(수집기 소유)과 별개다 — 수집 범위는 이미 패널을 99.5% 덮는다. 이 항목은 게이트 문턱 변경이라 needs_setup(승인 대기)로 둔다. 같은 함정이 있는 다른 표(table)에도 동일 적용 가능.",
       "created_at": "2026-12-04T07:15+09:00"
+    },
+    {
+      "id": "CG668",
+      "kind": "experiment",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 2,
+      "title": "[돈·분해 재측정] 잔차 재순위·정적 품질 1피처·보유지평 곡선을 같은 255세션 덤프에서 다시 잰다 — 라이브 h1 경로의 모델 엣지는 0인가",
+      "hypothesis": "CG592 가 배포 arm AUC 의 91%를 '정적 종목 정체성(id)'으로 분해했고 CG593/594 는 86세션에서 'id도 잔차도 돈이 없다'고 닫았다. 그 결론이 창 특이적인지 확인하고, 같은 덤프에서 (a) 잔차 재순위 (b) 정적 품질 1피처(quality_roa/quality_score) (c) 청산 지평 h1/h5/h10/h20 (d) id×resid 2×2 분면 게이트를 돈으로 잰다.",
+      "counterfactual": "같은 덤프·같은 세션의 원점수 랭킹(CG668_mfull) + 같은 세션 체결가능 풀평균(널) — 모델 재학습 없음, 랭킹만 교체",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python scripts/_cg668_resid_rank.py --in /app/reports/overnight/cg660_arm.jsonl --out-prefix /app/reports/overnight/cg668 --warmup 20 --min-history 5 && python scripts/_cg668_static_quality.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --dump /app/reports/overnight/cg660_arm.jsonl --out-prefix /app/reports/overnight/cg668q --features quality_roa,quality_score && python scripts/_cg668_quadrant.py --in /app/reports/overnight/cg660_arm.jsonl --out-prefix /app/reports/overnight/cg668q4 && python scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg668_resid.jsonl --arm-tag CG668_resid --control-jsonl /app/reports/overnight/cg668_full.jsonl --control-tag CG668_full --k 5,10 --exit close_h --horizon 5 --min-value 5e9 --max-day-chg 25 --json-out /app/reports/overnight/cg668_money.json'",
+      "success": "사전등록: (a) 잔차 Δ(잔차−원점수) ≥ +0.1%p & t≥2 면 잔차 축 재개, 미달이면 기각. (b) 정적 품질 1피처가 원점수를 이기면(Δ≤−0.1 & t≤−2) 복잡도 축소 검토. (c) 지평 곡선은 방향만 기록(중첩 t 주의). (d) 분면 게이트는 h1 실경로에서 Δ≥+0.1 & t≥2 일 때만 후보.",
+      "result": {
+        "dump": "/app/reports/overnight/cg660_arm.jsonl (CG660 교차항 arm, 5폴드, 200종목, 50,009행, 2025-10-22~2026-11-17)",
+        "protocol": "entry close · exit close_h · 수수료 왕복 0.21%p · min-value 5e9 · max-day-chg 25 · 상한가 제외 ON",
+        "a_resid_vs_full_139s": {
+          "k5": {
+            "resid": -0.595,
+            "full": 0.213,
+            "delta": -0.809,
+            "t": -1.83,
+            "pos_neg": "61/78"
+          },
+          "k10": {
+            "resid": -0.578,
+            "full": -0.17,
+            "delta": -0.407,
+            "t": -1.2,
+            "pos_neg": "53/86"
+          },
+          "pool": -0.857,
+          "resid_vs_pool": {
+            "k5": 0.262,
+            "k5_t": 0.66,
+            "k10": 0.28,
+            "k10_t": 0.96
+          }
+        },
+        "b_static_quality_vs_model_255s": {
+          "quality_roa": {
+            "k5": -0.669,
+            "model": 0.66,
+            "delta": -1.329,
+            "t": -3.47,
+            "vs_pool": -0.172,
+            "vs_pool_t": -0.63
+          },
+          "quality_score": {
+            "k5": 0.164,
+            "model": 0.66,
+            "delta": -0.496,
+            "t": -1.09,
+            "vs_pool": 0.661,
+            "vs_pool_t": 2.2,
+            "k10": -0.016,
+            "k10_delta": -0.311,
+            "k10_t": -1.12,
+            "vs_pool_k10": 0.481,
+            "vs_pool_k10_t": 2.46
+          },
+          "pool": -0.497
+        },
+        "c_horizon_curve_255s_model_top5": {
+          "h1": {
+            "abs": -0.076,
+            "d_vs_pool": 0.213,
+            "t": 1.72
+          },
+          "h5": {
+            "abs": 0.66,
+            "d_vs_pool": 1.157
+          },
+          "h10": {
+            "abs": 0.74,
+            "d_vs_pool": 1.691,
+            "t": 3.98
+          },
+          "h20": {
+            "abs": 0.863,
+            "d_vs_pool": 1.516,
+            "t": 2.56
+          }
+        },
+        "d_quadrant_155s_k5_close_h": {
+          "hi_hi": {
+            "abs": 0.189,
+            "pool": -0.384,
+            "d": 0.573,
+            "t": 1.93
+          },
+          "hi_lo": {
+            "abs": -0.553,
+            "pool": -1.245,
+            "d": 0.693,
+            "t": 2.19
+          },
+          "lo_hi": {
+            "abs": -0.324,
+            "pool": -0.819,
+            "d": 0.495,
+            "t": 2.56
+          },
+          "lo_lo": {
+            "abs": -1.232,
+            "pool": -1.611,
+            "d": 0.379,
+            "t": 1.66
+          }
+        },
+        "d2_gate_h1_next_open": {
+          "arm_nolo": -0.058,
+          "full": 0.004,
+          "delta": -0.004,
+          "t": -0.53,
+          "pos_neg": "1/1/153",
+          "note": "상위 5 종목 구성이 155세션 중 2세션만 달라짐 — 모델 top-k 가 이미 lo_lo 를 거의 뽑지 않는다"
+        },
+        "e_halves_255s": {
+          "split": "2025-10-22~2026-04-28 (128세션) / 2026-04-29~2026-11-05 (127세션)",
+          "h1_k5": {
+            "first": {
+              "abs": 0.167,
+              "pool": 0.104,
+              "d": 0.062,
+              "t": 0.4
+            },
+            "second": {
+              "abs": -0.321,
+              "pool": -0.686,
+              "d": 0.364,
+              "t": 1.91
+            }
+          },
+          "h5_k5": {
+            "first": {
+              "abs": 1.869,
+              "pool": 1.47,
+              "d": 0.4,
+              "t": 0.99
+            },
+            "second": {
+              "abs": -0.559,
+              "pool": -2.479,
+              "d": 1.92,
+              "t": 3.96
+            }
+          },
+          "h5_k10": {
+            "first": {
+              "abs": 1.403,
+              "pool": 0.712,
+              "d": 0.691,
+              "t": 1.69
+            },
+            "second": {
+              "abs": 0.026,
+              "pool": -1.433,
+              "d": 1.46,
+              "t": 3.65
+            }
+          },
+          "note": "절대값은 시장이 결정(1H 풀 +1.47 / 2H 풀 −2.48) — 모델 초과는 두 반쪽 모두 양(+)이지만 절대 순기대는 반쪽 부호가 뒤집힌다."
+        }
+      },
+      "verdict": "기각(잔차 재순위·분면 게이트) / 재확인(지평 곡선·품질 대조). 잔차 재순위는 원점수 대비 k5 −0.81%p(t−1.83), 분면 게이트는 h1 Δ−0.004(t−0.53)로 무효. 정적 품질 1피처는 모델 엣지의 약 절반(quality_score +0.66 vs 모델 +1.16 vs 풀, 모델 우위 t1.09 = 유의하지 않음). 지평 곡선은 모델 '초과'가 h1 +0.21 → h5 +1.16 → h10 +1.69 → h20 +1.52%p 로 h10 정점·h1 이 1/8 — CG487/CG218 재확인. ⚠ 반쪽 분할: h5 초과는 1H +0.40 / 2H +1.92 로 both_positive 이나 **절대** 순기대는 1H +1.87 / 2H −0.56 으로 부호가 뒤집힌다(1H 풀 +1.47, 2H 풀 −2.48) — 모델 엣지는 상대(초과)이고 절대 수익은 시장이 결정한다. h1 절대는 1H +0.17 / 2H −0.32.",
+      "note": "2026-12-04 07:0x~07:1x 엔지니어 자율(장외 틱·실행가능 pending 0건). 왜 다시 쟀나: CG593/594 는 86세션(07-13~11-17)·수수료 0.40%p·exit next_open 창에서 'id·잔차 모두 돈 없음'으로 닫았는데, 그 결론이 라이브 판본(11-27 교체)과 다른 덤프·창을 쓴 것이라 이월 위험이 있었다. 이번 창(139/155/255세션·0.21%p·close_h)에서는 원점수 k5 가 풀을 +1.07%p 이기고 잔차는 이기지 못한다 — 즉 '정체성 성분이 돈을 만든다'는 반대 방향의 증거가 나왔다. 두 측정은 창·수수료·청산이 달라 직접비교 금지. 다만 AUC 우위의 원천(CG592)과 돈 우위의 원천이 같은 방향(id)이라는 점은 일관된다. ⚠ 선행 CG593 의 '잔차 축 종결'은 유지한다(이번에도 Δ<0). 다음: 정체성/잔차/분면 축은 닫고 데이터 축(12-09 인트라데이·12-14 v7)으로만 간다 — 억지 신규 pending 을 만들지 않는다(중복·낭비 금지, 헌장 §3-A). 재현 산출: /app/reports/overnight/cg668*{,_money}.json, cg668q4_*. | [07:2x 보강] 앞/뒤 절반 분할을 추가했다 — h5 k5 초과 Δ 1H +0.400(t0.99)/2H +1.920(t3.96) both_positive, 그러나 절대는 +1.869/−0.559 로 시장 부호를 따라간다 → '스윙으로 전환하면 절대 플러스'라고 보고하면 안 된다(상대 엣지만 확인됨).",
+      "est_minutes": 20,
+      "metric": "fillable_topk_expectancy"
     }
   ],
-  "updated": "2026-12-03T07:26:00+09:00"
+  "updated": "2026-12-04T07:16:00+09:00"
 }
