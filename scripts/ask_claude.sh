@@ -145,6 +145,11 @@ if [ -x "$CLAUDE_DS" ]; then
   [ "${ALLOW_WRITE:-0}" -eq 1 ] && CLAUDE_ARGS=(--dangerously-skip-permissions "${CLAUDE_ARGS[@]}")
   # 리포 밖 계약 코드(trader-agent)도 읽을 수 있게 열어 준다.
   [ -d "$EXTRA_DIR" ] && CLAUDE_ARGS=(--add-dir "$EXTRA_DIR" "${CLAUDE_ARGS[@]}")
+  # 2026-12-03 실측: claude-ds 래퍼가 ANTHROPIC_MODEL=deepseek-v4-pro 를 주입하는데 Claude Code
+  # 모델 카탈로그가 그 이름을 모른다 → SDK 경로에서 `[claude-code:unrecognized_model]` 경고와 함께
+  # 출력이 2바이트로 죽었다(11-26·11-30·12-02·12-03 4회 연속 위임 실패, 0바이트 결과 파일).
+  # Claude Code 안내대로 창 추정 강제를 끄면 같은 래퍼로 정상 출력(검증: claude-ds -p "1+1" → "2").
+  export CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1
   echo "ask_claude: [1차] Claude Code mode=$MODE timeout=${TIMEOUT_S}s stall=${STALL_S}s" >&2
   run_bounded claude "$OUT.stderr" "$CLAUDE_DS" "${CLAUDE_ARGS[@]}"
   RC=$?
