@@ -6739,7 +6739,11 @@ def _panel_host_path(cmd):
     services/xgboost-ml 쪽 경로를 돌려준다 — 판정기가 '없음'을 정확히 말할 수 있어야 한다.
     """
     import re
-    m = re.search(r"--panel\s+(\S+)", cmd or "")
+    # `--panel <path>` 뿐 아니라 빌드 전용 런처의 `--panel-out <path>` 도 산출물 포인터다.
+    # 실측(2026-12-04 22:2x, CG670): `--panel-out` 만 쓰는 빌드 항목이 파서에서
+    # "명령에 --panel 이 없어 패널 산출물을 특정할 수 없다"로 닫혀 완주해도 원장에
+    # 근거가 남지 않았다(선행 CG669 는 원장 rc=0 으로만 풀린다 — 판정 근거가 사라짐).
+    m = re.search(r"--panel(?:-out)?[=\s]+(\S+)", cmd or "")
     if not m:
         return None
     p = m.group(1).strip("'\"")

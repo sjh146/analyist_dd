@@ -1,0 +1,170 @@
+{
+  "cycle": "me_daily_20261204",
+  "generated_at": "2026-12-04T22:3x+09:00",
+  "role": "quant-model-engineer",
+  "promotion_judgment": {
+    "candidate_dir": "app/models/champion_cand",
+    "retrained_at": "2026-12-04T11:46:42",
+    "n_rows": 11588,
+    "n_train": 9270,
+    "n_val": 2318,
+    "n_features": 210,
+    "up_rate": 0.4282,
+    "fit_end": "2026-11-17",
+    "val_start": "2026-11-17",
+    "model_aucs": {
+      "xgboost": 0.494,
+      "lightgbm": 0.5002,
+      "catboost": 0.5776
+    },
+    "ensemble_auc_weighted": 0.5675,
+    "ensemble_auc_deployed_substance_equal": 0.5047,
+    "weight_gap": -0.0628,
+    "robust_oos_auc": {
+      "value": 0.4437,
+      "std": 0.0524,
+      "folds": [
+        0.4958,
+        0.372,
+        0.4632
+      ],
+      "fold_wins": "0/3"
+    },
+    "expectancy_in_sample": {
+      "pct": -0.0039,
+      "t": -0.02,
+      "sessions": 113,
+      "trades": 1771,
+      "halves": {
+        "front": 0.1784,
+        "back": -0.1831,
+        "stable": "unstable"
+      }
+    },
+    "gate": {
+      "cmd": "champion_promote --candidate app/models/champion_cand --champion app/models/champion --dry-run --require-expectancy",
+      "status": "kept_incumbent",
+      "reason": "표본 정의 불일치 — 후보 all vs 챔피언 oos (fail-closed)",
+      "champion_baseline_single_split": 0.5548,
+      "champion_oos_pct": 0.1563,
+      "champion_oos_sessions": 25
+    },
+    "decision": "승격 없음 — 배포 챔피언 파일 무변경(docker restart 불필요)"
+  },
+  "measurement_integrity": {
+    "finding": "ensemble_auc(가중)는 **검증셋으로 적합한 가중치**로 계산된다(retrain_champion.py L286 weights=max(auc-0.5,0.01) → L320-330 가중평균). 배포 경로는 균등평균이라 보고지표와 배포실체가 갈린다.",
+    "today_weights_dominance": "catboost 0.5776 → 가중 0.0776(79%), xgb/lgb 는 하한 0.01(각 10%) — 사실상 catboost 단독",
+    "gap_table_recent": [
+      {
+        "dir": "champion_cand",
+        "retrained_at": "2026-12-04T11:46:42",
+        "weighted": 0.5675,
+        "equal": 0.5047,
+        "gap": -0.0628
+      },
+      {
+        "dir": "cand_gate_fit0831",
+        "retrained_at": "2026-12-03T14:16:27",
+        "weighted": 0.5349,
+        "equal": 0.534,
+        "gap": -0.0009
+      },
+      {
+        "dir": "cand_cg437",
+        "retrained_at": "2026-11-22T16:53:12",
+        "weighted": 0.579,
+        "equal": 0.5517,
+        "gap": -0.0273
+      },
+      {
+        "dir": "retrain_cg346",
+        "retrained_at": "2026-11-18T18:35:05",
+        "weighted": 0.5198,
+        "equal": 0.517,
+        "gap": -0.0028
+      },
+      {
+        "dir": "champion_cand_cg166",
+        "retrained_at": "2026-11-17T13:41:09",
+        "weighted": 0.5369,
+        "equal": 0.5251,
+        "gap": -0.0118
+      },
+      {
+        "dir": "champion_cand_cg306",
+        "retrained_at": "2026-11-16T15:05:56",
+        "weighted": 0.5175,
+        "equal": 0.5164,
+        "gap": -0.0011
+      },
+      {
+        "dir": "champion_cand_cg186",
+        "retrained_at": "2026-11-10T14:42:01",
+        "weighted": 0.4887,
+        "equal": 0.4887,
+        "gap": 0.0
+      },
+      {
+        "dir": "champion_cand_cg183",
+        "retrained_at": "2026-11-10T13:41:35",
+        "weighted": 0.5418,
+        "equal": 0.5376,
+        "gap": -0.0042
+      },
+      {
+        "dir": "champion_cand_cg166",
+        "retrained_at": "2026-10-10T20:31:49",
+        "weighted": 0.6018,
+        "equal": 0.5974,
+        "gap": -0.0044
+      }
+    ],
+    "why_it_matters": "오늘 후보는 게이트 AUC 다리에서 0.5675 로 챔피언 0.5548 대비 **+0.0127 처럼 보이지만**, 배포 실체는 0.5047 로 **−0.0501** 이다. 가중집중(79% catboost)이 클수록 격차가 커진다(직전 최대 −0.0273, 오늘 −0.0628).",
+    "prior": "CG125(2026-10-06) 결론 = 가중 방식은 배포 성능 레버 아님(짝 Δ−0.0005). 남은 조치로 '보고·게이트 지표를 배포 실체(균등)로 통일'을 승인 대상으로 남겼고, 아직 미집행."
+  },
+  "dq_leak_gate": {
+    "at": "2026-12-04T22:25+09:00",
+    "dq_feature_stock_constant_ratio": 0.42424242424242425,
+    "dq_feature_market_level_count": 18,
+    "dq_feature_null_ratio_high_count": 1,
+    "dq_feature_coverage_illusion_max": 0.992568,
+    "dq_feature_coverage_illusion_count_model_window": 0,
+    "dq_feature_oldest_age_days": 10.713878766122685,
+    "dq_asof_violation_rows": {
+      "financial_report_future": 0,
+      "ownership_future_dated": 0,
+      "supply_future_dated": 0,
+      "supply_phantom_day": 0
+    },
+    "verdict": "통과 (종목상수 0.4242<0.50 · 시장레벨 18<45 · as-of 위반 0)"
+  },
+  "scoreboard": {
+    "robust_auc": 0.5519,
+    "baseline": 0.5406,
+    "delta": 0.0113,
+    "no_improve_cycles": 25
+  },
+  "long_job": {
+    "id": "CG670",
+    "started_at": "2026-12-04T22:26:07+09:00",
+    "pid": 904927,
+    "what": "liq250(유동성 상위 250, KOSPI 224/KOSDAQ 26) 470일 패널 빌드 — CG669 유니버스 A/B 선행",
+    "window": "2025-08-04~2026-11-17 (--end-date 고정)",
+    "codes": 250,
+    "pairs": 78013,
+    "rate_observed": "2.01 pair/s(22:27) → 2.85 pair/s(22:29)",
+    "eta_minutes_at_2_85": 453,
+    "container_timeout_s": 36300,
+    "risk": "3.3pair/s 스모크 추정(6.6h)보다 느리면 timeout(10.08h) 절단 가능 → 체크포인트 재개(같은 --end-date)로 이어받는다"
+  },
+  "code_change": {
+    "file": "scripts/model_engineer_cycle.py (_panel_host_path)",
+    "change": "--panel 뿐 아니라 --panel-out / --panel= 도 산출물 포인터로 인식",
+    "why": "CG670 은 빌드 전용 런처라 --panel-out 만 쓴다 → 파서가 '경로 없음'으로 닫혀 완주해도 원장에 판정 근거가 남지 않았다",
+    "test": "scripts/_panel_build_judge_test.py 21/21 PASS (⑨ --panel-out, ⑩ --panel= 추가)"
+  },
+  "no_multifold_this_cycle": {
+    "why": "금요일 다중폴드 재측정은 CG670 빌드(단일 GPU 없음·CPU 4코어 · OMP 3)와 동시 실행 금지(직렬화 하드규칙). 지시된 3-config(LS_quant_q30_h5/PO_timevary_h5/PO_const_h5)는 panel_420.npz 대상인데, 그 패널은 CG131 에서 누수 플래그로 폐기 대상이고 등록 기준선(0.5406)도 panel_420_asofpatch 값이다.",
+    "next": "토요일 CG670 완주 → CG669(유니버스 A/B, pri1) 가 다음 틱에 착수. 다중폴드 재측정은 청정 패널(panel_prod200_v6o_mh)에서 일요일 밤 등록 예정."
+  }
+}

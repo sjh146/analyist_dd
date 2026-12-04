@@ -122,6 +122,25 @@ def main():
         v, d, _ = mec.judge_by_metric(item_for(fut, min_date="2026-11-09"), p)
         check("⑧-3 미래 주장으로 문턱 통과 금지", v.startswith("측정불가"), f"{v} / {d}")
 
+        # ⑨ 빌드 전용 런처(`--panel-out`)도 산출물 포인터로 인식해야 한다
+        #    (실측 2026-12-04 22:2x CG670: `--panel-out` 만 쓰는 항목이 파서에서 '경로 없음'으로 닫혔다).
+        pout = make_panel(td, "panelout.npz", ["2025-10-13", "2026-11-17"], ["000150", "005930"])
+        it9 = {"id": "T9", "metric": "panel_build",
+               "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u /app/scripts/cg669_build_panel.py "
+                          f"--panel-out {pout} --codes-file /app/reports/overnight/panel_universe_liq250.txt "
+                          "--days 470 --end-date 2026-11-17 --limit 250'"}
+        p = mec.parse_by_metric(it9, "", 0.0)
+        check("⑨-1 --panel-out 경로 인식", p.get("error") is None and p.get("n_rows") == 2,
+              f"{p.get('error')} / rows={p.get('n_rows')}")
+        v, d, _ = mec.judge_by_metric(it9, p)
+        check("⑨-2 --panel-out 빌드 판정", v == "패널 완성", f"{v} / {d}")
+
+        # ⑩ `--panel=` (등호 형태) 도 동일하게 인식
+        it10 = {"id": "T10", "metric": "panel_build",
+                "command": f"docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/wf_wave.py --panel={pout}'"}
+        p = mec.parse_by_metric(it10, "", 0.0)
+        check("⑩-1 --panel= 경로 인식", p.get("error") is None and p.get("n_rows") == 2, f"{p.get('error')}")
+
     print(f"\n{len(fails)} FAIL" if fails else "\n전부 PASS")
     return 1 if fails else 0
 
