@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-03T13:25:30+09:00",
+ "updated_at": "2026-12-04T09:29:19+09:00",
  "owner": "quant-trader",
  "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
  "rules": [
@@ -728,6 +728,11 @@
      "ts": "2026-11-30T09:25+09:00",
      "outcome": "recurrence",
      "detail": "오늘 청산 2/2 행 exit_price=트리거 호가, 브로커 체결가와 43/145원 차"
+    },
+    {
+     "ts": "2026-12-04T09:25+09:00",
+     "outcome": "recurrence",
+     "detail": "오늘 2/2 행 exit_price=트리거 호가 > 브로커 평균매도: 094940 5,950 vs 5,937(+52원) · 064260 4,020 vs 4,011(+54원). 추가로 054920 은 브로커 4주 전량 매도(평균 5,308)인데 저널 행이 open 으로 남아 청산 자체가 미기록(runner.log 에 매도 기록 없음 — 루프 밖 청산 추정, 09:18:37 강제 교체와 시점 겹침)."
     }
    ]
   },
@@ -817,7 +822,7 @@
    "owner": "trader",
    "affects_model": false,
    "priority": 1,
-   "status": "pending",
+   "status": "failed",
    "metric": "bridge_timeout_count_intraday",
    "title": "[실행경로] 브리지 견적 배치 지연(0.38~5.35s) > 클라이언트 5.0s 타임아웃 — 장중 타임아웃 126건·견적실패 100회, 069510 주문 응답 유실로 저널 없는 유령 포지션 발생",
    "hypothesis": "루프가 20종목 배치로 /quotes 를 부르는데 Creon COM 응답이 0.38~5.35초로 흔들려 bridge_client timeout=5.0초를 넘긴다. 타임아웃 시 루프는 'order failed'로 기록하지만 주문은 이미 브로커에 도달해 체결된다(응답만 유실) → 저널 행 없는 브로커 포지션이 생기고, 같은 구간 monitor 는 'no current quote; holding' 으로 청산 판단을 못 한다.",
@@ -829,12 +834,13 @@
    "from_trader": true,
    "created_at": "2026-11-26T09:28:00+09:00",
    "result": {
-    "ts": "2026-11-26T15:31:34+09:00",
-    "value": 9.25,
-    "check": "9.25 <= 5.0",
+    "ts": "2026-12-03T15:26:11+09:00",
+    "value": 35.0,
+    "check": "35.0 <= 5.0",
     "verdict": "미달",
     "rc": 0,
-    "stdout_tail": "2026-11-26 15:31 KST 브리지 /quotes 20종목 배치 = 9.25s(HTTP 200) > 클라이언트 timeout 5.0s. 같은 날 loop_state last_cycle: 'DECIDE aborted: bridge request failed: timed out', 'R4 balance fetch failed: timed out', 'pre-filter quote fetch failed ... skipping the price pre-filter this cycle' — 프리필터가 생략되면 R3 3% 밴드가 그 사이클 무력화된다."
+    "stdout_tail": "35.0",
+    "stderr_tail": ""
    },
    "check": {
     "op": "<=",
@@ -878,7 +884,7 @@
    "owner": "trader",
    "affects_model": false,
    "priority": 1,
-   "status": "pending",
+   "status": "failed",
    "metric": "closed_trades_with_zero_fees",
    "title": "[저널정합] 청산 쓰기경로가 fees=0 으로 기록 — T50 은 백필로 충족 판정됐고 라이브 경로는 여전히 0 (33건 미계상·순손익 낙관)",
    "hypothesis": "청산(monitor/exit)이 journal.close_trade(fees=0) 로 끝나고 수수료는 사후 backfill_fees.py 로만 채워진다. T50 은 2026-11-20 백필값(106.6)으로 '충족' 판정됐지만 그 뒤 신규 청산은 다시 0 이다 → 계기판 순손익이 왕복비용만큼 낙관.",
@@ -886,18 +892,18 @@
    "command": "python3 scripts/trader_cycle.py --probe fees_zero",
    "success": "신규 청산의 fees>0 비율 100%(5거래일) · 계기판 순손익과 브로커 실현손익 차이 < 1%",
    "cost": "저",
-   "note": "수수료율·세율은 브로커 값만 쓴다(추정으로 저널 덮어쓰기 금지). 라이브 코드 수정은 터미널 세션 소유 — 여기서는 근거·측정만.",
+   "note": "수수료율·세율은 브로커 값만 쓴다(추정으로 저널 덮어쓰기 금지). 라이브 코드 수정은 터미널 세션 소유 — 여기서는 근거·측정만. | 2026-12-04 09:3x 재측정: 라이브 쓰기경로는 12-01 21:23 커밋(80a1200, 청산시 요율비용 계상) 이후 fees>0 — 오늘 청산 2행 fees=43원. 남은 15건은 전부 09-30~12-01 레거시(수리 이전)이며 브로커 실현손익이 천원 단위로 절단돼 백필 불가. 프로브 fees_zero 는 누적 카운트라 항목이 영구 미달로 남는다 → 지표를 '수리 이후 신규 청산'으로 범위 한정 필요(다음 장외 틱). 레거시 15건의 누적 net 낙관은 회계 한계로 분리 표기.",
    "check": {
     "op": "<=",
     "value": 0
    },
    "result": {
-    "ts": "2026-11-27T13:25:24+09:00",
-    "value": 34.0,
-    "check": "34.0 <= 0.0",
+    "ts": "2026-12-04T09:25:35+09:00",
+    "value": 15.0,
+    "check": "15.0 <= 0.0",
     "verdict": "미달",
     "rc": 0,
-    "stdout_tail": "34",
+    "stdout_tail": "15",
     "stderr_tail": ""
    }
   },
@@ -1029,6 +1035,29 @@
    "success": "daytrading 후보의 model_prob 결측 0건 + 당일 prediction_date 행 존재",
    "cost": "저",
    "note": "수정 대상은 scripts/swing-pipeline.sh 1·2·3·5단계의 `docker-compose exec` → `docker exec <container>`(6단계는 이미 docker exec 로 정상). 파일 소유는 트레이더가 아니므로 실행은 리서처/엔지니어 세션 또는 승인 후. 영향 범위: 당일 KRX/US 수집·경제캘린더·ML추론이 파이프라인에서 전부 스킵(각 컨테이너 자체 크론은 별개)."
+  },
+  {
+   "id": "T71",
+   "kind": "bug",
+   "title": "[실행경로] 런처가 상시 --live 를 넘겨 config_live dry_run=true 가 무시된다 — '2주 모의 검증' 첫날 실주문 3건(전부 손실)",
+   "status": "open",
+   "priority": 1,
+   "owner": "trader(터미널 세션·런처)",
+   "affects_model": false,
+   "metric": "live_flag_sessions_while_dry_run",
+   "hypothesis": "loop_start_bg.bat:30 이 run_market_loop.py 에 --live 를 상시 전달하고 CLI 플래그가 config 의 dry_run=true 를 덮어쓴다. 2026-12-03 15:08 '모의 전환'(207f2d9) 이후에도 루프는 실주문 경로로 돌았다. 상한을 0으로 두는 운영 회피책은 상한 복원 시 즉시 재발한다.",
+   "evidence": "2026-12-04 09:2x 실측: config_live.json dry_run=true 인데 runner.log 09:18:37 배너 'run --loop --live --yes' · 오늘 09:10:22 094940 4주(6,030)·064260 6주(4,070), 09:15:09 054920 4주(5,390) 실주문 3건 전부 손실. /balance equity 245,079→244,024(-1,055) · /daily_pnl 3종목 전량 매도(평균매도 5,937·4,011·5,308). 09:18:26 터미널 세션이 daily_max_trades=0·r2=0 으로 신규 진입 차단(02b069c).",
+   "command": "python3 -c \"import json,re;c=json.load(open('/mnt/c/Users/jhshi/trader-agent/config_live.json'));print(len(re.findall('--live',open('/mnt/c/Users/jhshi/trader-agent/loop_start_bg.bat',encoding='utf-8',errors='ignore').read())) if c.get('dry_run', True) else 0)\"",
+   "check": {
+    "op": "<=",
+    "value": 0
+   },
+   "success": "config dry_run=true 이면 CLI --live 플래그와 무관하게 주문이 나가지 않거나(설정 우선·회귀 1건), 모의 기간 런처가 --live 를 넘기지 않는다. 실주문 3건이 난 오늘 구성을 재현하는 테스트 포함.",
+   "cost": "낮음",
+   "note": "실주문 경로 코드 — 수정은 라이브 trader-agent 소유(터미널 세션). 여기서는 등록·측정만. 오늘의 운영 차단(상한 0)은 청산 감시를 유지하는 응급 조치다.",
+   "created_by": "trader(tick 09:25)",
+   "from_trader": true,
+   "created_at": "2026-12-04T09:29:19+09:00"
   }
  ]
 }
