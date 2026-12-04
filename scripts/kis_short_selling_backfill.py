@@ -223,6 +223,37 @@ def fetch_one(client, code, start, end):
     return out, len(rows)
 
 
+def write_payload(conn, payload):
+    """한 종목 페이로드를 적재하고, 커넥션이 끊기면 재접속해 1회 재시도한다.
+
+    2026-12-04 실측: 19:30 러너가 벌크 쓰기에서 `server closed the connection unexpectedly`
+    로 죽어 자기신고 행 없이 하루치 수집이 빠졌다(krx_short_selling 12-03 커버 199종목,
+    재실행 후 384종목). 재시도로 그 창을 닫고, 재시도도 실패하면 호출자가 자기신고를 남긴다.
+    """
+    last = None
+    for attempt in (1, 2):
+        try:
+            cur = conn.cursor()
+            psycopg2.extras.execute_values(cur, UPSERT, payload, page_size=500)
+            conn.commit()
+            cur.close()
+            return conn
+        except psycopg2.Error as exc:
+            last = exc
+            log.warning("적재 시도 %d/2 실패: %s", attempt, exc)
+            try:
+                conn.rollback()
+            except psycopg2.Error as rb:
+                log.warning("rollback 실패(무시): %s", rb)
+            if attempt == 1:
+                try:
+                    conn.close()
+                except psycopg2.Error as cex:
+                    log.warning("close 실패(무시): %s", cex)
+                conn = pg_conn()
+    raise last
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=30,
@@ -341,8 +372,16 @@ def main():
             continue
 
         payload = [(r[0], r[1], name, r[2], r[3], r[4], r[5]) for r in rows]
-        psycopg2.extras.execute_values(cur, UPSERT, payload, page_size=500)
-        conn.commit()
+        try:
+            conn = write_payload(conn, payload)
+        except psycopg2.Error as exc:
+            log.error("%s 적재 실패(재접속 재시도 후): %s", code, exc)
+            failed.append((code, f"write {str(exc)[:100]}"))
+            if claim_finish and calls:
+                claim_finish("kis_short_selling_backfill", source_rows=recv_rows,
+                             claimed_rows=total_rows,
+                             note=f"write_failed ok={ok_stocks} calls={calls}")
+            break
         total_rows += len(payload)
         ok_stocks += 1
         progress[key] = {"rows": len(payload),
@@ -352,6 +391,7 @@ def main():
             log.info("진행 %d종목 / %d행 적재", ok_stocks, total_rows)
 
     save_progress(progress)
+    cur = conn.cursor()
     cur.execute("SELECT COUNT(*), COUNT(DISTINCT stock_code), "
                 "MIN(trade_date), MAX(trade_date), "
                 "SUM(CASE WHEN total_volume > 0 THEN 1 ELSE 0 END) "
