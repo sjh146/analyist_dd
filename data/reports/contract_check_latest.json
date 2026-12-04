@@ -1,46 +1,46 @@
 {
- "checked_at": "2026-12-02T08:25:07+09:00",
+ "checked_at": "2026-12-04T20:20:46+09:00",
  "checks": [
   {
    "id": "DATA-1",
    "name": "시세 최신성",
    "ok": true,
-   "detail": "최신 거래일 2026-12-01 (오늘-1일, 문턱 4)",
+   "detail": "최신 거래일 2026-12-03 (오늘-1일, 문턱 4)",
    "owner": "리서처"
   },
   {
    "id": "FEAT-1",
    "name": "피처 생존/측정 최신성",
    "ok": true,
-   "detail": "죽은 피처 38/209 (문턱 45), 측정 2026-12-01 (1일 전)",
+   "detail": "죽은 피처 38/209 (문턱 45), 측정 2026-12-04 (0일 전)",
    "owner": "엔지니어"
   },
   {
    "id": "NEWS-1",
    "name": "뉴스→종목 귀속",
    "ok": true,
-   "detail": "최근 7일 귀속 종목 213개 (문턱 30)",
+   "detail": "최근 7일 귀속 종목 202개 (문턱 30)",
    "owner": "리서처"
   },
   {
    "id": "NEWS-2",
    "name": "뉴스 원문 가용성",
    "ok": true,
-   "detail": "news_analysis(source<>sns) 4386건",
+   "detail": "news_analysis(source<>sns) 5217건",
    "owner": "리서처"
   },
   {
    "id": "FEED-1",
    "name": "피드 신선도/가격/신호나이",
    "ok": true,
-   "detail": "발행 0.0일 전 · 후보 60건 · 가격누락 0 · 낡은신호 0",
+   "detail": "발행 0.2일 전 · 후보 60건 · 가격누락 0 · 낡은신호 0",
    "owner": "트레이더"
   },
   {
    "id": "FEED-2",
    "name": "소비자 문턱(MT116·라이브 화면)",
    "ok": true,
-   "detail": "daytrading: 20건 kind=composite 엣지≥4 = 6건 점수 63.5~84.3 · 경로 꺼짐(판정 제외): close, swing",
+   "detail": "daytrading: 20건 kind=composite 엣지≥3 = 19건 점수 69.1~83.2 · 경로 꺼짐(판정 제외): close, swing",
    "owner": "엔지니어↔트레이더"
   }
  ],

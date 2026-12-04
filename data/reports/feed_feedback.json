@@ -1,277 +1,319 @@
 {
   "days": 14,
-  "trades": 18,
+  "trades": 44,
   "overall": {
-    "n": 18,
-    "win_pct": 27.78,
-    "expectancy_krw": -1570.03,
-    "expectancy_pct": -0.93,
-    "avg_win": 1982.4,
-    "avg_loss": -2936.35,
-    "fee_share_pct": 0.96,
-    "avg_hold_min": 4022.7
+    "n": 44,
+    "win_pct": 22.73,
+    "expectancy_krw": 35.8,
+    "expectancy_pct": 0.14,
+    "avg_win": 1166.6,
+    "avg_loss": -373.74,
+    "fee_share_pct": 9.2,
+    "avg_hold_min": 53.14
   },
   "by_screener": [
     {
       "screener": "daytrading",
-      "n": 12,
-      "win_pct": 33.33,
-      "expectancy_krw": 222.83,
-      "expectancy_pct": 0.27,
-      "avg_win": 2068,
-      "avg_loss": -699.75,
-      "fee_share_pct": 0.21,
-      "avg_hold_min": 72.11
+      "n": 40,
+      "win_pct": 17.5,
+      "expectancy_krw": -78.2,
+      "expectancy_pct": -0.34,
+      "avg_win": 994.71,
+      "avg_loss": -373.74,
+      "fee_share_pct": 11.12,
+      "avg_hold_min": 41.56
     },
     {
-      "screener": "none",
+      "screener": "liquidation",
       "n": 1,
       "win_pct": 0,
-      "expectancy_krw": -14620,
-      "expectancy_pct": -5.18,
+      "expectancy_krw": 0,
+      "expectancy_pct": 0,
       "avg_win": null,
-      "avg_loss": -14620,
-      "fee_share_pct": 0,
-      "avg_hold_min": 961.4
+      "avg_loss": null,
+      "fee_share_pct": null,
+      "avg_hold_min": 0
+    },
+    {
+      "screener": "reconcile",
+      "n": 1,
+      "win_pct": 100,
+      "expectancy_krw": 1599,
+      "expectancy_pct": 6.86,
+      "avg_win": 1599,
+      "avg_loss": null,
+      "fee_share_pct": 2.74,
+      "avg_hold_min": 0
     },
     {
       "screener": "swing",
-      "n": 5,
-      "win_pct": 20,
-      "expectancy_krw": -3262.9,
-      "expectancy_pct": -2.97,
-      "avg_win": 1640,
-      "avg_loss": -4488.62,
-      "fee_share_pct": 2.24,
-      "avg_hold_min": 14116.38
+      "n": 2,
+      "win_pct": 100,
+      "expectancy_krw": 1552,
+      "expectancy_pct": 6.55,
+      "avg_win": 1552,
+      "avg_loss": null,
+      "fee_share_pct": 2.82,
+      "avg_hold_min": 337.9
     }
   ],
   "by_edge_score": [
     {
+      "bucket": "0-2",
+      "min_score": 0,
+      "n": 3,
+      "win_pct": 66.67,
+      "expectancy_krw": 1010.67,
+      "expectancy_pct": 4.31,
+      "avg_win": 1552,
+      "avg_loss": -72,
+      "fee_share_pct": 5.07,
+      "avg_hold_min": 277.27
+    },
+    {
+      "bucket": "3",
+      "min_score": 3,
+      "n": 1,
+      "win_pct": 0,
+      "expectancy_krw": -357,
+      "expectancy_pct": -0.98,
+      "avg_win": null,
+      "avg_loss": -357,
+      "fee_share_pct": 22.26,
+      "avg_hold_min": 17.8
+    },
+    {
       "bucket": "4",
       "min_score": 4,
-      "n": 3,
-      "win_pct": 0,
-      "expectancy_krw": -330.67,
-      "expectancy_pct": -0.46,
-      "avg_win": null,
-      "avg_loss": -330.67,
-      "fee_share_pct": 0,
-      "avg_hold_min": 30.97
+      "n": 16,
+      "win_pct": 12.5,
+      "expectancy_krw": -110.62,
+      "expectancy_pct": -0.39,
+      "avg_win": 1643.5,
+      "avg_loss": -389,
+      "fee_share_pct": 10.25,
+      "avg_hold_min": 33.53
     },
     {
       "bucket": "5",
       "min_score": 5,
-      "n": 3,
-      "win_pct": 33.33,
-      "expectancy_krw": 724,
-      "expectancy_pct": 0.88,
-      "avg_win": 2800,
-      "avg_loss": -314,
-      "fee_share_pct": 0.85,
-      "avg_hold_min": 61.63
+      "n": 18,
+      "win_pct": 16.67,
+      "expectancy_krw": -19.44,
+      "expectancy_pct": -0.22,
+      "avg_win": 1107.33,
+      "avg_loss": -367.2,
+      "fee_share_pct": 8.51,
+      "avg_hold_min": 28.82
     },
     {
       "bucket": "6-7",
       "min_score": 6,
-      "n": 5,
-      "win_pct": 60,
-      "expectancy_krw": 700.4,
-      "expectancy_pct": 0.89,
-      "avg_win": 1824,
-      "avg_loss": -985.0,
-      "fee_share_pct": 0,
-      "avg_hold_min": 43.74
+      "n": 3,
+      "win_pct": 33.33,
+      "expectancy_krw": -227.0,
+      "expectancy_pct": -0.9,
+      "avg_win": 252,
+      "avg_loss": -466.5,
+      "fee_share_pct": 20.18,
+      "avg_hold_min": 34.83
     },
     {
       "bucket": "None",
       "min_score": null,
-      "n": 7,
-      "win_pct": 14.29,
-      "expectancy_krw": -4706.07,
-      "expectancy_pct": -3.21,
-      "avg_win": 1640,
-      "avg_loss": -5763.75,
-      "fee_share_pct": 1.2,
-      "avg_hold_min": 10273.16
+      "n": 3,
+      "win_pct": 66.67,
+      "expectancy_krw": 567,
+      "expectancy_pct": 2.43,
+      "avg_win": 850.5,
+      "avg_loss": null,
+      "fee_share_pct": 4.97,
+      "avg_hold_min": 109.57
     }
   ],
   "by_hour": [
     {
       "hour": "09-10",
-      "n": 10,
-      "win_pct": 40,
-      "expectancy_krw": -360.27,
-      "expectancy_pct": 0.19,
-      "avg_win": 2380.75,
-      "avg_loss": -2187.62,
-      "fee_share_pct": 0.63,
-      "avg_hold_min": 6262.24
+      "n": 27,
+      "win_pct": 22.22,
+      "expectancy_krw": 36.67,
+      "expectancy_pct": 0.22,
+      "avg_win": 1454.83,
+      "avg_loss": -407.32,
+      "fee_share_pct": 7.87,
+      "avg_hold_min": 47.32
     },
     {
       "hour": "10-11",
-      "n": 3,
-      "win_pct": 33.33,
-      "expectancy_krw": -1272.6,
-      "expectancy_pct": -1.68,
-      "avg_win": 389,
-      "avg_loss": -2103.4,
-      "fee_share_pct": 3.21,
-      "avg_hold_min": 1033.2
+      "n": 5,
+      "win_pct": 60,
+      "expectancy_krw": 165.6,
+      "expectancy_pct": 0.4,
+      "avg_win": 479,
+      "avg_loss": -609,
+      "fee_share_pct": 16.4,
+      "avg_hold_min": 84.24
     },
     {
       "hour": "11-12",
-      "n": 1,
-      "win_pct": 0,
-      "expectancy_krw": -320,
-      "expectancy_pct": -0.43,
-      "avg_win": null,
-      "avg_loss": -320,
-      "fee_share_pct": 0,
-      "avg_hold_min": 106.7
-    },
-    {
-      "hour": "12-13",
-      "n": 1,
-      "win_pct": 0,
-      "expectancy_krw": -308,
-      "expectancy_pct": -0.4,
-      "avg_win": null,
-      "avg_loss": -308,
-      "fee_share_pct": 10.39,
-      "avg_hold_min": 30.2
+      "n": 9,
+      "win_pct": 11.11,
+      "expectancy_krw": 20.67,
+      "expectancy_pct": -0.06,
+      "avg_win": 1500,
+      "avg_loss": -262.8,
+      "fee_share_pct": 7.11,
+      "avg_hold_min": 51.58
     },
     {
       "hour": "13-14",
+      "n": 1,
+      "win_pct": 0,
+      "expectancy_krw": -72,
+      "expectancy_pct": -0.18,
+      "avg_win": null,
+      "avg_loss": -72,
+      "fee_share_pct": null,
+      "avg_hold_min": 156
+    },
+    {
+      "hour": "14-15",
       "n": 2,
       "win_pct": 0,
-      "expectancy_krw": -2796.0,
-      "expectancy_pct": -3.8,
+      "expectancy_krw": -178.5,
+      "expectancy_pct": -0.49,
       "avg_win": null,
-      "avg_loss": -2796.0,
-      "fee_share_pct": 2.68,
-      "avg_hold_min": 2794.15
+      "avg_loss": -357,
+      "fee_share_pct": 22.26,
+      "avg_hold_min": 9.5
     }
   ],
   "by_hold": [
     {
       "hold": "≤30",
-      "n": 2,
-      "win_pct": 50,
-      "expectancy_krw": 1111.0,
-      "expectancy_pct": 1.41,
-      "avg_win": 2233,
-      "avg_loss": -11.0,
-      "fee_share_pct": 0,
-      "avg_hold_min": 6.35
+      "n": 29,
+      "win_pct": 6.9,
+      "expectancy_krw": -122.55,
+      "expectancy_pct": -0.41,
+      "avg_win": 2404.5,
+      "avg_loss": -418.15,
+      "fee_share_pct": 8.63,
+      "avg_hold_min": 4.1
     },
     {
       "hold": "31-60",
-      "n": 7,
-      "win_pct": 28.57,
-      "expectancy_krw": 341.57,
-      "expectancy_pct": 0.41,
-      "avg_win": 2825,
-      "avg_loss": -651.8,
-      "fee_share_pct": 0.33,
-      "avg_hold_min": 41.01
+      "n": 4,
+      "win_pct": 25,
+      "expectancy_krw": -222.5,
+      "expectancy_pct": -0.12,
+      "avg_win": 714,
+      "avg_loss": -534.67,
+      "fee_share_pct": 13.07,
+      "avg_hold_min": 47.45
     },
     {
       "hold": "61-90",
-      "n": 1,
-      "win_pct": 100,
-      "expectancy_krw": 389,
-      "expectancy_pct": 0.51,
-      "avg_win": 389,
-      "avg_loss": null,
-      "fee_share_pct": 0,
-      "avg_hold_min": 90
+      "n": 4,
+      "win_pct": 50,
+      "expectancy_krw": 334.5,
+      "expectancy_pct": 0.56,
+      "avg_win": 680,
+      "avg_loss": -11,
+      "fee_share_pct": 21.94,
+      "avg_hold_min": 77.05
     },
     {
       "hold": ">90",
-      "n": 8,
-      "win_pct": 12.5,
-      "expectancy_krw": -4157.81,
-      "expectancy_pct": -2.86,
-      "avg_win": 1640,
-      "avg_loss": -4986.07,
-      "fee_share_pct": 1.19,
-      "avg_hold_min": 9002.35
+      "n": 7,
+      "win_pct": 71.43,
+      "expectancy_krw": 668.71,
+      "expectancy_pct": 2.34,
+      "avg_win": 956.6,
+      "avg_loss": -51,
+      "fee_share_pct": 4.53,
+      "avg_hold_min": 245.89
     }
   ],
   "by_stop_model": [
     {
       "stop_model": "None",
-      "n": 2,
-      "win_pct": 0,
-      "expectancy_krw": -8314.0,
-      "expectancy_pct": -3.81,
-      "avg_win": null,
-      "avg_loss": -8314.0,
-      "fee_share_pct": 0,
-      "avg_hold_min": 665.1
+      "n": 3,
+      "win_pct": 66.67,
+      "expectancy_krw": 567,
+      "expectancy_pct": 2.43,
+      "avg_win": 850.5,
+      "avg_loss": null,
+      "fee_share_pct": 4.97,
+      "avg_hold_min": 109.57
     },
     {
       "stop_model": "fixed",
-      "n": 16,
-      "win_pct": 31.25,
-      "expectancy_krw": -727.03,
-      "expectancy_pct": -0.57,
-      "avg_win": 1982.4,
-      "avg_loss": -1958.59,
-      "fee_share_pct": 1.48,
-      "avg_hold_min": 4442.4
+      "n": 41,
+      "win_pct": 19.51,
+      "expectancy_krw": -3.07,
+      "expectancy_pct": -0.03,
+      "avg_win": 1245.62,
+      "avg_loss": -373.74,
+      "fee_share_pct": 9.59,
+      "avg_hold_min": 49.01
     }
   ],
   "by_factor": [],
   "cost": {
-    "fee_share_pct": 0.96,
-    "avg_trade_krw": 86514.22
+    "fee_share_pct": 9.2,
+    "avg_trade_krw": 41499.36
   },
   "suggestions": [],
   "queued": [
     {
-      "title": "feed_feedback 부정 버킷: hour=09-10",
+      "title": "feed_feedback 부정 버킷: screener=daytrading",
       "priority": 2,
-      "status": "added",
-      "id": "Q20261123-02"
+      "status": "exists"
+    },
+    {
+      "title": "feed_feedback 부정 버킷: edge_score=4",
+      "priority": 2,
+      "status": "exists"
+    },
+    {
+      "title": "feed_feedback 부정 버킷: edge_score=5",
+      "priority": 2,
+      "status": "exists"
+    },
+    {
+      "title": "feed_feedback 부정 버킷: hold=≤30",
+      "priority": 2,
+      "status": "exists"
     }
   ],
   "basis": {
-    "window_exits": 21,
+    "window_exits": 46,
     "excluded": [
       {
-        "id": 5,
-        "exit_ts": "2026-11-09T21:54:57.183873+09:00",
+        "id": 32,
+        "exit_ts": "2026-11-25T09:19:02.081981+09:00",
         "reason": "non_position",
         "exit_reason": "reconcile: broker flat"
       },
       {
-        "id": 8,
-        "exit_ts": "2026-11-10T15:47:56.246132+09:00",
-        "reason": "non_position",
-        "exit_reason": "unfilled: broker order 43174 filled_qty=0 at close (expired), never a position - closed at entry, 0 PnL"
-      },
-      {
-        "id": 9,
-        "exit_ts": "2026-11-11T15:43:31.990414+09:00",
+        "id": 33,
+        "exit_ts": "2026-11-25T09:22:47.769546+09:00",
         "reason": "non_position",
         "exit_reason": "reconcile: broker flat"
       }
     ],
-    "cutoff": "2026-11-09T16:45:01+09:00"
+    "cutoff": "2026-11-20T16:45:01+09:00"
   },
   "claim": {
     "runner": "feed_feedback",
-    "source_rows": 25,
-    "claimed_rows": 18,
-    "persisted_rows": 18,
+    "source_rows": 69,
+    "claimed_rows": 44,
+    "persisted_rows": 44,
     "dq": "not_called: DB 127.0.0.1:5434 는 SELECT 전용(과제 지시) — dq_runner_claim INSERT 를 하지 않고 소스/파서/저장 3값을 여기 남긴다"
   },
   "notes": [
-    "edge_factors 미기록: 창 내 18건 모두 candidate.edge_factors 없음 — 진입 요인 기록 배선(d3c4938) 이후 진입부터 채워진다 (실측 2026-11-18)",
-    "보유 중 최대 변동: 분봉 미적재로 10/18건 null(no_minute_bars)",
-    "진입일 OHLC: 3/18건 null(no_market_data)",
-    "진입 시각이 09:00–15:00 밖인 1건은 by_hour 에서 제외(스펙 버킷 밖)"
+    "edge_factors 미기록: 창 내 44건 모두 candidate.edge_factors 없음 — 진입 요인 기록 배선(d3c4938) 이후 진입부터 채워진다 (실측 2026-11-18)",
+    "보유 중 최대 변동: 분봉 미적재로 23/44건 null(no_minute_bars)",
+    "진입일 OHLC: 3/44건 null(no_market_data)"
   ]
 }

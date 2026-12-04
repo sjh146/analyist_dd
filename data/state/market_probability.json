@@ -1,33 +1,33 @@
 {
-  "generated_at": "2026-11-30T13:13:07.135788+09:00",
+  "generated_at": "2026-12-04T07:50:02.162042+09:00",
   "model": "logistic_3f",
   "features": [
     "us_ret"
   ],
   "index": {
     "KOSDAQ": {
-      "target_date": "2026-11-30",
-      "p_up": 0.6886,
-      "auc_oos": 0.6074,
-      "acc_oos": 0.5916,
-      "n_oos": 262,
-      "gap_est_pct": 1.25,
-      "gap_dir_match": 0.7257,
-      "asof": "2026-11-27",
-      "us_ret": 2.305,
-      "us_date": "2026-11-27"
+      "target_date": "2026-12-04",
+      "p_up": 0.5261,
+      "auc_oos": 0.6057,
+      "acc_oos": 0.594,
+      "n_oos": 266,
+      "gap_est_pct": -0.102,
+      "gap_dir_match": 0.7238,
+      "asof": "2026-12-03",
+      "us_ret": -0.448,
+      "us_date": "2026-12-02"
     },
     "KOSPI": {
-      "target_date": "2026-11-30",
-      "p_up": 0.8408,
-      "auc_oos": 0.691,
-      "acc_oos": 0.6718,
-      "n_oos": 262,
-      "gap_est_pct": 1.583,
-      "gap_dir_match": 0.7063,
-      "asof": "2026-11-27",
-      "us_ret": 2.305,
-      "us_date": "2026-11-27"
+      "target_date": "2026-12-04",
+      "p_up": 0.551,
+      "auc_oos": 0.6939,
+      "acc_oos": 0.6767,
+      "n_oos": 266,
+      "gap_est_pct": -0.112,
+      "gap_dir_match": 0.7066,
+      "asof": "2026-12-03",
+      "us_ret": -0.448,
+      "us_date": "2026-12-02"
     }
   }
 }

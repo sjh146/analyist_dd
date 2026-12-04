@@ -1,12 +1,12 @@
 {
-  "checked_at": "2026-11-23T18:55:42",
+  "checked_at": "2026-12-04T03:20:39",
   "fail": 0,
-  "warn": 50,
+  "warn": 88,
   "details": [
     {
       "kind": "backlog",
       "path": "/home/jhshi/analyist_dd/docs/QUANT_RESEARCH_BACKLOG.json",
-      "n": 50,
+      "n": 67,
       "warn": [
         [
           "R15",
@@ -22,6 +22,26 @@
           "R29",
           "done",
           "결과(result) 없음"
+        ],
+        [
+          "T39",
+          "done",
+          "결과(result) 없음"
+        ],
+        [
+          "T49",
+          "pending",
+          "가설/상세 없음(반증 불가)"
+        ],
+        [
+          "R58",
+          "pending",
+          "재현 명령 없음"
+        ],
+        [
+          "R63",
+          "done",
+          "결과(result) 없음"
         ]
       ],
       "fail": []
@@ -29,8 +49,18 @@
     {
       "kind": "backlog",
       "path": "/home/jhshi/analyist_dd/docs/QUANT_MODEL_BACKLOG.json",
-      "n": 505,
+      "n": 726,
       "warn": [
+        [
+          "CG658",
+          "done",
+          "결과(result) 없음"
+        ],
+        [
+          "KRX-03",
+          "needs_setup",
+          "차단 사유(setup_needed) 없음"
+        ],
         [
           "CG247",
           "done",
@@ -62,6 +92,11 @@
           "결과(result) 없음"
         ],
         [
+          "CG31",
+          "done",
+          "공통 필수 누락: priority"
+        ],
+        [
           "CG42",
           "done",
           "결과(result) 없음"
@@ -75,11 +110,6 @@
           "CG141",
           "closed_rejected",
           "결과(result) 없음"
-        ],
-        [
-          "CG145",
-          "pending",
-          "재현 명령 없음"
         ],
         [
           "CG165",
@@ -113,6 +143,11 @@
         ],
         [
           "CG244",
+          "done",
+          "결과(result) 없음"
+        ],
+        [
+          "XR41",
           "done",
           "결과(result) 없음"
         ],
@@ -160,11 +195,6 @@
           "CG353",
           "done",
           "결과(result) 없음"
-        ],
-        [
-          "CG361",
-          "pending",
-          "재현 명령 없음"
         ],
         [
           "XR44",
@@ -220,16 +250,6 @@
           "CG418",
           "done",
           "결과(result) 없음"
-        ],
-        [
-          "CG438",
-          "done",
-          "결과(result) 없음"
-        ],
-        [
-          "CG444",
-          "done",
-          "결과(result) 없음"
         ]
       ],
       "fail": []
@@ -237,20 +257,21 @@
     {
       "kind": "backlog",
       "path": "/home/jhshi/analyist_dd/docs/QUANT_TRADER_BACKLOG.json",
-      "n": 31,
-      "warn": [],
+      "n": 43,
+      "warn": [
+        [
+          "T67",
+          "done",
+          "결과(result) 없음"
+        ]
+      ],
       "fail": []
     },
     {
       "kind": "ledger",
       "path": "/home/jhshi/analyist_dd/data/reports/model_engineer_ledger.jsonl",
-      "n": 396,
+      "n": 581,
       "warn": [
-        [
-          "CG177",
-          "?",
-          "원장 필수 누락: verdict"
-        ],
         [
           "CG317",
           "노이즈",
@@ -280,6 +301,21 @@
           "CG419",
           "?",
           "원장 필수 누락: verdict"
+        ],
+        [
+          "KRX-02",
+          "진행 — 수정은 크론 1줄(승인 대상), 엔지니어 권한 밖",
+          "원장 근거 누락: log/parsed/artifacts/summary_out 중 없음"
+        ],
+        [
+          "CG504",
+          "?",
+          "원장 필수 누락: verdict"
+        ],
+        [
+          "CG600",
+          "무효",
+          "원장 근거 누락: log/parsed/artifacts/summary_out 중 없음"
         ]
       ],
       "fail": []
@@ -287,19 +323,19 @@
     {
       "kind": "ledger",
       "path": "/home/jhshi/analyist_dd/data/reports/researcher_ledger.jsonl",
-      "n": 169,
+      "n": 260,
       "warn": [],
       "fail": []
     },
     {
       "kind": "graph",
       "counts": {
-        "SENTIMENT_OF": 1751,
-        "HAS_EVENT": 2328,
-        "HAS_THEME": 1583,
-        "HAS_IMPACT": 1323,
-        "CO_OCCURS": 3677,
-        "CO_EVENT": 21263,
+        "SENTIMENT_OF": 2318,
+        "HAS_EVENT": 3117,
+        "HAS_THEME": 1904,
+        "HAS_IMPACT": 1774,
+        "CO_OCCURS": 4254,
+        "CO_EVENT": 24862,
         "PART_OF_THEME": 442,
         "TWIN_OF": 6790,
         "BELONGS_TO": 1544

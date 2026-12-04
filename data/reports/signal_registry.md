@@ -1,7 +1,7 @@
 # 신호 레지스트리
 
 - 패널: `/app/app/models/wf/panel_prod200_idn.npz` — rows=61640 features=235
-- 생성: 2026-11-24T16:01:48+00:00
+- 생성: 2026-11-27T21:01:31+00:00
 - 판정 임계: alive |IC_h5|>=0.010 & |t_h5|>=2.0 · weak |IC_h5|>=0.005 | |t_h5|>=1.5 · dead 그 외
 - 비용: 왕복 0.21% (상위 10% 예측 종목 평균 수익에서 차감) · IC: 날짜별 횡단면 Spearman, 유효쌍>=10 · t=mean/std*sqrt(n_days)
 - 판정: alive 86 · weak 47 · dead 22 · insufficient(표본<60일) 80 (총 235)

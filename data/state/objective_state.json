@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-23T23:30:48",
+  "updated": "2026-12-03T23:30:50",
   "goal_metric": "fillable_oos_net_expectancy_pct",
   "acceptance": {
     "primary": "expectancy_pct > 0",
@@ -21,11 +21,11 @@
     "note": "promote_require_* 는 파이프라인이 champion_promote 로 넘기는 플래그의 기본값이다. true = 증거 없으면 승격하지 않는다. auto_rollback = 되돌림 감시가 실제로 원복까지 실행할지(기본 false = 권고·경보만)."
   },
   "value": {
-    "champion_expectancy_pct": -0.3431,
+    "champion_expectancy_pct": -0.2986,
     "champion_sessions": 113,
-    "champion_robust_auc": 0.4742,
-    "candidate_expectancy_pct": -0.153,
-    "candidate_robust_auc": 0.5008,
+    "champion_robust_auc": 0.4807,
+    "candidate_expectancy_pct": -0.1238,
+    "candidate_robust_auc": 0.4666,
     "evidence_present": {
       "champion": true,
       "candidate": true
@@ -33,11 +33,11 @@
     "note": "순기대는 체결성 필터·수수료 반영 OOS 값(%p/세션). 증거가 없으면 승격도 없다."
   },
   "money": {
-    "realized_pnl_krw": -36586.5,
-    "closed_trades": 25,
-    "equity_krw": null,
-    "open_positions": null,
-    "scoreboard": "/home/jhshi/analyist_dd/reports/money/scoreboard_2026-11-23.json"
+    "realized_pnl_krw": -38714.0,
+    "closed_trades": 65,
+    "equity_krw": 245079.0,
+    "open_positions": 0,
+    "scoreboard": "/home/jhshi/analyist_dd/reports/money/scoreboard_2026-12-03.json"
   },
   "envelope": {
     "limits": {
@@ -47,17 +47,16 @@
       "daily_loss_limit_pct": 0.03
     },
     "used": {
-      "equity_krw": null,
-      "invested_pct_now": null,
-      "peak_concurrent": 3,
-      "closed_trades": 25,
-      "realized_pnl_krw": -36586.5
+      "equity_krw": 245079.0,
+      "invested_pct_now": 0.0,
+      "peak_concurrent": 4,
+      "closed_trades": 65,
+      "realized_pnl_krw": -38714.0
     },
-    "breaches": [
-      "자본 사용률 측정 불가 — 브리지 /balance 에 cash 키 없음(매수가능금액 조회 실패). equity(0)는 보유 평가액만 반영 → 투자비중·손실한도 % 판정 보류"
-    ],
+    "breaches": [],
     "notes": [
-      "누적 실현손익 -36586.5원 (자본 미상 — 비율 계산 불가)"
+      "당일 실현 -2050.0원 = 자본의 -0.84% (일 손실한도 -3% 이내)",
+      "누적 실현손익 -38714.0원 = 자본의 -15.80% (참고 — 일 손실한도와 비교 대상 아님)"
     ]
   },
   "top_lever": {
@@ -67,10 +66,10 @@
     "evidence": "중간"
   },
   "data_freshness": {
-    "feed_generated_at": "2026-11-23T20:30:02+09:00",
+    "feed_generated_at": "2026-12-03T20:30:02+09:00",
     "feed_age_h": 3.0,
-    "screener_stats_mtime": "2026-11-23T20:30:01",
-    "swing_probe_mtime": "2026-11-23T18:22:47",
+    "screener_stats_mtime": "2026-12-03T20:30:01",
+    "swing_probe_mtime": "2026-12-03T18:25:19",
     "close_gap_history_mtime": "2026-11-19T09:20:28"
   }
 }

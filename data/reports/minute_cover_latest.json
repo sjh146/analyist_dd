@@ -1,5 +1,5 @@
 {
-  "panel_universe": 200,
+  "panel_universe": 25,
   "axes": [
     {
       "axis": "intraday",
@@ -9,35 +9,41 @@
         "CG197"
       ],
       "ready": false,
-      "blocking": "minute_bars: 봉 30<300 · 이력 19<20일 · 커버 0.14<0.75 · minute_close_bars: 이력 10<20일",
+      "blocking": "minute_bars: 전구간 이력 8<20일 · minute_close_bars: 전구간 이력 16<20일",
       "measured": {
-        "pairs": 5143,
+        "pairs": 8114,
         "median_bars_per_day": 30.0,
-        "n_dates": 19,
-        "panel_cover_frac": 0.135
+        "n_dates": 27,
+        "panel_cover_frac": 1.0
       },
       "tracks": {
         "minute_bars": {
           "ready": false,
-          "pairs": 5143,
+          "pairs": 8114,
           "median_bars_per_day": 30.0,
-          "n_dates": 19,
-          "n_codes": 301,
-          "span": "2026-09-23~2026-11-20",
-          "panel_cover_frac": 0.135,
-          "blocking": "봉 30<300 · 이력 19<20일 · 커버 0.14<0.75",
-          "eta_n_dates": "2026-11-23"
+          "bars_last_date": 391.0,
+          "bars_recent_5d": 391.0,
+          "n_dates": 27,
+          "n_full_dates": 8,
+          "n_codes": 474,
+          "span": "2026-09-23~2026-12-03",
+          "panel_cover_frac": 1.0,
+          "blocking": "전구간 이력 8<20일",
+          "eta_n_dates": "2026-12-21"
         },
         "minute_close_bars": {
           "ready": false,
-          "pairs": 4097,
-          "median_bars_per_day": 331.0,
-          "n_dates": 10,
-          "n_codes": 821,
-          "span": "2026-11-10~2026-11-23",
-          "panel_cover_frac": 0.99,
-          "blocking": "이력 10<20일",
-          "eta_n_dates": "2026-12-07"
+          "pairs": 7200,
+          "median_bars_per_day": 329.0,
+          "bars_last_date": 310.0,
+          "bars_recent_5d": 313.0,
+          "n_dates": 18,
+          "n_full_dates": 16,
+          "n_codes": 938,
+          "span": "2026-11-10~2026-12-03",
+          "panel_cover_frac": 1.0,
+          "blocking": "전구간 이력 16<20일",
+          "eta_n_dates": "2026-12-09"
         }
       },
       "thresholds": {
@@ -55,11 +61,19 @@
       "closed": "축 종결(CG323, 2026-11-18 · 신선 패널 5폴드×5시드 첫 측정: 짝 Δ+0.0096 · 돈 k3 −0.61%p t−1.68/k5 −0.23 t−0.84 → 모델 레버 아님)",
       "blocking": "축 종결(CG323, 2026-11-18 · 신선 패널 5폴드×5시드 첫 측정: 짝 Δ+0.0096 · 돈 k3 −0.61%p t−1.68/k5 −0.23 t−0.84 → 모델 레버 아님)",
       "measured": {
-        "n_rows": 265290,
-        "n_codes": 2628,
-        "n_days": 161,
-        "span": "2026-03-30~2026-11-23",
-        "panel_cover_frac": 0.995
+        "n_rows": 269170,
+        "n_codes": 2630,
+        "n_days": 169,
+        "span": "2026-03-30~2026-12-03",
+        "panel_cover_frac": 1.0,
+        "panel_cover_recent5d_min": 1.0,
+        "rows_per_day_recent": [
+          390,
+          389,
+          388,
+          388,
+          385
+        ]
       },
       "thresholds": {
         "panel_cover_frac": 0.75,
@@ -76,11 +90,11 @@
       "closed": "",
       "blocking": "커버리지(패널 유니버스)·이력(≥400d) 동시 필요",
       "measured": {
-        "n_rows": 14649,
-        "n_codes": 554,
-        "n_days": 209,
-        "span": "2026-04-01~2026-11-24",
-        "panel_cover_frac": 0.185
+        "n_rows": 17898,
+        "n_codes": 643,
+        "n_days": 219,
+        "span": "2026-04-01~2026-12-04",
+        "panel_cover_frac": 0.28
       },
       "thresholds": {
         "panel_cover_frac": 0.75,
@@ -97,11 +111,11 @@
       "closed": "축 종결(CG327, 2026-11-18 · SNS 관심·모멘텀·게시량 9피처 패널 주입 후 단일피처 스크린: 선별문턱 |AUC−0.5|≥0.044 통과 0/9, 최고 snsa_posts 0.4700(edge 0.030) · 행 채움 30%)",
       "blocking": "축 종결(CG327, 2026-11-18 · SNS 관심·모멘텀·게시량 9피처 패널 주입 후 단일피처 스크린: 선별문턱 |AUC−0.5|≥0.044 통과 0/9, 최고 snsa_posts 0.4700(edge 0.030) · 행 채움 30%)",
       "measured": {
-        "n_rows": 546141,
-        "n_codes": 539,
-        "n_days": 756,
-        "span": "2018-10-22~2026-11-24",
-        "panel_cover_frac": 0.18
+        "n_rows": 705114,
+        "n_codes": 775,
+        "n_days": 1112,
+        "span": "2017-10-20~2026-12-04",
+        "panel_cover_frac": 1.0
       },
       "thresholds": {
         "panel_cover_frac": 0.75,

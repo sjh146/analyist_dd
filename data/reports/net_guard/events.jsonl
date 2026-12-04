@@ -314,3 +314,15 @@
 {"ts": "2026-11-23T23:16:11", "key": "kis-cf0148", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
 {"ts": "2026-11-23T23:16:15", "key": "kis-cf0148", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
 {"ts": "2026-11-23T23:16:18", "key": "kis-cf0148", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-24T19:30:02", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-24T19:31:17", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-24T19:36:12", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T00:00:02", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:30:57", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:31:25", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:31:28", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:31:28", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:34:53", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:34:56", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-25T19:36:04", "key": "kis-7b5c45", "event": "transient", "status": 500, "retry_after": 0.0, "backoff": 0.0}
+{"ts": "2026-11-30T19:50:05", "key": "ecos", "event": "transport_error", "error": "URLError(OSError(101, 'Network is unreachable'))"}

@@ -1,12 +1,12 @@
 {
- "ts": "2026-11-23T21:23:49",
+ "ts": "2026-12-04T21:14:25",
  "candidate": "app/models/champion_cand",
  "conf": 0.55,
  "min_signals": 1,
- "candidate_signals": 2,
- "champion_signals": 20,
- "candidate_max": 0.5897036245622829,
- "champion_max": 0.6772657990406904,
+ "candidate_signals": 0,
+ "champion_signals": 21,
+ "candidate_max": 0.4938381304116924,
+ "champion_max": 0.5780530069704638,
  "n_universe": 300,
- "verdict": "허용"
+ "verdict": "차단"
 }

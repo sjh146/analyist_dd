@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-01T13:22:35",
-  "issues": 5,
+  "checked_at": "2026-12-04T03:50:45",
+  "issues": 2,
   "axes": [
     {
       "name": "A 안전",
@@ -8,7 +8,7 @@
       "facts": {
         "halt": false,
         "consecutive_failures": 0,
-        "last_cycle": "2026-12-01T13:22:10",
+        "last_cycle": "2026-12-03T15:40:05",
         "bridge_timeouts_recent": 0,
         "bridge_connected": true
       }
@@ -28,43 +28,42 @@
       "issues": [],
       "facts": {
         "daily_max_trades": 6,
-        "entries_today": 6,
-        "rows_today_incl_cancelled": 7
+        "entries_today": 0,
+        "rows_today_incl_cancelled": 0
       }
     },
     {
       "name": "D 품질",
       "issues": [
         "린트 래칫 위반 증가",
-        "테스트 실패 2건"
+        "테스트 실패 1건"
       ],
       "facts": {
         "lint_rc": 1,
-        "tests_passed": 1911,
-        "tests_failed": 2,
-        "test_checked_at": "2026-12-01T02:56",
-        "commits_7d": 42,
-        "commits_with_test_signal": 21
+        "tests_passed": 2077,
+        "tests_failed": 1,
+        "test_checked_at": "2026-12-04T02:55",
+        "commits_7d": 37,
+        "commits_with_test_signal": 23
       }
     },
     {
       "name": "E 성과",
-      "issues": [
-        "기대값 -671원/건 (표본 52건) — 전략 자체가 음의 기대"
-      ],
+      "issues": [],
       "facts": {
-        "closed": 52,
-        "realized": -34879,
-        "win_rate": 25.0,
-        "expectancy": -671,
+        "closed": 65,
+        "realized": -38714,
+        "win_rate": 23.1,
+        "expectancy": -596,
         "last5_days": {
-          "2026-11-25": -662,
-          "2026-11-26": -277,
           "2026-11-27": 2313,
           "2026-11-30": 747,
-          "2026-12-01": 2177
+          "2026-12-01": 1593,
+          "2026-12-02": -1201,
+          "2026-12-03": -2050
         },
-        "last5_sum": 4298
+        "last5_sum": 1402,
+        "performance_note": "누적 -596원/건은 과거 정합성 사고 포함 · 최근 5일 +1,402원 (현 엔진 양수)"
       }
     },
     {
@@ -72,15 +71,11 @@
       "issues": [],
       "facts": {
         "open_items": [
-          "T48",
           "T55",
           "T56",
           "T57",
           "T58",
-          "T60",
-          "T62",
           "T64",
-          "T67",
           "T68",
           "T69"
         ]
@@ -88,14 +83,11 @@
     },
     {
       "name": "G 계측",
-      "issues": [
-        "algo_json.candidate 에 trading_value 없음 27건 전건 (유동성 구간 판정 불가 — 게이트웨이 스냅샷으로 우회 중)",
-        "청산 실행기록(exit_order/reference_price/exit_quote) 없는 청산 27건 (슬리피지 원인 분해 불가)"
-      ],
+      "issues": [],
       "facts": {
-        "fees_coverage": "14/27",
-        "candidate_tv_coverage": "0/27",
-        "exit_detail_coverage": "1/27"
+        "fees_coverage": "11/13",
+        "candidate_tv_coverage": "13/13",
+        "exit_detail_coverage": "11/13"
       }
     }
   ]

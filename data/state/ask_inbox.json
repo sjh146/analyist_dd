@@ -29,6 +29,100 @@
       "status": "answered",
       "answered_at": "2026-12-01T21:23:21",
       "note": "완료 80a1200: 청산 시점 요율 계상(buy 0.015%+sell 0.015%+sell 0.15%, fees_model=rate-2026). 요율 상수는 trader_core/fees.py 단일 정의, apply_fee_model 도 이를 import. pnl 이 net 으로 기록되며 기존 테스트 2개 기대값 갱신"
+    },
+    {
+      "id": "ASK004",
+      "created": "2026-12-01T22:14:22",
+      "owner": "gateway",
+      "summary": "자가시험: reports/ask_worker_selftest.txt 에 '워커 트리거 정상 <현재시각>' 한 줄 추가하고 끝내라. 코드 수정 금지.",
+      "ref": "reports/",
+      "status": "answered",
+      "answered_at": "2026-12-01T22:17:13",
+      "note": "완료 c517839: reports/ask_worker_selftest.txt 에 '워커 트리거 정상 2026-12-01 22:14:38 KST' 1줄 기록. 요청대로 코드 수정 없음(config_live.json·trader-agent 무변경). 검증: analyist_dd pytest 1191 passed/4 skipped, trader-agent trader_core+tests 668 passed.",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-01T22:14:23"
+    },
+    {
+      "id": "ASK005",
+      "created": "2026-12-01T22:20:21",
+      "owner": "discord",
+      "summary": "린트 래칫 위반 3파일 정리 위임 — forward_scorecard.py(7>6), cg622_pooled_vs_daily_audit.py(2>0), area_guard.py(8>0). C001 주석/C003 삼킴 수정. area_guard.py 는 가드 본체이니 로직 무변경·AST 동일 확인 후 커밋. 완료 시 lint_agent_rules.py rc=0 확인해 주세요.",
+      "ref": "data/reports/terminal_session_audit.json D축",
+      "status": "answered",
+      "answered_at": "2026-12-01T22:34:55",
+      "note": "완료 6f552a0: forward_scorecard C001 7건 제거(AST 동일), cg622 주석 1건 제거·except Exception→(OSError,ValueError)+stderr 1줄(삼킴 해소), area_guard 규칙표 라벨 5건·stale 인라인 1건 제거+잠금파일 파손 stderr 경고(판정·종료코드 무변경, AST diff=핸들러 print 1줄). 검증 lint_agent_rules rc=0(3파일 --strict 0), analyist_dd pytest 1191 passed 4 skipped, trader-agent trader_core+runner 668 passed, cg622 재실행 수치 동일(pairs=230).",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-01T22:30:01"
+    },
+    {
+      "id": "ASK006",
+      "created": "2026-12-02T10:23:53",
+      "owner": "discord",
+      "summary": "12-02 진입 4건 실측 분석 결과 전달 — '추격'이 아니라 '갭업 후 페이드에 역추세 매수' 패턴. 규칙 후보 3개 검증 요청: ①진입가 ≥ 시가(모멘텀 확인) ②09:30 이후(갭 페이드 해소) ③진입 전 1분 방향 양수. 트리거가 대비 실제 체결이 +0.8~1.1% 높음(스테일 의심)도 확인 부탁",
+      "ref": "12-02 매매 4건 손절 분석",
+      "status": "answered",
+      "answered_at": "2026-12-02T10:40:48",
+      "note": "완료 2c52a30 (docs/DECISION_entry_rules_20261202.md, scripts/entry_pattern_audit.py). ①진입가>=시가: 통과 16건 net +2,175(건당 +135.9) vs 배제 17건 -1,061(-62.4) → 방향은 맞지만 Welch p=0.627 로 보류(구현 안 함, 표본 축적만). ②09:30 이후: 통과군 -2,695 vs 09:30 이전 +3,809 → 기각(가설 반대). ③직전 1분 상승: -690 vs -426, p=0.917 → 기각. 스테일 의심은 기각: 그 reference_price 는 청산 트리거가 덮어쓴 값으로 4/4 검산 일치(fill*0.9925=19,803/2,873/40,990/28,737 vs 기록 19,790/2,864/40,850/28,650) → +0.8~1.1%는 손절폭 0.75%+mark 오차이고 체결가는 시장가 수준(09:10 분봉 19,990 vs 체결 19,952). 수치 정정: 오늘 진입은 5건이 아니라 4건, 시가 아래는 4건이 아니라 3건(합계 -1,190), 4건 합계 -1,546. 실측: 오늘 4건 모두 5분 MFE<=0, 1.6~4분 내 손절 → 문제는 진입 시각이 아니라 선별·손절폭(0.75%)이 1분 변동(중앙 1.02%) 안쪽. 검증: analyist_dd pytest 1210 passed, trader-agent 668 passed.",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-02T10:30:01"
+    },
+    {
+      "id": "ASK007",
+      "created": "2026-12-02T10:30:00",
+      "owner": "discord",
+      "summary": "사용자 지시: 진입창을 09:00 부터 시작하도록 변경 요청. 병행 권고 — '진입가 ≥ 당일 시가' 필터(오늘 5건 중 4건이 시가 아래 진입이었고 그 4건이 -1,531원). 09:00 단독 개방은 변동성 최대 구간이라 실측 후 판정 부탁. 또 12-02 후보 5건 전부 reason='모델미가용' — 모델 확률 없이 칼만추세+거래량만으로 선별된 상태 확인 필요",
+      "ref": "12-02 승률 분석 / 사용자 지시",
+      "status": "answered",
+      "answered_at": "2026-12-02T10:40:53",
+      "note": "완료 2c52a30. 09:00 개방은 장중 코드·재기동 금지라 미적용, 실측 근거로 반대 판정. ① 구간 변동성(11-18~12-01, 거래대금 50억+, (종목,일) 1,900): 09:00→09:10 중앙 1.022%/p90 3.295%/0.75%초과 62.5% vs 09:10→09:30 0.985%/3.157%/59.8% — 09:00 이 조금 더 거칠 뿐 질적으로 다르지 않음. ② 오늘 4종목 09:00(시가) 진입 반사실: -1.48/-1.03/-1.97/-1.75% 로 실제(-1.04% 평균)보다 4/4 나빴고, 손절을 1.5~2%로 넓혀도 3/4 이 더 나빴다. ③ 시가이상 필터는 통과군 +135.9원/건 vs -62.4원/건, p=0.627 → 단독 개방은 근거 부족, ①과 함께 프로파일 오버라이드 A/B 5거래일 후 결정 권고(장 마감 후 승인 필요). ④ 모델미가용 원인 2중: (a) 크론 파이썬 /usr/bin/python3 에 xgboost 없음 (b) ChampionPredictor._try_load 의 sys.path 가 한 단계 모자람(실측 ModuleNotFoundError 'app'). 다만 WEIGHTS[model]=0 이라 model_prob 는 선별 기여 0 = 후보 구성은 설계대로. 수리는 마감 후(경로 off-by-one + 모델 런타임 확보). ⑤ 진입 기준가 기록 결손(limit 진입에 entry_reference_price 없음)은 protected 과제로 등록.",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-02T10:30:01"
+    },
+    {
+      "id": "ASK008",
+      "created": "2026-12-02T10:31:41",
+      "owner": "discord",
+      "summary": "매수 사유 영구 기록: 스크리너 reason 1줄을 피드 items 에 포함시켜 algo_json 까지 전달해 주세요. 현재 reason 은 JSON 산출물·피드·저널 어디에도 남지 않아 '왜 샀나'를 사후에 재현 실행으로만 알 수 있고, 재현값은 발행 시점과 다릅니다(거래량 배수는 장중 누적). 기록 필드 추가일 뿐 전략 변경이 아닙니다.",
+      "ref": "12-02 사유 분석",
+      "status": "answered",
+      "answered_at": "2026-12-02T11:07:12",
+      "note": "완료 386c87b: 발행 피드 items 에 스크리너 reason 이 실린다(실측 11:05 발행 20/20건 non-empty). 원인은 daytrading_screener.build_json_payload — CSV 행에는 reason 이 있었지만 --json-out 아이템 스키마에서 빠져 있었고 feed_export 는 이미 row.reason 을 복사하도록 돼 있었다(발행기 무변경). 기존 키 불변 실측: 12-02 10:05 실제 CSV 5행에서 추가 키=reason 뿐, 기존 9키 값 변화 0건. 영구기록은 data/reports/candidate_snapshot.jsonl 에 reason 포함 20/20 적재(11:05분, (generated_at,screener,code) 조인 가능). 저널 algo_json 은 미적용 — trader-agent 의 engine.py:_plan candidate 리터럴에 reason 키가 없고 algo.entry_record 가 _num() 으로 문자열을 None 으로 만드는 2곳이 브레이커(실측 {'reason': null})이며 장중 코드 수정 금지라 백로그 Q20261202-03(protected)로 2줄 패치안 등록. 검증: pytest tests/ -q 1210 passed/4 skipped rc=0, trader_core/tests 494 passed rc=0, lint 내 변경파일 무위반.",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-02T10:45:01"
+    },
+    {
+      "id": "ASK009",
+      "created": "2026-12-02T10:33:45",
+      "owner": "discord",
+      "summary": "ASK006 정정(제 오독): 'trigger_price 대비 체결 +0.8~1.1% 스테일 의심'은 **철회**합니다. algo_json.trigger_price 는 exit_record 가 쓴 **매도 트리거**(side='sell')이고 진입 트리거가 아닙니다. 실측 재확인 — 청산 체결 vs exit trigger 평균 -0.08%(최악 -0.33%), 12-02는 +0.05~+0.56%로 오히려 유리. 진입가는 실시간 현재가 지정가 그대로. 즉 **체결 품질은 정상**이고 문제는 선별(갭업 페이드 역추세 매수)입니다. ASK006의 ①(진입가≥시가) ②(09:30) ③(1분 방향) 검증만 유효합니다.",
+      "ref": "ASK006 정정",
+      "status": "answered",
+      "answered_at": "2026-12-02T10:41:12",
+      "note": "정정 접수 — ASK006 답변의 검산과 동일 결론입니다. 2c52a30: reference_price=청산 트리거(fill*0.9925=19,803/2,873/40,990/28,737 vs 4/4 기록 일치), 체결 품질 정상 판정. 단 진입 시점 기준가는 저널에 아예 기록되지 않으므로(limit 진입 경로) 슬리피지 '측정'은 분봉 대조로만 가능 — entry_reference_price 기록 과제를 protected 로 등록했습니다. 규칙 ①②③ 판정은 그대로 유효(②③ 기각, ① 보류 p=0.63)."
+    },
+    {
+      "id": "ASK010",
+      "created": "2026-12-02T13:48:10",
+      "owner": "discord",
+      "summary": "[신규 전략 제안·승인] 오버나이트 모멘텀 소액 포워드 테스트 (20세션). 근거: 910일 489,340 종목일 백테스트에서 유일하게 살아남은 신호 — 전일 등락률 +3.45~+25% 종목을 종가 매수→다음날 시가 매도, 비용 0.18% 차감 후 평균 +0.113%/거래, t=8.63, n=97,625, 양수 3/4년(2023 +0.095 / 2024 -0.065 / 2025 +0.137 / 2026 +0.242). 요청: ①현 루프와 분리된 소액 슬리브(1종목·5만원)로 20세션 ②체결 기록 필수 — 종가 매수 체결가 vs 종가, 다음날 시가 매도 체결가 vs 시가(슬리피지), net PnL ③판정: 20세션 실현 평균 >= +0.05%/거래 그리고 슬리피지 <= 0.1% ④단타는 현 규모 유지(26일 검증에서 엣지 없음 확인 — 축소 권고). 상세: docs/OVERNIGHT_MOMENTUM_R004.md",
+      "ref": "data/reports/overnight_backtest_latest.json / R004 accept",
+      "status": "answered",
+      "answered_at": "2026-12-02T14:13:53",
+      "note": "부분구현(6fd5b9b, master 푸시). 실주문 슬리브는 장중 코드수정 금지+실주문경로 구조변경이라 만들지 않았고, 그 전 단계인 '일봉 확정가 포워드 원장'을 배선해 12-02부터 20세션을 자동 적재한다. ① scripts/overnight_forward_test.py — 세션별 후보·탈락사유·선별·정산(D+1 시가), net 0.18%/0.21% 병기, 모집단(적격 후보 전체) 평균·t, trade_date 키 1행 멱등, window_start(2026-12-02) 소급 금지, fill_buy/fill_sell 필드 비어 있음(실체결 들어오면 ② 자동 계산). ② scripts/overnight_pool_audit.py — 910일 규칙 근거 재현. ③ 규칙은 결과를 보기 전에 확정: 보통주만(ETF/ETN 제외 — 리플레이에서 2X 인버스가 선별돼 -18% 1건), 종가 1,000~50,000원(5만원으로 1주 이상), 거래대금 50억+, 등락률 +3.45~+25%, 선별=등락률 최소. 실측 근거: 보통주·5만원이하 n=67,118 +0.1055%/t=+6.25, 연도 2023 +0.077/2024 -0.057/2025 +0.219/2026 +0.202(3/4 양수) → 예산 제약이 엣지를 만든 게 아님. 선별 규칙 비교(953일): 등락률최소 +0.206%/t=+2.53 vs 거래대금최대 -0.630%/t=-2.42 vs 등락률최대 -0.450%/t=-1.92. 밴드 내 등락률 5분위 Q1 +0.167%(t=9.46) → Q5 -0.326%(t=-2.04) 단조 — 요청하신 '종가 매수' 모집단은 살아있으나 고등락률 갭업은 다음날 시가에 되돌려진다. ④ 검증 리플레이(10-27~12-01, 25세션, 포워드 아님): 슬리브 +0.498%(SE 0.509%p, 승률 48%, +6,282원, 치명손실 0), 모집단 1,448건 -0.048%(t=-0.62) → 최근 구간 모집단 엣지는 0과 구분 불가. ⑤ 판정 설계 한계 명시: 1종목 20세션 평균 SE≥0.5%p 라 ①(+0.05%)은 그 표본으로 통계 판정 불가 — 그래서 모집단 수익률을 판정 본체로 함께 정산한다. ②는 실주문 체결가 없으면 미측정. ⑥ 크론은 터미널 전속이라 CRQ000002(평일 16:55, 멱등 catch-up)로 요청 — 반영 전까지는 수동 실행 시 12-02부터 소급 적재된다. ⑦ 실주문 슬리브(승인 대기, docs/Overnight §8): trader-agent/overnight_sleeve.py, config_overnight.json 분리(config_live.json 무변경), 저널 close_ref/open_ref/fill_buy/fill_sell/slip, 브리지가 종가·시초 동시호가 지정가 접수 가능한지 선결 검증. 테스트: tests/test_overnight_forward_test.py 20건 + 전체 pytest 1302 passed(4 skipped). config_live.json·trader-agent 무변경(장중).",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-02T14:00:01"
+    },
+    {
+      "id": "ASK011",
+      "created": "2026-12-02T19:50:22",
+      "owner": "discord",
+      "summary": "[R004 정련 결과 — 포워드 슬리브 파라미터 반영 요청] 909일·97,706 후보 실측: ①등락률 상한을 8%로 조여야 함(+3.45~5% +0.17/t=9.23 · 5~8% +0.17/t=9.04 · 8~12% +0.08 · **12~25% -0.09/t=-1.81**) ②유동성 100~300억이 우위(+0.18/t=8.65), 300억+는 미달(+0.04/t=1.88) ③breadth(상승종목비율) T3(≥60%)만 +0.20/t=11.94, T1은 -0.06 ④포트폴리오: 등락률 작은순 K=3 → 연율 70.0%·Sharpe 2.09·MaxDD -19.1% (제가 SQL로 독립 재현 일치), K=1 54.3%/-39.5%, K=5 21.6%/-40.4%, 큰등락률 순은 전부 -50~-98% ⑤breadth≥55% 필터 시 연율 30.4%·DD -10.0%. 요청: 포워드 슬리브를 (등락률 3.45~8%, 100~300억 우선, 등락률 작은 순)으로 조정하고 K=1→3 확대 여부는 승인 판단에 맡김. 상세 근거: reports/r004_refine_latest.json",
+      "ref": "R005 accept / 21d5d7f",
+      "status": "answered",
+      "answered_at": "2026-12-02T20:11:42",
+      "note": "57836d4. 세 조건을 동시에 걸고 909일 재측정(scripts/r004_sleeve_audit.py → data/reports/r004_sleeve_audit_latest.json). ①8% 상한=반영했지만 슬리브 픽 변화 0건(선별이 등락률 최소라 8% 초과는 애초에 안 뽑힘. 연율 54.3%/DD -39.5% 동일) — 실제 효과는 모집단 판정 기준을 우위 구간으로 좁히는 것. ②100~300억 우선=기각: 연율 54.3%→11.2%, MaxDD -39.5%→-55.0%, 건당 +0.203%→+0.064%(t=0.93). 원인은 tv 구간 우위(+0.179%)가 등락률 교란 — 최소등락률 픽은 909일 전부 3.45~5% 구간이고 그 안에서 100~300억 +0.150%/n=330 vs 그 외 +0.233%/n=579. ③breadth=미적용·기록만: K=1 게이트는 +0.203%→+0.181% 악화, K=3 에서만 +0.245%/DD -10.0%. 원장에 breadth(분모 ±25%, 3분위 컷 동일 정의) 적재. ④K=3 은 승인 대기 — 자본 5만→15만원 결정이라 주문 없이 shadow_k3 로만 정산. 부수: 포워드 창(12-02~)이 열렸는데 ledger 0바이트·크론 없음(6fd5b9b 는 스크립트만) → 평일 08:45·17:20 적재 CRQ000004·000005 요청. 테스트: analyist_dd 1317 passed(tests/ -q), trader-agent 5 passed, lint 내 파일 rc=0.",
+      "claimed_by": "worker",
+      "claimed_at": "2026-12-02T20:00:01"
     }
   ]
 }

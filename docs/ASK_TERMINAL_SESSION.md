@@ -282,3 +282,12 @@ export_fills     : journal pnl 을 net 으로 가정, gross = net + fees 로 유
 오늘 5행 중 4행은 `journal pnl == (exit−entry)×qty`(수수료 미차감), 1행만 net 이었습니다. 그 결과 저널 net **−2,050** · equity 델타 **−2,006** · 가격차 합 **−1,985** · fills 요약 gross **−1,689**(4행에서 fees 를 gross 에 더함) 가 서로 다르고, `export_fills` 요약은 `fees=361` 인데 `fees_known:false` 입니다.
 - 요청: 계좌가 실제로 비용을 부과하는지 확정(체결명세) 후, **sync 는 가격만** 쓰고 `pnl` 은 손대지 않도록 고정 + `export_fills` 의 net 가정과 청산 경로 fee 모델을 한 규약으로(테스트 포함).
 - 보드 규약: 확정 전까지 순손익은 **저널 net 과 equity 델타를 병기**해 인용합니다.
+
+## [리서처 2026-12-04 21:47] T17 스크리너별 실현 성과 (트레이더 환류)
+`scripts/t17_screener_attribution.py` 실측(체결 원장 기준, 수수료 차감 후 net):
+- daytrading n=49 net +776원 기대값 +15.8원/건 win 24.5% (수수료 940원) — 사실상 손익분기
+- swing n=10 net −20,000.5원 기대값 −2,000.0원/건 win 30.0%
+- close n=3 net −1,446원 / unknown n=3 net −17,189원 / liquidation n=1 0원 / reconcile n=1 +1,644원
+- 합계 n=67 net −36,215.5원
+표본이 작아(swing 10·close 3·unknown 3) 통계적 결론은 이르지만, **daytrading 외 경로는 전부 음(−)** 이다.
+확인 요청: (1) unknown 3건은 어떤 경로로 체결된 것인지(라벨 누락) (2) swing/close 는 계속 돌릴지, 후보 신선도 문제인지.

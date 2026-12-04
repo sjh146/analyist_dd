@@ -1,16 +1,16 @@
 {
-  "robust_auc": 0.4742,
+  "robust_auc": 0.4807,
   "metric": "robust_auc",
-  "auc_pooled": 0.4753,
+  "auc_pooled": 0.496,
   "folds": 5,
   "fold_aucs": [
-    0.5137,
-    0.4347
+    0.4468,
+    0.5146
   ],
   "folds_requested": 5,
   "folds_evaluated": 2,
-  "fold_mean": 0.4742,
-  "fold_std": 0.0395,
+  "fold_mean": 0.4807,
+  "fold_std": 0.0339,
   "horizon": 5,
   "label_kind": "rel",
   "stocks": 80,
@@ -18,16 +18,39 @@
   "max_day_chg_pct": 25.0,
   "exit": "next_open",
   "protocol": "5-fold 요청·2폴드 평가 연속 시간창(폴드당 10일), h=5 시장상대 중앙값 라벨, 크로스섹션 AUC, purge=h; 순기대는 체결성 필터(당일등락<25.0%)·수수료 왕복 0.21%p·top3 동일비중·익일 시가 청산",
-  "expectancy_pct": -0.3431,
-  "expectancy_t": -1.72,
+  "expectancy_pct": -0.2986,
+  "expectancy_t": -1.61,
   "n_sessions": 113,
   "n_trades": 1771,
   "halves": {
-    "front_pct": -0.3129,
-    "back_pct": -0.3727,
+    "front_pct": -0.2375,
+    "back_pct": -0.3586,
     "stable": "neither",
     "split_date": "2026-08-14"
   },
   "model": "champion",
-  "created_at": "2026-11-23T12:23:49"
+  "created_at": "2026-11-30T11:45:38",
+  "expectancy_in_sample_pct": -0.1924,
+  "in_sample_sessions": 88,
+  "expectancy_oos_pct": 0.1563,
+  "oos_sessions": 25,
+  "oos_trades": null,
+  "oos_t": 0.26,
+  "oos_halves": {
+    "front_pct": 0.177,
+    "back_pct": 0.1372,
+    "stable": "both_positive",
+    "split_date": "2026-10-22"
+  },
+  "train_end": "2026-10-01",
+  "train_boundary_source": "training-result.data_end(폴백)",
+  "sample_composition": {
+    "sample_sessions": 113,
+    "sample_date_start": "2026-05-26",
+    "sample_date_end": "2026-11-09",
+    "rule": "in_sample = date <= train_end · oos = date > train_end",
+    "measured_at": "2026-12-03T13:36:22",
+    "transcribed_from": "services/xgboost-ml/reports/overnight/expectancy_is_oos_split_20261203.json",
+    "note": "같은 측정 런의 champion 레코드를 그대로 옮겨 적었다(재측정 아님). oos_trades 는 원 레코드에 없어 null."
+  }
 }

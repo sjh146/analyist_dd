@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-25T11:29:10.807806+00:00",
-  "asof": "2026-11-25",
+  "generated_at": "2026-12-03T13:07:56.729058+00:00",
+  "asof": "2026-12-03",
   "n_stocks": 4355,
-  "universe_size": 768,
+  "universe_size": 760,
   "strategies": {
     "lowvol_factor": {
       "is_rebalance_day": false,

@@ -11,20 +11,20 @@
     "equity_note": "정정(11-20): 앞서 526,771은 broker_total_eval 오독. 루프 일일 start_equity(246,645)와 브리지 equity(247,307)로 확인."
   },
   "current": {
-    "trades": 25,
-    "closed": 25,
-    "realized": -36586.0,
-    "wins": 6,
-    "win_rate": 24.0,
-    "expectancy": -1463.0,
-    "last_trade_ts": "2026-11-23T10:39:29.831058+09:00",
-    "checked_at": "2026-11-23T19:11:49"
+    "trades": 69,
+    "closed": 68,
+    "realized": -39420.0,
+    "wins": 15,
+    "win_rate": 22.1,
+    "expectancy": -580.0,
+    "last_trade_ts": "2026-12-04T09:48:17.725810+09:00",
+    "checked_at": "2026-12-04T15:35:10"
   },
   "delta": {
-    "realized": -2821.0,
-    "closed": 14,
-    "expectancy": 1607.0,
-    "loss_pct": -1.1437491130977722
+    "realized": -5655.0,
+    "closed": 57,
+    "expectancy": 2490.0,
+    "loss_pct": -2.292768959435626
   },
   "alerts": [],
   "window_end": "2026-11-24 (1주일 관찰 종료)"

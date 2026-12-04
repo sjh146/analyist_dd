@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-23T16:45:02",
+  "updated": "2026-12-04T03:30:43",
   "tasks": [
     {
       "id": "Q20261004-01",
@@ -469,13 +469,407 @@
       ],
       "protected": false,
       "priority": 2,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-23T16:45:02",
+      "source": "",
+      "claimed_at": "2026-11-24T03:30:44",
+      "finished_at": "2026-11-24T03:30:48"
+    },
+    {
+      "id": "Q20261124-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-24T03:30:39",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-24T03:30:39",
+      "finished_at": "2026-11-24T03:30:44"
+    },
+    {
+      "id": "Q20261125-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-25T03:30:56",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-25T03:30:56",
+      "finished_at": "2026-11-25T03:30:59"
+    },
+    {
+      "id": "Q20261126-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-26T03:30:10",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-26T03:30:10",
+      "finished_at": "2026-11-26T03:30:13"
+    },
+    {
+      "id": "Q20261126-02",
+      "title": "feed_feedback 부정 버킷: hold=>90",
+      "why": "feed_feedback 측정: hold 버킷 >90 n=10 기대값 -1694.25원/건 승률 30% (비용 포함 음수). 자동 등록.",
+      "acceptance": [
+        "사람 승인 후 해당 버킷 진입 제한·파라미터 변경 + trader 테스트 통과"
+      ],
+      "protected": false,
+      "priority": 2,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-26T16:45:02",
+      "source": "",
+      "claimed_at": "2026-11-27T03:30:24",
+      "finished_at": "2026-11-27T03:30:27"
+    },
+    {
+      "id": "Q20261127-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-27T03:30:20",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-27T03:30:20",
+      "finished_at": "2026-11-27T03:30:24"
+    },
+    {
+      "id": "Q20261128-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-28T03:30:59",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-28T03:30:59",
+      "finished_at": "2026-11-28T03:31:06"
+    },
+    {
+      "id": "Q20261129-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-29T03:30:29",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-29T03:30:29",
+      "finished_at": "2026-11-29T03:30:33"
+    },
+    {
+      "id": "Q20261130-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-11-30T03:30:06",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-11-30T03:30:06",
+      "finished_at": "2026-11-30T03:30:11"
+    },
+    {
+      "id": "Q20261201-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-01T03:30:12",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-12-01T03:30:12",
+      "finished_at": "2026-12-01T03:30:16"
+    },
+    {
+      "id": "Q20261201-02",
+      "title": "feed_feedback 부정 버킷: edge_score=4",
+      "why": "feed_feedback 측정: edge_score 버킷 4 n=12 기대값 -47.92원/건 승률 8.33% (비용 포함 음수). 자동 등록.",
+      "acceptance": [
+        "사람 승인 후 해당 버킷 진입 제한·파라미터 변경 + trader 테스트 통과"
+      ],
+      "protected": false,
+      "priority": 2,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-01T16:45:02",
+      "source": "",
+      "claimed_at": "2026-12-02T03:30:49",
+      "finished_at": "2026-12-02T03:30:52"
+    },
+    {
+      "id": "Q20261201-03",
+      "title": "계기판 귀속 분해: 라이브 daytrading vs 레거시(swing·수동·추정청산) + 수수료 포함 순기대",
+      "why": "CEO 2026-12-01 결정: 라이브 실체결 29건 +92원/건(t 0.45)인데 누적 -35,463원이 라이브 성과처럼 표기된다. 왕복 0.21% 비용 미계상(오늘 6건 fees=0, 저널 3,663 vs 브로커 458.5). 읽기 전용 분해 + 계기판 분리 표기",
+      "acceptance": [
+        "reports/money/attribution_20261202.json: 스크리너별·청산유형별 건수/합계/평균 + t + 양분할",
+        "money_scoreboard 계기판에 live(daytrading)/legacy(swing·수동·추정) 분리 표기 + 회귀 테스트",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-01T23:53:31",
+      "source": "",
+      "claimed_at": "2026-12-02T03:30:43",
+      "finished_at": "2026-12-02T03:30:46"
+    },
+    {
+      "id": "Q20261202-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-02T03:30:43",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-12-02T03:30:46",
+      "finished_at": "2026-12-02T03:30:49"
+    },
+    {
+      "id": "Q20261202-02",
+      "title": "진입 기준가 기록 결손: limit 진입에 entry_reference_price 를 남기고 청산 merge 가 reference_price 를 덮어쓰지 않게",
+      "why": "2026-12-02 장중 4건(ids 53-56) 실측: algo_json.reference_price 가 청산 시 tick 트리거로 덮여 fill 대비 +0.82~1.10% 로 보였다. 검산 4/4 일치 fill*0.9925=19,803/2,873/40,990/28,737 vs 기록 19,790/2,864/40,850/28,650 → 진입 슬리피지가 아니라 손절폭+mark. limit 진입 경로는 진입 시점 기준가를 아예 남기지 않아 슬리피지 측정 불가(docs/DECISION_entry_rules_20261202.md 8절).",
+      "acceptance": [
+        "장 마감 후: (1) entry 에 algo.entry_reference_price 기록 추가 (2) 청산 merge 에서 기존 값 보존 (3) pytest trader_core/tests runner/tests 668+ 통과 (4) 다음날 저널에서 entry_reference_price != null 이고 fill 대비 차이로 슬리피지 계산 가능 확인"
+      ],
+      "protected": true,
+      "priority": 7,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-02T10:40:32",
+      "source": "",
+      "claimed_at": "2026-12-03T03:30:34",
+      "finished_at": "2026-12-03T03:30:37"
+    },
+    {
+      "id": "Q20261202-03",
+      "title": "algo_json.candidate 에 매수 사유(reason) 1줄 기록 — 피드 계약은 gateway 가 이미 싣는다(ASK008)",
+      "why": "2026-12-02 ASK008: 피드 items 에는 reason 이 실리도록 gateway 가 고쳤다(daytrading_screener.build_json_payload, 커밋 386c87b). 트레이더도 이미 피드 reason 을 Candidate.reason 필드로 파싱한다(trader_core/feed.py _CLOSE_CORE — 실측 파싱 확인). 막는 곳은 두 군데뿐: ① engine.py:_plan 의 candidate={...} 화이트리스트 리터럴에 reason 키가 없음 ② algo.entry_record 의 {k: _num(v) ...} 가 문자열 reason 을 None 으로 만듦(실측 {'reason': null}). 그래서 저널 algo_json 에서 '왜 샀나'를 사후 재현으로만 알 수 있고, 재현값은 발행 시점과 다르다(거래량 배수는 장중 누적).",
+      "acceptance": [
+        "engine.py:_plan 의 candidate dict 에 \"reason\": (candidate.reason or \"\")[:200] 추가",
+        "algo.py entry_record: 문자열 값은 _num 대신 그대로 통과(숫자만 _num)",
+        "장 마감 후 1회 진입으로 journal algo_json.candidate.reason 이 비어있지 않고 그날 피드 발행값과 일치 확인",
+        "trader_core/tests(test_algo_attribution.py 포함) 494 passed 유지"
+      ],
+      "protected": true,
+      "priority": 6,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-02T10:48:43",
+      "source": "",
+      "claimed_at": "2026-12-03T03:30:32",
+      "finished_at": "2026-12-03T03:30:34"
+    },
+    {
+      "id": "Q20261203-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-03T03:30:28",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-12-03T03:30:28",
+      "finished_at": "2026-12-03T03:30:32"
+    },
+    {
+      "id": "Q20261203-02",
+      "title": "feed_feedback 부정 버킷: screener=daytrading",
+      "why": "feed_feedback 측정: screener 버킷 daytrading n=42 기대값 -97.36원/건 승률 19.05% (비용 포함 음수). 자동 등록.",
+      "acceptance": [
+        "사람 승인 후 해당 버킷 진입 제한·파라미터 변경 + trader 테스트 통과"
+      ],
+      "protected": false,
+      "priority": 2,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-03T16:45:03",
+      "source": "",
+      "claimed_at": "2026-12-04T03:30:37",
+      "finished_at": "2026-12-04T03:30:40"
+    },
+    {
+      "id": "Q20261203-03",
+      "title": "feed_feedback 부정 버킷: edge_score=5",
+      "why": "feed_feedback 측정: edge_score 버킷 5 n=19 기대값 -42.26원/건 승률 15.79% (비용 포함 음수). 자동 등록.",
+      "acceptance": [
+        "사람 승인 후 해당 버킷 진입 제한·파라미터 변경 + trader 테스트 통과"
+      ],
+      "protected": false,
+      "priority": 2,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-03T16:45:03",
+      "source": "",
+      "claimed_at": "2026-12-04T03:30:40",
+      "finished_at": "2026-12-04T03:30:43"
+    },
+    {
+      "id": "Q20261203-04",
+      "title": "feed_feedback 부정 버킷: hour=11-12",
+      "why": "feed_feedback 측정: hour 버킷 11-12 n=10 기대값 -26.7원/건 승률 10% (비용 포함 음수). 자동 등록.",
+      "acceptance": [
+        "사람 승인 후 해당 버킷 진입 제한·파라미터 변경 + trader 테스트 통과"
+      ],
+      "protected": false,
+      "priority": 2,
       "state": "todo",
       "attempts": 0,
       "max_attempts": 2,
       "commit": null,
       "note": null,
-      "created": "2026-11-23T16:45:02",
+      "created": "2026-12-03T16:45:03",
       "source": ""
+    },
+    {
+      "id": "Q20261203-05",
+      "title": "feed_feedback 부정 버킷: hold=≤30",
+      "why": "feed_feedback 측정: hold 버킷 ≤30 n=27 기대값 -28.19원/건 승률 11.11% (비용 포함 음수). 자동 등록.",
+      "acceptance": [
+        "사람 승인 후 해당 버킷 진입 제한·파라미터 변경 + trader 테스트 통과"
+      ],
+      "protected": false,
+      "priority": 2,
+      "state": "todo",
+      "attempts": 0,
+      "max_attempts": 2,
+      "commit": null,
+      "note": null,
+      "created": "2026-12-03T16:45:03",
+      "source": ""
+    },
+    {
+      "id": "Q20261204-01",
+      "title": "1순위 손실원 제거: 익일 시가 청산창(09:00-09:10) 이탈 — 체결가가 당일 시가를 하회",
+      "why": "objective_state 1순위 · 금액 -1814.0원 · 근거 중간",
+      "acceptance": [
+        "변경한 경로의 테스트 통과",
+        "루트 pytest 통과"
+      ],
+      "protected": false,
+      "priority": 1,
+      "state": "rejected",
+      "attempts": 1,
+      "max_attempts": 2,
+      "commit": "",
+      "note": "변경 없음(에이전트가 아무 것도 하지 않음)",
+      "created": "2026-12-04T03:30:34",
+      "source": "objective_state.top_lever",
+      "claimed_at": "2026-12-04T03:30:34",
+      "finished_at": "2026-12-04T03:30:37"
     }
   ]
 }

@@ -1,21 +1,26 @@
 {
-  "checked_at": "2026-12-01T13:48:27",
+  "checked_at": "2026-12-04T02:55:29",
   "results": [
     {
       "name": "root-tests",
-      "rc": 0,
-      "seconds": 85.9,
-      "passed": 1186,
-      "failed": null,
+      "rc": 1,
+      "seconds": 83.8,
+      "passed": 1322,
+      "failed": 1,
       "errors": null,
       "skipped": 4,
-      "tail": [],
-      "attempts": 1
+      "tail": [
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_champion_promote_live_score_gate.py::test_dry_run_reports_gate_but_does_not_refuse",
+        "1 failed, 1322 passed, 4 skipped, 8 deselected, 9 warnings in 83.16s (0:01:23)"
+      ],
+      "attempts": 3,
+      "flaky": false
     },
     {
       "name": "api-gateway",
       "rc": 0,
-      "seconds": 0.4,
+      "seconds": 0.3,
       "passed": null,
       "failed": null,
       "errors": null,
@@ -26,8 +31,8 @@
     {
       "name": "trader-core",
       "rc": 0,
-      "seconds": 18.7,
-      "passed": 490,
+      "seconds": 19.4,
+      "passed": 509,
       "failed": null,
       "errors": null,
       "skipped": null,
@@ -37,8 +42,8 @@
     {
       "name": "trader-runner",
       "rc": 0,
-      "seconds": 14.9,
-      "passed": 174,
+      "seconds": 12.7,
+      "passed": 177,
       "failed": null,
       "errors": null,
       "skipped": null,
@@ -48,7 +53,7 @@
     {
       "name": "trader-bridge",
       "rc": 0,
-      "seconds": 12.8,
+      "seconds": 12.9,
       "passed": 69,
       "failed": null,
       "errors": null,
@@ -59,11 +64,11 @@
   ],
   "regressions": [],
   "totals": {
-    "passed": 1919,
-    "failed": 0,
+    "passed": 2077,
+    "failed": 1,
     "errors": 0,
-    "suites_ok": 5,
-    "suites_bad": 0,
-    "seconds": 132.7
+    "suites_ok": 4,
+    "suites_bad": 1,
+    "seconds": 129.1
   }
 }

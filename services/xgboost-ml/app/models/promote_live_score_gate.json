@@ -1,9 +1,9 @@
 {
  "candidate": "app/models/champion_cand",
  "status": "blocked",
- "detail": "후보 신호 0건(문턱 0.55 초과, 챔피언 0건, 최대 0.5388110020236097)",
- "ts": "2026-12-01T21:48:14",
+ "detail": "후보 신호 0건(문턱 0.55 초과, 챔피언 21건, 최대 0.4938381304116924)",
+ "ts": "2026-12-04T21:17:14",
  "candidate_signals": 0,
- "champion_signals": 0,
- "candidate_max": 0.5388110020236097
+ "champion_signals": 21,
+ "candidate_max": 0.4938381304116924
 }

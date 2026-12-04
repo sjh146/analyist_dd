@@ -1,9 +1,9 @@
 {
- "asof": "2026-11-23",
+ "asof": "2026-12-04",
  "index": "KOSDAQ",
- "close": 645.68,
- "ma20": 695.659,
- "ret5": -7.715,
- "state": "risk_off",
- "reason": "close<ma20,ret5<=-3%"
+ "close": 756.13,
+ "ma20": 681.721,
+ "ret5": 15.315,
+ "state": "risk_on",
+ "reason": "ok"
 }
