@@ -7076,6 +7076,12 @@ def rejudge_parser_gap() -> list:
 
 
             gap = "summary_path"
+        elif isinstance(pe, dict) and "--panel 이 없어" in str(pe.get("error", "")):
+            # 빌드형 항목(metric=panel_build)이 `--panel-out` 만 써서 파서가 산출물을 못 찾던 케이스.
+            # 실측(2026-12-04 22:26~2026-12-05 02:25, CG670): 239분 빌드가 rc=0 으로 완주했는데
+            # 원장에는 '판정불가 — 명령에 --panel 이 없어'만 남아 패널 완성 사실이 사라졌다.
+            # 파서(_panel_host_path 의 --panel-out 인식) 수리 후 같은 원장 기록을 재판정한다(재실행 아님).
+            gap = "panel_ptr"
         elif isinstance(pe, dict) and "요약 파일 없음" in str(pe.get("error", "")):
 
 

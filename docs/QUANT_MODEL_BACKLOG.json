@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-04T22:31:33+09:00",
+  "updated_at": "2026-12-05T03:08:19+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -33948,7 +33948,7 @@
       "kind": "data_axis",
       "owner": "engineer",
       "affects_model": false,
-      "status": "pending",
+      "status": "done",
       "priority": 1,
       "metric": "panel_build",
       "title": "[선행 빌드] CG669 실험 패널 — 유동성 상위 250종목(liq250) 470일 패널 빌드 (sweep 없이 빌드만)",
@@ -33959,7 +33959,24 @@
       "est_minutes": 400,
       "not_before": "2026-12-04T21:00:00+09:00",
       "note": "2026-12-04 20:1x 엔지니어 자율 신설 — CG669 의 선행 조건 누락 수리. --end-date 2026-11-17 고정(체크포인트 재개 전제, 2026-09-28 교훈). 기준선 패널 덮어쓰기 거부(BASELINE_BASENAMES). 산출물: /app/app/models/wf/panel_liq250.npz + .build_meta.json. | 20:2x 스모크 실측: build_panel 은 codes-file 을 --limit 으로 자르지 않는다(limit=3 인데 249종목·2,241페어 처리) — 실측 3.3 pair/s(150s에 500페어) → 78,500페어 ≈ 6.6h → est_minutes 330→400 으로 올림(구동기 timeout = est×90+300 = 36,300s). 스모크 산출물(panel_cg669_smoke.npz*)은 삭제. | 20:1x 구동기 자기모순 경보(timeout 30000 < est 400×90+300=36300) 수리: 등록 timeout 도 36300s 로 맞춤(구동기와 이중 안전).",
-      "created_at": "2026-12-04T20:15+09:00"
+      "created_at": "2026-12-04T20:15+09:00",
+      "attempts": [
+        {
+          "ts": "2026-12-05T02:25:16+09:00",
+          "rc": 0,
+          "verdict": "판정불가",
+          "detail": "명령에 --panel 이 없어 패널 산출물을 특정할 수 없다",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG670_20261204-222608.log",
+          "elapsed_min": 239.1
+        }
+      ],
+      "result": {
+        "verdict": "패널 완성",
+        "detail": "panel_liq250.npz 27.1MB · 행 78013 · 종목 250 · 창 2025-08-04~2026-11-17 · sidecar 있음 · universe curated/limit 250/days 470/end 2026-11-17. 다음: 같은 패널로 k4·50억 동일 프로토콜 재측정(후속 항목) — 이 판정은 성능이 아니다",
+        "delta": null,
+        "per_exp": null,
+        "rc": 0
+      }
     },
     {
       "id": "CG672",
