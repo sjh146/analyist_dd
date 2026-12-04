@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-05T03:17:25+09:00",
+  "updated_at": "2026-12-05T03:33:06+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -13,23 +13,76 @@
   ],
   "items": [
     {
+      "id": "CG674",
+      "kind": "money_axis",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 1,
+      "metric": "fillable_topk_expectancy",
+      "title": "[돈 지표·강건성] liq250 같은-풀 +2.43%p(t 2.53)가 폴드 기하·집중도 산물인가 — 10폴드·k 3/5/10/20 같은-풀 재측정",
+      "hypothesis": "CG673 실측(2026-12-05 03:2x·5폴드·3시드·255세션·50억 필터·0.21%p): liq250 top5 +3.043%/세션 vs 자체 풀평균 +0.614 → 같은-풀 엣지 +2.43(t 2.53). 그러나 델타의 50.6%가 상위 5종목(제거 시 +1.61 t 1.46)이고 뒤 절반 +1.20(t 0.56)로 약하다 — 폴드 기하를 10폴드로 바꾸고 k 를 넓혀 엣지가 유지되는지 본다(재학습 비용 4~5분).",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 2100 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_liq250.npz --codes-file /app/reports/overnight/panel_universe_liq250.txt --days 470 --end-date 2026-11-17 --folds 10 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg674_liq10.jsonl --dump-all-codes --out /app/reports/overnight/cg674_liq10_wf.jsonl --summary-out /tmp/cg674_a.json && OMP_NUM_THREADS=2 timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg674_liq10.jsonl --arm-tag CO_core30_h5 --control-jsonl /app/reports/overnight/cg674_liq10.jsonl --control-tag CO_core30_h5 --k 3,5,10,20 --sides top --primary-side top --exit close_h --horizon 5 --stride 5 --min-value 5e9 --max-day-chg 25 --json-out /app/reports/overnight/cg674_money.json'",
+      "counterfactual": "같은 패널·같은 필터의 자체 풀평균(무작위 k 기대 = 체결가능 종목 동일비중 평균 − 수수료). 5폴드 결과(CG673)가 대조군.",
+      "success": "사전등록: 10폴드에서 k5 같은-풀 Δ ≥ +1.0%p & t ≥ +2 이고 delta_wo_top(상위 5종목 제거) ≥ +0.5%p & t ≥ +1.5 → 엣지 강건(다음: 신선 창 패널 재빌드로 표본 확대). k5 Δ < +1.0%p 또는 t < 2 → 5폴드 산물(노이즈)로 축 종결.",
+      "est_minutes": 20,
+      "expected": "10폴드×3시드 = 30 cell ≈ 4~6분(실측 10.7 cell/min) + 돈 계산 1분.",
+      "cost": "~6분 · CPU 3스레드(장외).",
+      "created_at": "2026-12-05T03:30+09:00",
+      "note": "2026-12-05 03:3x 엔지니어 자율 신설 — CG673 신호의 강건성 검정. 같은-풀 기준을 쓰는 이유: ctl200 모집단은 50억 필터로 80% 제거돼 arm 과 모집단이 달라 짝Δ만으로는 랭킹 스킬을 못 가른다(CG673 실측).",
+      "attempts": [
+        {
+          "ts": "2026-12-05T03:33:06+09:00",
+          "rc": 0,
+          "verdict": "노이즈",
+          "detail": "[대조군 태그=arm → arm-vs-arm 비교 무효(짝 ties 240/240) → 널(세션 풀평균) 비교로 대체] arm CO_core30_h5 · 널=세션 풀 평균(무작위 k 기대) · exit close_h h5 · 수수료 왕복 0.21%p · 세션 280 · k=3 arm +2.012%p/세션 · 풀평균 +0.457 · Δ(arm−풀) +1.556(t 1.63) · 양세션 55.0% · 분할 both_positive [+2.145/+1.880] ✗ · k=5 arm +1.572%p/세션 · 풀평균 +0.457 · Δ(arm−풀) +1.115(t 1.34) · 양세션 55.0% · 분할 unstable [+3.156/-0.012] ✗ · 풀평균 t 0.61 · 사전문턱: arm>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive · 부호검정 p=1.000(30/30) · 상위3세션 제거 Δ+0.577(t 0.71) · 상위5종목 제외 Δ-1.796(t -3.23, 세션 60) · 상위5 402340,005930,010120,295310,347700(Δ기여 -225138365443117088%) → 사전등록 미충족(베타 초과 미검출)",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG674_20261205-032735.log",
+          "elapsed_min": 5.5
+        }
+      ],
+      "result": {
+        "verdict": "노이즈",
+        "detail": "[대조군 태그=arm → arm-vs-arm 비교 무효(짝 ties 240/240) → 널(세션 풀평균) 비교로 대체] arm CO_core30_h5 · 널=세션 풀 평균(무작위 k 기대) · exit close_h h5 · 수수료 왕복 0.21%p · 세션 280 · k=3 arm +2.012%p/세션 · 풀평균 +0.457 · Δ(arm−풀) +1.556(t 1.63) · 양세션 55.0% · 분할 both_positive [+2.145/+1.880] ✗ · k=5 arm +1.572%p/세션 · 풀평균 +0.457 · Δ(arm−풀) +1.115(t 1.34) · 양세션 55.0% · 분할 unstable [+3.156/-0.012] ✗ · 풀평균 t 0.61 · 사전문턱: arm>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive · 부호검정 p=1.000(30/30) · 상위3세션 제거 Δ+0.577(t 0.71) · 상위5종목 제외 Δ-1.796(t -3.23, 세션 60) · 상위5 402340,005930,010120,295310,347700(Δ기여 -225138365443117088%) → 사전등록 미충족(베타 초과 미검출)",
+        "delta": 1.5558,
+        "per_exp": null,
+        "rc": 0
+      }
+    },
+    {
       "id": "CG673",
       "kind": "money_axis",
       "owner": "engineer",
       "affects_model": false,
-      "status": "pending",
+      "status": "done",
       "priority": 1,
       "metric": "fillable_topk_expectancy",
       "title": "[돈 지표·유니버스 축 종결] liq250 vs ctl200 짝 AUC Δ−0.0175(노이즈)를 체결가능 순기대(%p/세션)로 번역 — 유니버스 교체 축을 돈 근거로 닫는다",
       "hypothesis": "CG669 실측(2026-12-05 03:13~03:17, 5폴드×3시드, 같은 창 2025-08-04~2026-11-17·같은 314일 격자): liq250 0.5176±0.0291 vs ctl200 0.5351±0.0157 · 짝Δ −0.0175 (폴드 +0.0319/−0.0448/−0.0375/+0.0001/−0.0371 · 양(+) 2/5 · 짝 t −1.34) → 사전문턱 +0.02 미달 = 노이즈, 방향은 음. 최우선 규칙 5에 따라 축 종결 근거를 AUC 가 아니라 돈으로 남긴다. 가설: AUC 가 낮은 liq250 이 돈에서도 열세(Δ<0).",
-      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 1500 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_liq250.npz --codes-file /app/reports/overnight/panel_universe_liq250.txt --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg673_liq.jsonl --dump-all-codes --out /app/reports/overnight/cg673_liq_wf.jsonl --summary-out /tmp/cg673_a.json && OMP_NUM_THREADS=3 timeout 1500 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg673_ctl.jsonl --dump-all-codes --out /app/reports/overnight/cg673_ctl_wf.jsonl --summary-out /tmp/cg673_b.json && OMP_NUM_THREADS=2 timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg673_liq.jsonl --arm-tag liq250 --control-jsonl /app/reports/overnight/cg673_ctl.jsonl --control-tag ctl200 --k 5,10 --sides top --primary-side top --exit close_h --horizon 5 --stride 5 --min-value 5e9 --max-day-chg 25 --json-out /app/reports/overnight/cg673_money.json'",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 2100 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_liq250.npz --codes-file /app/reports/overnight/panel_universe_liq250.txt --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg673_liq.jsonl --dump-all-codes --out /app/reports/overnight/cg673_liq_wf.jsonl --summary-out /tmp/cg673_a.json && OMP_NUM_THREADS=3 timeout 2100 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg673_ctl.jsonl --dump-all-codes --out /app/reports/overnight/cg673_ctl_wf.jsonl --summary-out /tmp/cg673_b.json && OMP_NUM_THREADS=2 timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg673_liq.jsonl --arm-tag CO_core30_h5 --control-jsonl /app/reports/overnight/cg673_ctl.jsonl --control-tag CO_core30_h5 --k 5,10 --sides top --primary-side top --exit close_h --horizon 5 --stride 5 --min-value 5e9 --max-day-chg 25 --json-out /app/reports/overnight/cg673_money.json'",
       "counterfactual": "ctl200 = 같은 런·같은 폴드·같은 시드의 CO_core30_h5 (panel_prod200_v6o_mh.npz 200종목·314일). 두 arm 모두 체결성 필터(거래대금 50억·당일등락<+25%)+수수료 왕복 0.21%p, stride 5(비중첩 h5 세션) — 널 기준선은 그날 체결가능 풀평균.",
       "success": "사전등록(변경 금지): top5 짝Δ(liq250−ctl200) ≥ +0.1%p & t ≥ +2 → 유니버스 축 재개(리뷰보드 안건). |Δ| < 0.1%p 또는 |t|<2 → 'AUC·돈 모두 무신호'로 유니버스 교체 축 종결(done, 재개 금지). Δ ≤ −0.1%p & t ≤ −2 → 현행 소형 KOSDAQ 표본 유지가 돈에서도 정당함을 기록(축 종결 + 근거 보존).",
       "est_minutes": 20,
       "expected": "스윕 2회(실측 4.4분/arm) + 돈 계산 1분 ≈ 10분. 두 패널 날짜격자 동일(314일)로 짝 세션 비교 성립.",
       "cost": "~10분 · CPU 3스레드(장외).",
       "created_at": "2026-12-05T03:22+09:00",
-      "note": "2026-12-05 03:2x 엔지니어 자율 신설 — CG669 판정(노이즈)의 돈 지표 부록. CG671 은 선점된 id 였다(측정정합성 감사 항목) → CG673 으로 등록."
+      "note": "2026-12-05 03:2x 엔지니어 자율 신설 — CG669 판정(노이즈)의 돈 지표 부록. CG671 은 선점된 id 였다(측정정합성 감사 항목) → CG673 으로 등록. | 2026-12-05 03:19~03:23 실행: 스윕 2arm rc=0(각 4.1분) 후 돈 계산이 태그 불일치(--arm-tag liq250 ≠ 덤프 태그 CO_core30_h5)로 rc=2 → 태그를 덤프 exp 로 맞춰 재계산(03:2x)해 판정. ctl 단독 재계산(cg673_ctlonly_money.json)으로 같은-풀 엣지 분해.",
+      "attempts": [
+        {
+          "ts": "2026-12-05T03:23:50+09:00",
+          "rc": 2,
+          "verdict": "실행실패",
+          "detail": "측정값 없음 — 종료코드 2",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG673_20261205-031943.log",
+          "elapsed_min": 4.1
+        }
+      ],
+      "result": {
+        "verdict": "신호(축 재개)",
+        "rc": 0,
+        "per_exp": null,
+        "detail": "fillable(50억 필터·당일등락<25%·수수료 0.21%p·stride5·255세션): k5 liq250 +3.043%/세션 vs ctl200 +0.168% → 짝Δ +2.874 (t 2.58 · 38/17 · 블록부트 t 3.06 p0.0013 · 앞 +4.95/뒤 +1.20 both_positive) · k10 Δ +1.939 (t 1.74). 같은-풀 엣지: liq250 +2.43 (t 2.53) vs ctl200 +0.34 (t 0.51, 자체 풀평균 −0.169). ⚠ 교란: 필터로 ctl200 행 39,850(80%) 제거 vs liq250 5,912(8.5%) — 두 arm 의 거래 모집단이 다르고, 델타의 50.6%가 상위 5종목(제거 시 +1.61 t 1.46), 뒤 절반 +1.20(t 0.56)로 약함 → '유니버스·모집단 효과 + 부분적 랭킹 스킬'로 읽고 승격 아님·후속 검증 필요",
+        "delta": 2.8743
+      }
     },
     {
       "id": "CG671",
