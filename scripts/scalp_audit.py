@@ -209,6 +209,7 @@ def audit() -> dict:
 
     positions, orders, quotes = [], [], {}
     positions_known = False
+    orders_known = False
     if state.get("bridge", {}).get("ok"):
         try:
             positions = _get(BRIDGE + "/positions").get("positions", []) or []
@@ -217,6 +218,7 @@ def audit() -> dict:
             add("positions_unreadable", str(exc)[:120])
         try:
             orders = _get(BRIDGE + "/orders").get("orders", []) or []
+            orders_known = True
         except Exception as exc:
             add("orders_unreadable", str(exc)[:120])
         codes = [str(p.get("code")) for p in positions if p.get("code")]
@@ -299,12 +301,21 @@ def audit() -> dict:
     journal_codes = {str(r["code"]) for r in journal_open}
     pending_codes = {str(o.get("code")) for o in orders
                      if str(o.get("code")) and int(o.get("filled_qty") or 0) == 0}
-    if positions_known:
+    if positions_known and orders_known:
         for code in sorted(broker_codes - journal_codes):
             add("broker_without_journal", code)
         for code in sorted(journal_codes - broker_codes - pending_codes):
             add("journal_without_broker", code)
         state["reconcile"] = "checked"
+    elif positions_known:
+        for code in sorted(broker_codes - journal_codes):
+            add("broker_without_journal", code)
+        missing = sorted(journal_codes - broker_codes)
+        if missing:
+            add("journal_side_unverified",
+                "미체결 주문 목록 판정 불가 — 저널 보유 {0}건의 브로커 부재를 단정하지 않음: {1}".format(
+                    len(missing), ",".join(missing[:8])), severity="medium")
+        state["reconcile"] = "positions checked, orders unverified"
     else:
         state["reconcile"] = "unverified: broker positions unreadable"
     state["positions_known"] = positions_known
@@ -356,8 +367,10 @@ def audit() -> dict:
 
     state["positions"] = [{"code": p.get("code"), "qty": p.get("qty"),
                            "eval_pnl": p.get("eval_pnl")} for p in positions]
-    state["open_orders"] = len(orders)
-    state["pending_entry_codes"] = sorted(journal_codes & pending_codes)
+    state["orders_known"] = orders_known
+    state["open_orders"] = len(orders) if orders_known else None
+    state["pending_entry_codes"] = (sorted(journal_codes & pending_codes)
+                                    if orders_known else None)
     state["journal_open"] = len(journal_open)
     state["findings"] = findings
     alerts = [f for f in findings if f.get("severity") != "info"]

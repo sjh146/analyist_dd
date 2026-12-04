@@ -131,3 +131,41 @@ def test_summary_line_reports_read_position_count(monkeypatch):
     line = scalp_audit.summary_line(state)
     assert "pos 1" in line
     assert "unverified" not in line
+
+
+def test_bridge_down_does_not_report_zero_open_orders(monkeypatch):
+    """브리지 판정불가를 '미체결 주문 0건'으로 표시하지 않는다 — 2026-12-04 12:05 실측."""
+    monkeypatch.setattr(scalp_audit, "_get", _responder(bridge_ok=False))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    assert state["orders_known"] is False
+    assert state["open_orders"] is None
+    assert state["pending_entry_codes"] is None
+
+
+def test_orders_read_failure_is_not_an_empty_book(monkeypatch):
+    def responder(url, timeout=8.0):
+        if url.endswith("/orders"):
+            raise TimeoutError("timed out")
+        return _responder(positions=[])(url, timeout)
+
+    monkeypatch.setattr(scalp_audit, "_get", responder)
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    assert "orders_unreadable" in _kinds(state)
+    assert state["orders_known"] is False
+    assert state["open_orders"] is None
+    assert "journal_without_broker" not in _kinds(state)
+    assert "journal_side_unverified" in _kinds(state)
+    assert state["reconcile"].startswith("positions checked")
+
+
+def test_read_orders_reports_count(monkeypatch):
+    monkeypatch.setattr(scalp_audit, "_get", _responder(
+        positions=[{"code": "069510", "qty": 1}],
+        orders=[{"code": "005930", "order_no": 1, "filled_qty": 1, "cancelable_qty": 0}]))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    assert state["orders_known"] is True
+    assert state["open_orders"] == 1
+    assert state["pending_entry_codes"] == []
