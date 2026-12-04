@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "rules": [
     {
       "id": "R-EXIT-LIMIT",
@@ -10,13 +10,26 @@
       "evidence": "시장가 청산 28건 평균 슬리피지 -0.245%(최악 -1.005%). 지정가 전환 기대 +0.245%/건",
       "measure": "청산 체결가 vs 트리거가 평균, 폴백 비율",
       "last_measured": {
-        "measured_at": "2026-12-01",
+        "measured_at": "2026-12-04",
         "n_pre": 28,
         "pre_mean_pct": -0.245,
-        "n_post": 9,
-        "post_mean_pct": -0.211,
-        "delta_pctp": 0.034,
-        "verdict": "방향(+)·유의하지 않음(n=9, se≈0.043)"
+        "pre_worst_pct": -1.005,
+        "n_post": 22,
+        "post_mean_pct": -0.163,
+        "post_sd_pct": 0.151,
+        "post_worst_pct": -0.335,
+        "delta_pctp": 0.082,
+        "t_naive": 1.39,
+        "post_exit_order_mix": {
+          "limit": 7,
+          "market": 6,
+          "na": 9
+        },
+        "post_by_order": {
+          "limit_mean_pct": -0.105,
+          "market_mean_pct": -0.159
+        },
+        "verdict": "방향(+0.082%p)이나 유의하지 않음(t≈1.4, n=22). 최악 -1.005→-0.335% 로 꼬리 위험 감소는 확인. 12-03 손절 1.2% 확대와 교락 — 단독 귀속 불가."
       }
     },
     {
@@ -44,7 +57,8 @@
         "all_n": 44,
         "breakeven_win_rate_pct": 21.6,
         "live_win_rate_pct": 27.0,
-        "verdict": "라이브 적용 확인. 손절 트리거→체결 밀림이 EV 를 음수로 만드는 주범(STOP-FILL-LATENCY 로 분해)"
+        "verdict": "라이브 적용 확인. 손절 트리거→체결 밀림이 EV 를 음수로 만드는 주범(STOP-FILL-LATENCY 로 분해)",
+        "superseded_note": "라이브 파라미터는 12-03 부터 1.2%/8%(R-STOP-WIDEN-12-8). 본 규칙 수치를 라이브 EV 로 인용하지 말 것."
       }
     },
     {
@@ -111,10 +125,25 @@
       "measure": "진입 60초 내 손절 비율, 평균 보유시간, 건당 net (5세션)",
       "measured_at": "2026-11-30",
       "last_measured": {
-        "measured_at": "2026-12-01",
+        "measured_at": "2026-12-04",
+        "window": "2026-11-30~12-04 (5세션)",
         "blocked_today": 0,
-        "first_entry": "09:10:11",
-        "note": "창(09:05~09:10) 밖 11초 진입 2건의 net +2,941원 — 창을 넓히면 오히려 손해. 판정 표본 기여 없음"
+        "first_entry_today": "09:10:22",
+        "enforcement": "게이트 아님 — daytrading 프로필 entry_window 09:10-14:50 로 강제(09:10 이전 주문 자체가 불가)",
+        "pre_0915": {
+          "n": 9,
+          "ev_pct": -0.4,
+          "win": "1/9",
+          "early_stop_within_60s": "3/9"
+        },
+        "after_0930": {
+          "n": 18,
+          "ev_pct": -0.304,
+          "win": "3/18",
+          "early_stop_within_60s": "0/18"
+        },
+        "note": "조기손절은 09:15 이전에 몰려 있으나(3/9 vs 0/18) EV 는 -0.40 vs -0.30 로 차이 없음. 09:10:22~24초 진입 2건은 창 밖이라 이 규칙이 못 막는 구간.",
+        "verdict": "판정 보류(n<300) — 5세션 중 4세션은 창 안 진입 0건이라 차단 효과 자체가 측정되지 않음"
       }
     },
     {
@@ -134,7 +163,28 @@
       "why": "0.75% 손절이 ATR 6% 종목의 일중 변동(5.9%)에서 잡음에 걸림(12-03 024840: 5,188 트리거→5,390 반등). 같은 R:R 을 유지한 채 양쪽을 넓히면 개선",
       "measure": "분봉 4,154표본·보유90분 상한: 0.75/5 +0.764%(t21.8) → 1.2/8 +0.932%(t20.0). 손절만 넓히는 안은 열등(0.15ATR +0.710, 0.25ATR +0.588)",
       "review_on": "2027-01-02",
-      "applied": "2026-12-03 trader-agent 6682c4f"
+      "applied": "2026-12-03 trader-agent 6682c4f",
+      "last_measured": {
+        "measured_at": "2026-12-04",
+        "live_stop_pct": 1.2,
+        "live_tp_pct": 8.0,
+        "stops_today": [
+          {
+            "code": "094940",
+            "ret_pct": -1.327
+          },
+          {
+            "code": "064260",
+            "ret_pct": -1.229
+          }
+        ],
+        "line_excess_pp": [
+          0.13,
+          0.03
+        ],
+        "note": "라인 1.2% 대비 체결 밀림 0.03~0.13%p. 0.75% 시절 밀림(0.26~0.45%p)·역사적 tick stop 평균 -2.8% 대비 큰 개선. n=2.",
+        "verdict": "방향(+). 손절 체결 품질은 좋아졌으나 표본 2건 — 목표 8% 도달 0건이므로 EV 판정은 별도"
+      }
     },
     {
       "id": "R-COOLDOWN-CODE",
