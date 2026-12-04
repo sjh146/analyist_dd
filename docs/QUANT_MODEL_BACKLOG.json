@@ -33884,6 +33884,26 @@
       "note": "2026-12-04 07:0x~07:1x 엔지니어 자율(장외 틱·실행가능 pending 0건). 왜 다시 쟀나: CG593/594 는 86세션(07-13~11-17)·수수료 0.40%p·exit next_open 창에서 'id·잔차 모두 돈 없음'으로 닫았는데, 그 결론이 라이브 판본(11-27 교체)과 다른 덤프·창을 쓴 것이라 이월 위험이 있었다. 이번 창(139/155/255세션·0.21%p·close_h)에서는 원점수 k5 가 풀을 +1.07%p 이기고 잔차는 이기지 못한다 — 즉 '정체성 성분이 돈을 만든다'는 반대 방향의 증거가 나왔다. 두 측정은 창·수수료·청산이 달라 직접비교 금지. 다만 AUC 우위의 원천(CG592)과 돈 우위의 원천이 같은 방향(id)이라는 점은 일관된다. ⚠ 선행 CG593 의 '잔차 축 종결'은 유지한다(이번에도 Δ<0). 다음: 정체성/잔차/분면 축은 닫고 데이터 축(12-09 인트라데이·12-14 v7)으로만 간다 — 억지 신규 pending 을 만들지 않는다(중복·낭비 금지, 헌장 §3-A). 재현 산출: /app/reports/overnight/cg668*{,_money}.json, cg668q4_*. | [07:2x 보강] 앞/뒤 절반 분할을 추가했다 — h5 k5 초과 Δ 1H +0.400(t0.99)/2H +1.920(t3.96) both_positive, 그러나 절대는 +1.869/−0.559 로 시장 부호를 따라간다 → '스윙으로 전환하면 절대 플러스'라고 보고하면 안 된다(상대 엣지만 확인됨).",
       "est_minutes": 20,
       "metric": "fillable_topk_expectancy"
+    },
+    {
+      "id": "CG669",
+      "kind": "data_axis",
+      "owner": "engineer",
+      "affects_model": true,
+      "status": "pending",
+      "priority": 1,
+      "metric": "baseline_protocol_gap",
+      "summary_out": "/app/reports/overnight/cg669_univ_ab_summary.json",
+      "baseline_arm": "CO_core30_h5__ctl200",
+      "title": "[데이터 축·유니버스] 연구 유니버스가 '알파벳순 KOSDAQ 200'이다 — 유동성 상위 250(KOSPI 224·KOSDAQ 26)로 바꾸면 같은 창·같은 폴드에서 로버스트 AUC가 +0.02 오르는가",
+      "hypothesis": "실측(2026-12-04 DB 조회): 현행 스윕 유니버스는 train_curated 기본값(시장=KOSDAQ·코드 알파벳순·최소 50일) 200종목으로 '000120~' 대역 소형 KOSDAQ 에 몰려 있다. 반면 250일 이상·일평균 거래대금 1억 이상 종목은 KOSPI 1,668 + KOSDAQ 1,576개이고, 거래대금 상위 250은 KOSPI 224 + KOSDAQ 26(현행 200종목과 교집합 23/200)이다. 즉 모델·기준선·스코어보드가 유동성 상위군과 88% 다른 표본에서 재고 있고, 라이브 트레이더는 50억+ 유동성만 산다(연구-배포 불일치). 가설: 매매 모집단에 가까운 패널로 바꾸면 횡단면 폭·라벨 분포가 정리돼 로버스트 AUC 가 오른다. 반대 근거도 실측돼 있다 — CG286(유동성 행 제거 0.5518→0.497)·CG315(300종목에서 q0.05 기각) → 기대값 낮게 잡고 미달이면 축 즉시 종결.",
+      "counterfactual": "CO_core30_h5__ctl200 — 같은 config(게이트 ON core48·edge top30·h5·q0.30)·같은 창(--days 470 --end-date 2026-11-17)·같은 폴드(5)·같은 시드(3)를 현행 패널(panel_prod200_v6o_mh.npz, 200종목·314일·61,640행)에서 잰 arm. 두 패널의 날짜격자가 동일(2025-08-04~2026-11-17)해 폴드 경계(왼쪽 정렬)가 일치한다.",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 36000 python -u scripts/wf_label_sweep.py --codes-file /app/reports/overnight/panel_universe_liq250.txt --panel /app/app/models/wf/panel_liq250.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_liq250.jsonl --summary-out /tmp/cg669_a.json && OMP_NUM_THREADS=3 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_ctl200.jsonl --summary-out /tmp/cg669_b.json && python -u scripts/_cg668_univ_merge.py --a /tmp/cg669_a.json --b /tmp/cg669_b.json --tag-a liq250 --tag-b ctl200 --summary-out /app/reports/overnight/cg669_univ_ab_summary.json --copy-a /app/reports/overnight/cg669_liq250_summary.json --copy-b /app/reports/overnight/cg669_ctl200_summary.json'",
+      "success": "사전등록(변경 금지): 5폴드 평균 Δ(liq250 − ctl200) ≥ +0.02 이고 폴드 승률 ≥ 0.8 → 신호(승격 아님, 유니버스 축 후속). Δ < +0.02 면 '노이즈'로 유니버스 교체 축 종결 + 돈 지표(체결성 필터·수수료 왕복 0.21%p) 부록. Δ ≤ −0.02 면 '현행 소형 KOSDAQ 표본이 우연히 좋은 것'으로 기록하고 연구 유니버스 개선을 리뷰보드 안건으로 올린다.",
+      "est_minutes": 400,
+      "not_before": "2026-12-04T21:00:00+09:00",
+      "note": "2026-12-04 19:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG286/287=행 필터·가중(같은 패널), CG618=같은 규칙의 150 vs 200 슬라이스, CG315=q0.05 재현 실패 — '유니버스 규칙 자체 교체(유동성·시장구성)'는 미측정. 비용 실측: 25종목/60일 스모크 빌드 4분 → ≈4 pair/s → 250종목×314일=78,500페어 ≈5.5h → est_minutes 400(전체 소요)·timeout 36,000s(구동기가 est×90+300 로 확장). 배선: wf_label_sweep 에 --codes-file 추가(기본 None=비트동일, 스모크 rc=0) + scripts/_cg668_univ_merge.py(두 패널 요약 → 한 요약, baseline_protocol_gap 파서로 짝 Δ; 검증: Δ−0.0443·pairs 생성, 스모크 값이라 판정 아님). 코드목록: services/xgboost-ml/reports/overnight/panel_universe_liq250.txt · panel_universe_ctl200.txt. ⚠ KOSPI 는 프로덕션 유니버스(select_training_universe)와도 다르다 — 이 실험은 '연구 표본 대표성'을 재는 것이고 채택은 리뷰보드 승인 대상.",
+      "created_at": "2026-12-04T19:22+09:00"
     }
   ],
   "updated": "2026-12-04T07:16:00+09:00"

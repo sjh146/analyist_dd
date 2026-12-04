@@ -2149,6 +2149,11 @@ def main():
     ap.add_argument("--min-value", type=float, default=None, help="일평균 거래대금 하한(원)")
     ap.add_argument("--order", default=None, choices=["code", "value"],
                     help="code(현행 알파벳순) | value(거래대금 상위)")
+    # 2026-12-04 CG668: 고정 코드 목록 경로(한 줄 1코드). wf_wave 의 같은 옵션과 동일 의미 —
+    #   유니버스 교체 실험(유동성 상위·KOSPI 포함)을 스윕 한 줄로 돌리기 위한 배선이다.
+    #   기본 None = 현행 경로 그대로(비트동일). ⚠ --panel 새 경로 필수(기준선 패널 덮어쓰기 방지).
+    ap.add_argument("--codes-file", default=None,
+                    help="고정 코드 목록(한 줄 1코드) — 실험 전용 유니버스. --panel 새 경로 필수")
 
 
 
@@ -2221,6 +2226,11 @@ def main():
         return 0
 
     waited = 0
+    # 2026-12-04 CG668: codes-file 경로는 기본 패널 파일명을 덮으면 기준선 대조군이 사라진다
+    #   (wf_wave L749 와 같은 이유) → --panel 새 경로를 강제한다.
+    if args.codes_file and args.panel == "/app/app/models/wf/panel_420.npz":
+        print("거부: --codes-file 은 --panel 새 경로가 필수다 (기본값이면 기준선 패널을 덮는다)")
+        return 2
     while args.wait_for_panel and not os.path.exists(args.panel):
         if waited >= args.wait_for_panel * 60:
             print(f"패널 캐시 대기 초과({args.wait_for_panel}분): {args.panel}", flush=True)
@@ -2250,7 +2260,8 @@ def main():
         ml.log(f"universe 경로: {args.universe} (seed={args.universe_seed})")
     df, names = W.build_panel(args.panel, args.limit, args.days, log=ml.log,
                               end_date=args.end_date, universe=args.universe,
-                              universe_seed=args.universe_seed, **uni)
+                              universe_seed=args.universe_seed,
+                              codes_file=args.codes_file, **uni)
     base_names = [n for n in names if n in df.columns]
 
     # --- CG640: 날짜내 상수(시장레벨·거시) 피처 제거/중심화. 둘 다 OFF 면 이 블록은 아무것도 안 한다 ---
