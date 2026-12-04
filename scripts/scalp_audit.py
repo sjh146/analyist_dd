@@ -367,6 +367,27 @@ def audit() -> dict:
     return state
 
 
+def summary_line(state: dict) -> str:
+    """한 줄 요약. 포지션 '판정 불가'를 0(플랫)으로 표시하지 않는다.
+
+    WHY(2026-12-04 실측): 브리지가 내려간 10:05 감사에서 요약 줄이 `pos 0` 을 인쇄했다.
+    응답을 못 읽은 상태(positions_known=False)를 0주 보유로 읽으면, 사람이 크론 출력만 보고
+    '보유 없음'으로 오독한다 — JSON 에는 unverified 로 남아 있었다.
+    """
+    positions_known = bool(state.get("positions_known"))
+    pos = len(state.get("positions", []) or []) if positions_known else "unverified"
+    notes = [f for f in state.get("findings", []) if f.get("severity") == "info"]
+    journal_open = state.get("journal_open")
+    return "{0} {1} | pos {2} | journal_open {3} | slippage {4} | new findings {5}".format(
+        state.get("at"),
+        state.get("verdict"),
+        pos,
+        "-" if journal_open is None else journal_open,
+        len(notes),
+        int(state.get("new_findings", 0) or 0),
+    )
+
+
 def main() -> int:
     state = audit()
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
@@ -380,9 +401,8 @@ def main() -> int:
                 row["at"] = state["at"]
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     notes = [f for f in state["findings"] if f.get("severity") == "info"]
-    print(state["at"], state["verdict"],
-          "| pos", len(state.get("positions", [])),
-          "| slippage", len(notes), "| new findings", len(new_rows))
+    state["new_findings"] = len(new_rows)
+    print(summary_line(state))
     for note in notes:
         print("  info:", note["detail"])
     if not state.get("bridge", {}).get("ok"):

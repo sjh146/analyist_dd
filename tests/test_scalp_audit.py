@@ -112,3 +112,22 @@ def test_no_working_order_still_flags_phantom_journal_row(monkeypatch):
     state = scalp_audit.audit()
     assert "journal_without_broker" in _kinds(state)
     assert state["pending_entry_codes"] == []
+
+def test_summary_line_marks_unreadable_positions_as_unverified(monkeypatch):
+    """브리지가 죽은 감사의 요약 줄이 pos 0(플랫)으로 보이면 안 된다 — 2026-12-04 10:05 실측."""
+    monkeypatch.setattr(scalp_audit, "_get", _responder(bridge_ok=False))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    line = scalp_audit.summary_line(state)
+    assert "pos unverified" in line
+    assert "pos 0" not in line
+    assert "journal_open 1" in line
+
+
+def test_summary_line_reports_read_position_count(monkeypatch):
+    monkeypatch.setattr(scalp_audit, "_get", _responder(positions=[{"code": "069510", "qty": 1}]))
+    monkeypatch.setattr(scalp_audit, "_journal_copy", _journal)
+    state = scalp_audit.audit()
+    line = scalp_audit.summary_line(state)
+    assert "pos 1" in line
+    assert "unverified" not in line
