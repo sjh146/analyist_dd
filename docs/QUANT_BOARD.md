@@ -940,6 +940,21 @@ cd /home/jhshi/analyist_dd
   고정하고 있어 스킵하면 '차이 없음'과 '포화'가 구분 불가 → 표시만.
 - **증거 파일**: `data/reports/me_cycle/tick_20260928_2210.md`.
 
+### 트레이더 (2026-12-04 15:2x 장마감 후 점검 — 🔴 루프·브리지·Creon 정지 지속, **예약작업 2개 사용 안 함** → 내일 자동 시작 없음 / 🟡 피드 14:40 20/20/20·위반 0 / 🔴 T58 4회차 n/a)
+
+- **북극성(저널 WAL 사본 · 15:10 기준)**: 순손익 **−39,301원** / 청산 **61** / 승률 **24.6%(15/61)** / 기대값 **−644원/건** / 보유 **1** / fees **4,574원**. 마지막 청산이 09:48이라 13:25 이후 **변화 0**.
+- **프로세스·경로(15:1x 실측)**: `/health` rc=7(연결 거부) · `tasklist` python·Creon **0개**(nosstarter.npe만) · `portfolio_check.py` → `bridge unreachable [WinError 10061]` · `daily_pnl.py` → `not_connected`. `bridge_sup.log`: 09:52:36 `Creon not running - stopping the bridge` → 09:53:07 `waiting for the Creon login`(이후 복구 0). `runner.log` 마지막 사이클 **09:50:49 halted**.
+- **🔴 신규 — 예약작업이 꺼져 있다**: `trader-loop` **사용 안 함**(마지막 실행 11-17 08:50) · `trader-loop-sup` **사용 안 함**(마지막 실행 12-04 09:35:01, 결과 267014). 즉 지금 상태로는 **다음 개장(12-07 08:50)에 루프가 자동으로 서지 않는다**. `trader-bridge` 는 사용(다음 12-07 08:45) · `trader-bridge-sup` 실행 중이지만 자식 브리지는 Creon 부재로 대기.
+- **킬스위치 잔존**: `kill_switch.txt` 18B(09:49:49) = `daily_loss_limit`, 정션 두 경로 **동일 inode**(12666373952138682) → 같은 파일 1개. 해제는 자금규칙 판단(사람).
+- **설정 실물(`config_live.json`)**: `dry_run=true` · `daily_max_trades=0` · `r2_max_entries_per_day=0` · `max_open_positions=3` · `request_timeout=25` · `screeners=["daytrading"]`. **T71 기전 확정**: `run_market_loop.py:143` 이 `dry_run=(args.dry_run is not False)` 로 CLI 를 우선하고, `loop_start_bg.bat:30` 이 항상 `--live` 를 넘긴다 → 파일의 `dry_run=true` 는 런처 경유 실행에서 **무시**된다(오늘 실주문 3건의 직접 원인).
+- **오늘 실현(저널)**: 진입 3건(094940 4@6,030 · 064260 6@4,070 · 054920 4@5,390, 전부 daytrading·09:10~09:15) · 청산 2건 **net −706원**(gross −620 · fees 86) · 3번째 054920 은 저널 open 인데 09:18 리스타트 이후 브리지 positions 에 없음(`tick watch: 054920 breach ignored (no broker position)` 반복) → **브로커 실체결·청산가 미확인(T58)**. 082270 20주는 R4 가 09:48:17 시장가 11,790 에 청산 주문(접수) — 저널에는 orphan exit pnl 0 행으로만 남았고 체결가·실현손익은 Creon 재로그인 후에만 확정된다(T72).
+- **환류 산출물(신규)**: `tools/export_fills.py --date 2026-12-04` 실행 → `data/fills/fills_2026-12-04.json` = closed **3**(daytrading 2 net −706 · liquidation 1 pnl 0) · opened **1**(054920) · gross −620 · fees 86 · `fees_known=false`. ⚠ 16:40 ingest 가 돌면 **0원 `liquidation` 거래 1건과 실체 불명 보유 1건**이 `trader_fills` 로 들어간다 — 학습 통계에 없는 거래가 섞이므로, ingest 후 `trader_fill_stats.json` 의 `liquidation` 블록을 확인하고 필요하면 그 행을 제외하는 판단이 필요하다.
+- **피드(14:40:07 · 위반 0)**: **20/20/20** · `close_price` 누락 0 · regime **risk_on**(KOSDAQ 756.13 > ma20 681.72) 이지만 같은 블록에 **kosdaq_change_pct −5.52 · kospi −4.65 · market_up false** — 지수 수준 기준 국면은 급락일을 걸러내지 못했다(오늘 3건 진입이 그 구간, 2건이 4~10분 내 손절). T59 로 리서처에 계속 넘긴다.
+- **스크리너 귀속(오늘)**: daytrading 2건 −706(승률 0/2) · liquidation 1건 0원(orphan) · 표본 **2 < 5 → 사전확률 미기록**(켈리 파일 갱신 대상 아님, `build_screener_stats.py` 미실행).
+- **③ 사람 직접(내일 개장 전)**: ① **Creon PLUS 재로그인** + 브리지 기동(현재 0) ② **halt 해제·자금규칙 복원 여부**(kill_switch `daily_loss_limit` · daily_max=0 · r2=0) ③ **예약작업 재활성**(`trader-loop`·`trader-loop-sup` 사용 안 함 → 터미널 세션 소유) ④ 082270 청산 체결가·054920 실체결 확인(브로커 로그인 후).
+- **② 승인 필요**: T72 R4 청산 범위(3안) · T71 런처 `--live` 우회 수정(코드+테스트) · T60 ATR 손절/진입금지 · halt 해제.
+- **① 진행 중**: T58(4회차 n/a) · T72 · T71 · T66 · T64(fees=0 레거시 15).
+
 ### 트레이더 (2026-12-04 13:26 장중 틱 — 🔴 매매 정지 3h36m: halt=daily_loss_limit(09:48, equity −8,196원/−3.34%) · python·Creon 프로세스 0 · `/health` 무응답 / 🟢 피드 13:05 20/20/20·위반 0 / 🔴 T58 3회 연속 n/a)
 
 - **북극성(13:25 · 저널 WAL 사본)**: 순손익 **−39,301원** / 청산 **61** / 승률 **24.6%(15/61)** / 기대값 **−644원/건** / 보유 **1** / fees **4,574원**. 11:25 이후 **변화 0**(청산 정지). T5 미달 지속.
