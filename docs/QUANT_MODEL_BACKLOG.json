@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-04T20:30:00+09:00",
+  "updated_at": "2026-12-04T21:16:00+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -12,6 +12,26 @@
     "07. 백로그 `command` 의 플래그는 **스크립트 파서에서 실재를 확인**한 뒤 등록하라 — champion_robust_eval 은 --out 만 받는다(--json-out 없음). 2026-11-17 CG306 이 이 오타로 rc=2 두 번, CG310 에도 같은 오타가 남아 있었다. 등록 시 `--help` 대조 1줄이면 막을 수 있다."
   ],
   "items": [
+    {
+      "id": "CG671",
+      "kind": "measurement",
+      "owner": "engineer",
+      "affects_model": true,
+      "status": "done",
+      "priority": 2,
+      "title": "[측정정합성] 저녁 재학습 후보(20:46) 감사 — 단일분할 0.5675 는 착시, 다중폴드 0.4437±0.0524 (동일 경로 Δ−0.0229)",
+      "hypothesis": "재학습 후보가 val 0.5675 로 기준선 0.5406 을 넘는다는 인상은 단일분할 산물이며, 같은 모델을 다중폴드로 재면 하락한다(단일분할↔다중폴드 순위상관 −0.81).",
+      "counterfactual": "같은 감사 프로토콜의 직전 champion_cand(robust 0.4666) — 동일 경로 짝 비교",
+      "command": "docker exec stock_xgboost_ml python -u scripts/model_metric_protocol_audit.py --models '[[\"cand\",\"/app/app/models/champion_cand\"]]' --out /app/app/reports/oos_evidence_champion_cand.json --robust-oos-out /app/app/models/champion_cand/robust_oos.json",
+      "success": "사전등록: 다중폴드 평균 ≥ 직전 +0.02(=0.4866) 이면 신호, 미달은 노이즈/악화로 종결.",
+      "result": {
+        "verdict": "악화 — 승격 금지",
+        "detail": "단일분할 0.5675 vs 다중폴드 0.4437±0.0524(폴드 0.4958/0.3720/0.4632, 승률 0/3, 폴드 std 0.0524) · 풀링 0.4548 · 직전 같은 경로 0.4666 대비 Δ−0.0229(사전문턱 +0.02 를 음의 방향으로 초과) · 순기대 −0.0039%p(t −0.02), 113세션/1771거래, 반쪽 +0.1784/−0.1831 unstable. 단일분할↔다중폴드 갭 0.1238 = 상관 −0.81 교훈 재현.",
+        "evidence": "reports/overnight/cand_audit_20261204.json"
+      },
+      "note": "⚠ 교란: 강건 폴드 3개가 전부 학습구간(2026-09-05~11-17) 이전 달(2026-02~07)이다 → 절대값으로 모델 품질을 판정하면 안 되고, 같은 경로 짝 델타만 유효하다. 이 교란의 수리 선행조건이 CG350(창 격자에 '학습구간 이후 부분창' 절단 옵션) 이며, 그 전까지 후보 강건성 절대 비교는 금지. 감사 프로세스는 다른 세션/파이프라인이 20:46 에 띄운 것이고 내 구동기 원장에는 기록되지 않는다(원장 미기록 = 성능 판정 아님).",
+      "created_at": "2026-12-04T21:16+09:00"
+    },
     {
       "id": "CG658",
       "kind": "measurement_integrity",
