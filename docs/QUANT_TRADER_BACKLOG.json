@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-04T09:29:19+09:00",
+ "updated_at": "2026-12-04T10:20:00+09:00",
  "owner": "quant-trader",
  "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
  "rules": [
@@ -1058,6 +1058,26 @@
    "created_by": "trader(tick 09:25)",
    "from_trader": true,
    "created_at": "2026-12-04T09:29:19+09:00"
+  },
+  {
+   "id": "T72",
+   "kind": "bug",
+   "owner": "trader(터미널 세션·runner)",
+   "affects_model": false,
+   "priority": 1,
+   "status": "open",
+   "title": "[실행경로] R4 일일손실 전량청산이 저널 밖(수동/외부) 보유를 그대로 시장가 매도한다 — 082270 20주가 매수 12분 만에 강제 청산",
+   "hypothesis": "R4(-3% 일일손실) 전량청산은 브로커 /positions 전부를 대상으로 하고 저널 귀속을 구분하지 않는다. 그래서 전략이 산 적 없는 보유(수동 매수·외부 프로그램)도 실현손실 게이트의 청산 대상이 된다. 편입/제외/매도 중 무엇을 할지는 사람 결정이 필요하고(스킬 live-order-path-safety §5), 배제 목록 기능이 없는 현재 구조에서는 자동 보호가 불가능하다.",
+   "evidence": "2026-12-04 실측. (1) 09:25 틱: /positions [] · equity 244,024. (2) 09:35:33·09:36:35·09:37:39 게이트 로그 'cash 1,589' — 09:25~09:35 사이 약 243,000원이 루프 밖에서 집행됨. 같은 구간 runner.log 에 주문(ACT/order) 줄 0건 = 루프가 낸 주문이 아니다. (3) 09:48:02 R4: equity 237,482 < 245,079 x (1-3%) = 237,726 → 트리거는 전략 손익(-1,054)이 아니라 그 20주 평가손(-6,542)이다. (4) 09:48:17 'liquidation sold 082270: 10725 매도주문이 접수되었습니다' — 시장가 20주, 호가 11,790. (5) 저널에 082270 매수 행 없음 → row 69(screener=liquidation, exit_reason='orphan exit: 매수 행 없음', pnl 0)로만 남았고 체결가는 브로커 실현손익 미확인. (6) 09:49 kill_switch.txt(daily_loss_limit) · 루프 마지막 사이클 09:50:49 · trader-loop-sup 상태 '사용 안 함' · Creon 09:52 종료로 /positions 재확인 불가.",
+   "command": "python3 -c \"import sqlite3,glob,os,shutil,tempfile;d=tempfile.mkdtemp();[shutil.copy2(f,d) for f in glob.glob('/mnt/c/Users/jhshi/trader-agent/journal/trade_journal.sqlite3*')];c=sqlite3.connect(os.path.join(d,'trade_journal.sqlite3'));print(c.execute(\\\"select count(*) from trades where screener='liquidation' and exit_reason like 'orphan%' and date(ts,'+9 hours')=date('now','+9 hours')\\\").fetchone()[0])\"",
+   "check": {
+    "op": "<=",
+    "value": 0
+   },
+   "metric": "liquidation_orphan_rows_today",
+   "success": "R4 청산이 저널 귀속 보유로 한정되고(또는 제외 목록 설정이 있고), 저널 밖 보유는 '청산 보류 + 사람 확인'으로 남으며, 할트는 신규 진입만 막는다. 단위테스트 3케이스: 저널 보유는 청산 · 저널 밖 보유는 보류 · 제외 목록 종목은 손대지 않음.",
+   "cost": "중",
+   "note": "보호 항목 — 실주문 경로이고 터미널 세션이 소유한다. 여기서는 등록·측정만. 선택지 3안: (a) liquidation_plans 가 저널 open_trades(code) 에 있는 종목만 청산하고 나머지는 로그+알림 (b) config exclude_codes 로 사람 보유를 영구 제외 (c) 현행 유지 + 청산 전 Discord 확인. 어느 쪽이든 사용자 승인 후 착수. 오늘의 청산 체결 여부는 Creon 재로그인 후 /positions·/daily_pnl 로 먼저 확인해야 한다."
   }
  ]
 }
