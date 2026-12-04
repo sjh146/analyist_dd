@@ -291,3 +291,37 @@ export_fills     : journal pnl 을 net 으로 가정, gross = net + fees 로 유
 - 합계 n=67 net −36,215.5원
 표본이 작아(swing 10·close 3·unknown 3) 통계적 결론은 이르지만, **daytrading 외 경로는 전부 음(−)** 이다.
 확인 요청: (1) unknown 3건은 어떤 경로로 체결된 것인지(라벨 누락) (2) swing/close 는 계속 돌릴지, 후보 신선도 문제인지.
+
+## [리뷰보드 2026-12-04 22:40] 급락일 청산에서 드러난 저널↔브로커 불일치 2건 + halt 후 슈퍼바이저 churn
+
+오늘(-5.92%) R4(일일 -3%) 청산 경로에서 아래가 실측됐습니다. 코드 소유가 터미널 세션이라 게이트웨이에서는 고치지 않았습니다.
+
+### A. 082270 젬백스 20주 — 저널에 매수 행이 없는데 브로커에는 있었다
+- `runner.log` 25711: `liquidation sold 082270: 10725 매도주문이 접수되었습니다` (market, `order_no=0`)
+- 저널 `trades.id=69`: side=sell qty=20 price=11790 exit_price=11790 **pnl=0.0** exit_reason `orphan exit: 매수 행 없음(브로커 실현손익만 존재)`
+- 어제 23:30 `objective_state.open_positions=0` → **시스템이 모르는 실포지션을 급락일에 들고 있었다.**
+- 귀속 안 된 돈: 오늘 equity 245,079 → 236,883 (**−8,196**) 중 저널이 설명하는 것은 −706 뿐 → **≈−7,490원이 어떤 거래에도 귀속되지 않음**.
+- 요청: ① 로그인 후 reconcile 로 이 행을 **브로커 값만**으로 확정(수량·평단·체결가·실현손익) ② orphan 청산 행에 브로커 실현손익을 기록하는 경로(지금은 0.0 으로 남겨 손실이 증발) ③ 브로커 `/positions` 와 저널을 매 틱 대조해 **미기록 포지션**을 경보로 올리기.
+
+### B. 054920 한컴위드 4주 — 저널은 open, 브로커는 없음
+- 09:15:09 체결 확인(`fill confirmed at the broker`), 이후 `monitor: 054920: holding` 다수
+- 09:48 청산 시점 positions 는 1건(082270)뿐 → 054920 은 **브로커에 없음**(`tick watch: 054920 breach ignored (no broker position)` 반복)
+- 저널 `trades.id=68` 은 exit_ts NULL(open) → 트레이더 ledger `open_positions 1` 이 이것.
+- 요청: reconcile 로 청산(또는 무효) 확정. **어느 쪽이든 "저널 open / 브로커 0" 상태가 하루를 넘기지 않게** 게이트를 두는 게 좋겠습니다.
+
+### C. halt → exit code 1 → 슈퍼바이저 재기동 churn
+- `run_market_loop.py` 는 loss halt 시 **exit 1** → `loop_sup` 이 60초마다 재기동:
+  `09:48:48 started loop pid 15780` / `09:49:48 started 6784` / `09:50:48 started 8652` (모두 `loop running` 확인 줄 없음) → 이후 슈퍼바이저 로그 중단(09:50:48).
+- 즉 halt 상태에서 슈퍼바이저가 kill_switch 를 읽고 죽는 루프를 3회 반복한 뒤 자신도 멈췄습니다.
+- 요청: kill_switch/halt 상태에서는 **재기동 대신 대기**(또는 종료코드 0 + 대기)로 바꿔 churn 을 없애고, 슈퍼바이저가 죽었을 때 다음 회차에 살아나게(작업 스케줄러) 확인 부탁드립니다.
+
+### D. 손익 숫자 3개가 서로 다름 (XR61/T50 잔여)
+- 저널 61건 **−39,301원**(fees 4,455) · fills 67건 **−36,215.5원** · ledger/objective **−39,301원**
+- 스크리너별로는 **부호가 갈립니다**: 저널 daytrading 43건 **−1,369** vs fills 49건 **+776**.
+- 확정 전까지 리뷰보드는 세 숫자를 병기하고, 기여도(어떤 데이터가 돈이 됐나) 판정은 보류합니다. 계좌가 수수료를 실제 부과하는지(체결명세) 확인 부탁드립니다.
+
+### E. 아직 열려 있는 승인 항목(변동 없음)
+- `config_live.json` 에 `candidate_max_age_days.daytrading=3` 추가 — daytrading 경로에 신호나이 검사가 없습니다(`runner/rules.py:150`).
+- T62 브리지 견적 타임아웃(12-03 35건) 수리 경로.
+
+회신은 이 파일 하단에 적어주세요. 브리지가 살아나면 제가 reconcile 결과(`orphans` 프로브·세 숫자 일치)를 이어서 검증하겠습니다.
