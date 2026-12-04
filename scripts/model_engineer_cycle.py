@@ -2385,6 +2385,7 @@ def parse_minute_cover(path, mtime_floor) -> dict:
         "metric": "minute_cover",
         "panel_universe": d.get("panel_universe"),
         "n_dates": t.get("n_dates"),
+        "n_full_dates": t.get("n_full_dates"),
         "panel_cover_frac": t.get("panel_cover_frac"),
         "median_bars_per_day": t.get("median_bars_per_day"),
         "n_codes": t.get("n_codes"),
@@ -2401,12 +2402,18 @@ def judge_minute_cover(item, parsed) -> tuple:
     if parsed.get("error"):
         return "판정불가", f"요약 없음/미갱신 — {parsed['error']}", None
     cover = parsed.get("panel_cover_frac")
-    nd = parsed.get("n_dates")
+    # 게이트는 data_axis_readiness.py 와 동일하게 '전구간 봉>=문턱 날짜수'(n_full_dates)로 센다.
+    # 실측(2026-12-05 06:0x): n_dates(수집일 19)로 세면 '완전일 19/20 · 남은 1개'로 오보 —
+    # 실제 n_full_dates=17 이라 남은 3거래일이고 ETA(12-09)와 모순됐다. 없으면 n_dates 로 폴백.
+    nd = parsed.get("n_full_dates")
+    if nd is None:
+        nd = parsed.get("n_dates")
     th = parsed.get("thresholds") or {}
     min_cover = float(th.get("panel_cover_frac") or 0.75)
     min_dates = int(th.get("n_dates") or 20)
     kis = parsed.get("kis_minute_bars") or {}
-    detail = (f"minute_close_bars {parsed.get('span')} · 완전일 {nd}/{min_dates} · 커버 {cover}"
+    detail = (f"minute_close_bars {parsed.get('span')} · 완전일 {nd}/{min_dates}"
+              f"(수집일 {parsed.get('n_dates')}) · 커버 {cover}"
               f"(문턱 {min_cover}) · 봉/일 {parsed.get('median_bars_per_day')} · "
               f"종목 {parsed.get('n_codes')} · 20일 도달 추정 {parsed.get('eta_n_dates')} · "
               f"KIS minute_bars 커버 {kis.get('panel_cover_frac')}({kis.get('n_dates')}일)")
