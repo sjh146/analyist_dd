@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-04T07:20:00+09:00",
+  "updated_at": "2026-12-04T20:30:00+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -33898,12 +33898,33 @@
       "title": "[데이터 축·유니버스] 연구 유니버스가 '알파벳순 KOSDAQ 200'이다 — 유동성 상위 250(KOSPI 224·KOSDAQ 26)로 바꾸면 같은 창·같은 폴드에서 로버스트 AUC가 +0.02 오르는가",
       "hypothesis": "실측(2026-12-04 DB 조회): 현행 스윕 유니버스는 train_curated 기본값(시장=KOSDAQ·코드 알파벳순·최소 50일) 200종목으로 '000120~' 대역 소형 KOSDAQ 에 몰려 있다. 반면 250일 이상·일평균 거래대금 1억 이상 종목은 KOSPI 1,668 + KOSDAQ 1,576개이고, 거래대금 상위 250은 KOSPI 224 + KOSDAQ 26(현행 200종목과 교집합 23/200)이다. 즉 모델·기준선·스코어보드가 유동성 상위군과 88% 다른 표본에서 재고 있고, 라이브 트레이더는 50억+ 유동성만 산다(연구-배포 불일치). 가설: 매매 모집단에 가까운 패널로 바꾸면 횡단면 폭·라벨 분포가 정리돼 로버스트 AUC 가 오른다. 반대 근거도 실측돼 있다 — CG286(유동성 행 제거 0.5518→0.497)·CG315(300종목에서 q0.05 기각) → 기대값 낮게 잡고 미달이면 축 즉시 종결.",
       "counterfactual": "CO_core30_h5__ctl200 — 같은 config(게이트 ON core48·edge top30·h5·q0.30)·같은 창(--days 470 --end-date 2026-11-17)·같은 폴드(5)·같은 시드(3)를 현행 패널(panel_prod200_v6o_mh.npz, 200종목·314일·61,640행)에서 잰 arm. 두 패널의 날짜격자가 동일(2025-08-04~2026-11-17)해 폴드 경계(왼쪽 정렬)가 일치한다.",
-      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 36000 python -u scripts/wf_label_sweep.py --codes-file /app/reports/overnight/panel_universe_liq250.txt --panel /app/app/models/wf/panel_liq250.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_liq250.jsonl --summary-out /tmp/cg669_a.json && OMP_NUM_THREADS=3 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_ctl200.jsonl --summary-out /tmp/cg669_b.json && python -u scripts/_cg668_univ_merge.py --a /tmp/cg669_a.json --b /tmp/cg669_b.json --tag-a liq250 --tag-b ctl200 --summary-out /app/reports/overnight/cg669_univ_ab_summary.json --copy-a /app/reports/overnight/cg669_liq250_summary.json --copy-b /app/reports/overnight/cg669_ctl200_summary.json'",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 36300 python -u scripts/wf_label_sweep.py --codes-file /app/reports/overnight/panel_universe_liq250.txt --panel /app/app/models/wf/panel_liq250.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_liq250.jsonl --summary-out /tmp/cg669_a.json && OMP_NUM_THREADS=3 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_ctl200.jsonl --summary-out /tmp/cg669_b.json && python -u scripts/_cg668_univ_merge.py --a /tmp/cg669_a.json --b /tmp/cg669_b.json --tag-a liq250 --tag-b ctl200 --summary-out /app/reports/overnight/cg669_univ_ab_summary.json --copy-a /app/reports/overnight/cg669_liq250_summary.json --copy-b /app/reports/overnight/cg669_ctl200_summary.json'",
       "success": "사전등록(변경 금지): 5폴드 평균 Δ(liq250 − ctl200) ≥ +0.02 이고 폴드 승률 ≥ 0.8 → 신호(승격 아님, 유니버스 축 후속). Δ < +0.02 면 '노이즈'로 유니버스 교체 축 종결 + 돈 지표(체결성 필터·수수료 왕복 0.21%p) 부록. Δ ≤ −0.02 면 '현행 소형 KOSDAQ 표본이 우연히 좋은 것'으로 기록하고 연구 유니버스 개선을 리뷰보드 안건으로 올린다.",
       "est_minutes": 400,
       "not_before": "2026-12-04T21:00:00+09:00",
-      "note": "2026-12-04 19:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG286/287=행 필터·가중(같은 패널), CG618=같은 규칙의 150 vs 200 슬라이스, CG315=q0.05 재현 실패 — '유니버스 규칙 자체 교체(유동성·시장구성)'는 미측정. 비용 실측: 25종목/60일 스모크 빌드 4분 → ≈4 pair/s → 250종목×314일=78,500페어 ≈5.5h → est_minutes 400(전체 소요)·timeout 36,000s(구동기가 est×90+300 로 확장). 배선: wf_label_sweep 에 --codes-file 추가(기본 None=비트동일, 스모크 rc=0) + scripts/_cg668_univ_merge.py(두 패널 요약 → 한 요약, baseline_protocol_gap 파서로 짝 Δ; 검증: Δ−0.0443·pairs 생성, 스모크 값이라 판정 아님). 코드목록: services/xgboost-ml/reports/overnight/panel_universe_liq250.txt · panel_universe_ctl200.txt. ⚠ KOSPI 는 프로덕션 유니버스(select_training_universe)와도 다르다 — 이 실험은 '연구 표본 대표성'을 재는 것이고 채택은 리뷰보드 승인 대상.",
-      "created_at": "2026-12-04T19:22+09:00"
+      "note": "2026-12-04 19:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG286/287=행 필터·가중(같은 패널), CG618=같은 규칙의 150 vs 200 슬라이스, CG315=q0.05 재현 실패 — '유니버스 규칙 자체 교체(유동성·시장구성)'는 미측정. 비용 실측: 25종목/60일 스모크 빌드 4분 → ≈4 pair/s → 250종목×314일=78,500페어 ≈5.5h → est_minutes 400(전체 소요)·timeout 36,000s(구동기가 est×90+300 로 확장). 배선: wf_label_sweep 에 --codes-file 추가(기본 None=비트동일, 스모크 rc=0) + scripts/_cg668_univ_merge.py(두 패널 요약 → 한 요약, baseline_protocol_gap 파서로 짝 Δ; 검증: Δ−0.0443·pairs 생성, 스모크 값이라 판정 아님). 코드목록: services/xgboost-ml/reports/overnight/panel_universe_liq250.txt · panel_universe_ctl200.txt. ⚠ KOSPI 는 프로덕션 유니버스(select_training_universe)와도 다르다 — 이 실험은 '연구 표본 대표성'을 재는 것이고 채택은 리뷰보드 승인 대상. ⚠ 2026-12-04 20:1x 자율 수정: ①timeout 36000→36300s(est 400분×90+300; 구동기가 덮어쓰지만 등록값도 맞춤) ②`panel_liq250.npz` 가 없어 실행 불가였다 → depends_on CG670(패널 빌드) 추가. ③prereg '판정불가' 경보는 병합기(--tag-b ctl200)가 `CO_core30_h5__ctl200` 를 만드는 경로를 구동기가 인식하도록 수리(_cg668_univ_merge.py L70-75 실측).",
+      "created_at": "2026-12-04T19:22+09:00",
+      "depends_on": [
+        "CG670"
+      ]
+    },
+    {
+      "id": "CG670",
+      "kind": "data_axis",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "pending",
+      "priority": 1,
+      "metric": "panel_build",
+      "title": "[선행 빌드] CG669 실험 패널 — 유동성 상위 250종목(liq250) 470일 패널 빌드 (sweep 없이 빌드만)",
+      "hypothesis": "CG669 는 panel_liq250.npz 를 전제로 등록됐지만 그 파일이 없다(스모크 panel_smoke_liq25_ls.npz 만 존재, 실측 2026-12-04 20:1x ls). wf_wave.py 로 빌드하면 CONFIGS sweep 까지 따라와 5~7시간이 더 들므로, 빌드만 떼는 전용 런처(scripts/cg669_build_panel.py — wf_wave.build_panel import 만)로 빌드한다. 실측 빌드율 4.4행/s(25종목/60일/1050행 4분) → 250종목×약314일≈78,500행 ≈5.0h.",
+      "counterfactual": "없음(빌드 단계 — 판정 실험 아님). 완료 후 CG669 가 대조군(panel_prod200_v6o_mh.npz)과 같은 창·같은 폴드로 짝 비교한다.",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 36300 python -u /app/scripts/cg669_build_panel.py --panel-out /app/app/models/wf/panel_liq250.npz --codes-file /app/reports/overnight/panel_universe_liq250.txt --days 470 --end-date 2026-11-17 --limit 250'",
+      "success": "빌드 완료 + 날짜격자가 대조 패널(panel_prod200_v6o_mh.npz: 2025-08-04~2026-11-17)과 일치. rc!=0 이면 실행실패로 기록(노이즈 아님).",
+      "est_minutes": 400,
+      "not_before": "2026-12-04T21:00:00+09:00",
+      "note": "2026-12-04 20:1x 엔지니어 자율 신설 — CG669 의 선행 조건 누락 수리. --end-date 2026-11-17 고정(체크포인트 재개 전제, 2026-09-28 교훈). 기준선 패널 덮어쓰기 거부(BASELINE_BASENAMES). 산출물: /app/app/models/wf/panel_liq250.npz + .build_meta.json. | 20:2x 스모크 실측: build_panel 은 codes-file 을 --limit 으로 자르지 않는다(limit=3 인데 249종목·2,241페어 처리) — 실측 3.3 pair/s(150s에 500페어) → 78,500페어 ≈ 6.6h → est_minutes 330→400 으로 올림(구동기 timeout = est×90+300 = 36,300s). 스모크 산출물(panel_cg669_smoke.npz*)은 삭제. | 20:1x 구동기 자기모순 경보(timeout 30000 < est 400×90+300=36300) 수리: 등록 timeout 도 36300s 로 맞춤(구동기와 이중 안전).",
+      "created_at": "2026-12-04T20:15+09:00"
     }
   ],
   "updated": "2026-12-04T07:16:00+09:00"

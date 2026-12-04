@@ -824,6 +824,14 @@ def prereg_control_gap(item):
     mctl = _re.search(r"--control-tag\s+['\"]?([A-Za-z0-9_]+)", item.get("command") or "")
     if mctl and mctl.group(1) in have and mctl.group(1) != arm:
         return None
+    # 병합(merge) 경로: 두 패널을 따로 스윕한 뒤 병합기가 `{exp}__{tag}` 이름으로 짝을 만든다
+    # (CG669 실측 2026-12-04). 이때 대조군 arm 은 --only 가 아니라 병합기의 --tag-b 산물이므로
+    # `baseline_arm` 이 `__<tag-b>` 로 끝나면 짝이 실제로 생성된다 → 거짓 경보를 내지 않는다.
+    cmd = item.get("command") or ""
+    if barm and "merge" in cmd and "--tag-b" in cmd:
+        mtb = _re.search(r"--tag-b\s+['\"]?([A-Za-z0-9_]+)", cmd)
+        if mtb and barm.endswith("__" + mtb.group(1)):
+            return None
     return (f"{item.get('id')}: `--only {','.join(tags)}` 에 대조군({cf or '미지정'}) 태그가 없고 "
             f"기록 기준선도 없다 — 판정 불가 위험(같은 런 짝 Δ 를 못 만든다)")
 
@@ -4286,6 +4294,27 @@ def _tail_robustness_note(paired):
     return " · " + " · ".join(bits), warn, True
 
 
+def _stock_attrib_note(block):
+    """종목 귀속 강건성 문구 — (문구, 경고여부). CG500.
+
+    상위5종목 제외 Δ·t 를 판정 문구에 **자동 병기**한다(문턱·판정 클래스 불변).
+    stock_attrib 가 없는 구 스키마 요약은 '미실시'로 명시하고 경고하지 않는다(회귀 계약).
+    """
+    sa = (block or {}).get("stock_attrib") if isinstance(block, dict) else None
+    if not isinstance(sa, dict) or not sa:
+        return " · 종목귀속 미실시(요약에 stock_attrib 없음 — 구 스키마)", False
+    d, t, n = sa.get("delta_wo_top"), sa.get("t_wo_top"), sa.get("n_sessions_wo")
+    if not isinstance(d, (int, float)) or not isinstance(t, (int, float)):
+        return "", False
+    top = sa.get("top") or []
+    names = ",".join(str(x.get("code")) for x in top[:5] if isinstance(x, dict))
+    share = sa.get("share_pct")
+    share_txt = f"Δ기여 {share:.0f}%" if isinstance(share, (int, float)) else "Δ기여 n/a"
+    txt = (f" · 상위5종목 제외 Δ{d:+.3f}(t {t:.2f}, 세션 {n})"
+           f" · 상위5 {names}({share_txt})")
+    return txt, bool(t < 2)
+
+
 def judge_fillable_topk_expectancy(item, parsed) -> tuple:
     """돈 지표 짝 판정 — 사전 등록(CG95): k=3 **과** k=5 둘 다
 
@@ -4409,14 +4438,16 @@ def judge_fillable_topk_expectancy(item, parsed) -> tuple:
         _overlap = ""
     _tail_first = ((fill.get(str(ks[0])) or {}).get("paired")) if ks else None
     _tail, _tail_warn, _ = _tail_robustness_note(_tail_first)
+    _sa, _sa_warn = _stock_attrib_note((fill.get(str(ks[0])) or {}) if ks else None)
     detail = (f"arm {parsed.get('arm_tag')} vs 대조군 {parsed.get('control_tag')} · "
               f"exit {parsed.get('exit')} h{parsed.get('horizon')} · stride {_stride} · 수수료 왕복 "
               f"{parsed.get('fee_roundtrip_pct')}%p · 세션 {parsed.get('n_sessions_fillable')} · "
               f"풀 중앙값 {parsed.get('pool_median_fillable')} · " + " · ".join(parts)
-              + ref + pool_rel + _overlap + _tail
+              + ref + pool_rel + _overlap + _tail + _sa
               + " · 사전문턱: 순기대>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive")
     if ok_all:
-        return ("신호있음" + (" ⚠꼬리검사 미달" if _tail_warn else "")), detail + " → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인)", first
+        return ("신호있음" + (" ⚠꼬리검사 미달" if _tail_warn else "")
+                + (" ⚠종목집중" if _sa_warn else "")), detail + " → 돈으로도 실질성 있음(승격 아님 — 라벨 정의 변경은 리뷰보드 승인)", first
     return "노이즈", detail + " → 사전등록 미충족", first
 
 
@@ -4599,14 +4630,16 @@ def judge_fillable_topk_vs_pool(item, parsed) -> tuple:
                            f"(t {_pv.get('t')} · pos/neg {_pv.get('pos')}/{_pv.get('neg')})")
     _bot = (" · 하위k: " + " · ".join(_bparts)) if _bparts else ""
     _tail, _tail_warn, _ = _tail_robustness_note(paired_by_k.get(ks_list[0]) if ks_list else None)
+    _sa, _sa_warn = _stock_attrib_note((ks.get(ks_list[0]) or {}) if ks_list else None)
     detail = (f"arm {parsed.get('arm_tag')} · 널=세션 풀 평균(무작위 k 기대) · exit "
               f"{parsed.get('exit')} h{parsed.get('horizon')} · 수수료 왕복 "
               f"{parsed.get('fee_roundtrip_pct')}%p · 세션 {parsed.get('n_sessions_fillable')} · "
               + " · ".join(parts)
               + f" · 풀평균 t {bp.get('t')} · 사전문턱: arm>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive"
-              + _bot + _tail)
+              + _bot + _tail + _sa)
     if ok_all:
-        return ("신호있음" + (" ⚠꼬리검사 미달" if _tail_warn else "")), detail + " → 모델이 시장 베타를 넘는 돈 엣지(승격은 별도 절차)", first
+        return ("신호있음" + (" ⚠꼬리검사 미달" if _tail_warn else "")
+                + (" ⚠종목집중" if _sa_warn else "")), detail + " → 모델이 시장 베타를 넘는 돈 엣지(승격은 별도 절차)", first
     return "노이즈", detail + " → 사전등록 미충족(베타 초과 미검출)", first
 
 
