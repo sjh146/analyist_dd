@@ -29,6 +29,26 @@ records what happened → risk gates read the journal".
    일일손실) 전량청산에 포함된다. 편입/제외/매도 중 무엇을 할지 **사람에게 먼저 묻는다**.
 6. 재로그인 직후 브리지는 낡은 세션을 들고 `connected:false` 로 남는다 → 감독이 3회 폴링 후
    재기동하거나 `bridge_run_admin.bat`. **계좌번호로 실계좌인지 확인**한 뒤에만 진행한다.
+   **"로그인했어"는 어느 시스템인지 말하지 않는다 — 후보 표면을 한 번에 다 찍는다.** 브로커 터미널 세션(`/health`),
+   루프 프로세스의 시작 시각, 오늘 피드 발행 시각, 그리고 이번에 만지작거리던 API 키(토큰 1콜)를 같은 패스에서 확인한다.
+   사용자는 KIS 콘솔에 로그인했을 수도, 크레온에 로그인했을 수도 있고, 후자를 확인하지 않으면 "연결됐습니다"가 거짓이 된다.
+   로그인 직후 첫 `/health` 가 **빈 응답인 것은 정상**이다(감독이 브리지를 새로 띄우는 중, 실측 10초 내 복구) —
+   한 번 보고 단정하지 말고 10초 뒤 재프로브하고, 그 사이 루프가 몇 분째 `connected:false` 로 돌았는지(진입창 전에 복구됐는지)를
+   같이 보고한다. 같은 콘솔 조작이 **키 재발급**을 동반했다면 구 키는 즉시 무효가 되므로(새 값이 오기 전까지 그 소스는 중단 상태),
+   "로그인 확인"과 "자격증명 유효"를 별개 항목으로 보고한다.
+
+**`dry_run` in the config is not the mode the process runs in — read the launcher's command line.** A run path
+that takes `--live/--dry-run` flags resolves the flag **over** the file (`--live` ⇒ dry_run False no matter what
+`config.dry_run` says), so committing `dry_run: true` changes nothing while every status line still prints the
+file's value. Measured: the owner approved two weeks of paper trading, the config was committed, and the
+supervisor's launcher kept passing `--live` — real orders went out at the next open and three fills were lost
+money on before anyone spotted the contradiction. Verify the effective mode from the running process's own
+command line (`Get-CimInstance Win32_Process | ? CommandLine -match 'run_market_loop'` / `ps -o args=`), never
+from the file, and fix the launcher in the same commit as the config. When the book still holds real positions,
+a full paper switch also simulates the **exits** and leaves them unmanaged: block new entries instead (set the
+daily entry cap to 0, both the engine cap and the runner's R2 cap) and keep the monitor live until flat, then
+switch the launcher. Say which of the two layers you changed — "모의로 전환했다" while orders still go out is the
+worst report you can give.
 
 전환 직후 확인: 스코어보드가 빈 저널에서 크래시하지 않는지, 수수료 반영(백로그 T1)이 net 기대값을
 바꾸는지 — 모의 +111원/건은 `fees=0` 인 **gross** 였다.
@@ -265,6 +285,18 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
 
 ## Editing the live order path itself
 
+- **A gate that reads the index at the open cannot see the reversal that ruins the session.** Measured: the
+  pre-open index gate passed at +0.2 %, the index then rolled from its high to −1.5 % by 09:20 while three
+  daytrading entries were filled into the slide, and all three lost. Any index/regime condition that justifies an
+  entry must be re-evaluated **per cycle** from a fresh index read (KIS `inquire-index-price`, `FID_INPUT_ISCD`
+  `0001` KOSPI / `1001` KOSDAQ), with **two** thresholds because they catch different causes — absolute day
+  change (e.g. ≤ −0.3 %) and drop from the day's own open (e.g. ≤ −0.5 %). Block new entries only, never exits,
+  fail open when the state is missing or older than a few minutes, and write the block reason into the same skip
+  line the other gates use. Two implementation constraints learned the same day: the engine does not hold an index
+  level (only `bear_guard.active`), so the value has to come from the loop or a state file it already reads; and
+  intraday index bars are **not** in the DB (today's bars load at 23:00), so never source the gate from minute data
+  mid-session.
+
 - **Swapping the broker is an adapter job, not a rewrite — but only if the order path already talks to a thin local contract.**
   When the live loop speaks HTTP to a local bridge (`/health /balance /positions /orders /daily_pnl /quotes /subscribe
   /order /cancel`), a new broker is implemented behind that same contract and the strategy/runner code does not change.
@@ -275,7 +307,18 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   (2) **paper orders** on the new API's paper domain, exercising place → unfilled-cancel → partial-fill → restart-recovery,
   confirming fill state from the broker's push channel rather than from the order response; (3) **minimum-size live**
   with the broker↔journal mismatch audit required to stay at zero. Keep the old adapter runnable until phase 3 has a
-  clean multi-day record, because the fallback is what makes the migration reversible.
+ clean multi-day record, because the fallback is what makes the migration reversible.
+ **Check that both adapters point at the same account before planning any reconciliation.** The incumbent may be a
+ different securities firm entirely (measured: the local COM adapter was Daishin/Creon while the target was Korea
+ Investment/KIS), in which case balances and P&L can never agree — phase 1 compares **quotes only**, and go-live
+ needs a funded account at the new broker plus an owner decision about the old one (leave it, or transfer).
+ An account that answers `rt_cd=0` with equity ≈ 0 is a live-but-empty account, not a broken key: read
+ `inquire-psbl-order` (`ord_psbl_cash`, `max_buy_qty`) and say the deposit needed before promising a 1-share test.
+  Phase 1 ships as a package that **cannot** trade: implement only the read endpoints behind the same contract, run the
+  two bridges on separate ports (old 8100 / new 8200) so the comparison hits both at once, and add a test asserting the
+  route table has no order/cancel path **and** the package contains no order TR id. "We have not wired orders yet" is
+  not a guarantee; a failing test is. Field mapping and the diff-tool shape: `korean-market-data-apis` →
+  `references/kis-readonly-bridge.md`.
 - **An algorithm change is not done until it has traded once in the session, as intended.** The owner's standing rule:
   "알고리즘 변경했으면 의도한 대로 잘 매매되는지 장중에 테스트해봐야 해". So every change ships with a live
   observation plan written before the restart — the concrete line to look for (order price vs the cycle quote,
@@ -517,6 +560,22 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
 ## Order pricing, unfilled orders and holdings outside the feed
 
 Four defects that look like "the strategy is bad" but are order-path mechanics, measured on one live book:
+
+- **A liquidation must only sell what the journal can attribute; an unknown holding is not yours to flatten.**
+  Measured: a name the owner bought by hand sat at the broker with no journal row, so the monitor logged
+  `no current quote; holding` every cycle (it could not price a position it did not own), and when the falling
+  book tripped R4 (−3 % day) the liquidation sold **the whole account** at market — journaled afterwards as an
+  orphan exit (`매수 행 없음`) that realised −9.7k on a 242k position the strategy never chose. Split the two sets
+  before the liquidation loop: journal open positions ⇒ sell; broker positions with no journal row ⇒ **alert once
+  with code/qty/avg and leave them alone**. The same asymmetry applies to every equity-threshold gate: an
+  unmanaged holding moves equity and fires the risk gate while the exit path cannot price or plan it, so the
+  gate's action must be "stop entries", not "flatten the account".
+- **A full stop is proven from three places, not from one `.bat`.** For "자동매매 전면 중단": disable **both**
+  scheduled tasks (the loop and its supervisor — the supervisor relaunches a killed loop within seconds), kill any
+  surviving `run_market_loop` process, then read the broker: `/positions` and `/orders` empty plus a fresh
+  `/balance`. Report the day's realised loss from the broker's own daily-PnL payload, and say which components
+  stayed running (the bridge and feed serve reads and place nothing). A halt that only disabled the task leaves a
+  live process; a halt that only killed the process comes back in 30 s.
 
 - **Never price an entry from the published feed's close; use the live quote.** The candidate's `close_price`
   is the *previous session's* close. A limit at that price fills only when the market trades back through it,
