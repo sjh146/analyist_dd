@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-04T10:20:00+09:00",
+ "updated_at": "2026-12-04T15:45:00+09:00",
  "owner": "quant-trader",
  "purpose": "장외 자율 **트레이더** 백로그. 각 항목은 재현 명령과 수치 check 를 스스로 갖고, scripts/trader_cycle.py 가 앞에서부터 pending 을 집어 실행한다. 이 파일이 없어서 협업 계약 3번(트레이더→리서처 환류)이 사람 손에만 있던 구멍을 메운다.",
  "rules": [
@@ -709,7 +709,7 @@
    "status": "pending",
    "priority": 2,
    "owner": "trader(runner)",
-   "command": "C:/Users/jhshi/Python311-32/python.exe tools/daily_pnl.py  # 평균매도(브로커) vs 저널 exit_price 비교",
+   "command": "cd /mnt/c/Users/jhshi/trader-agent && /mnt/c/Users/jhshi/Python311-32/python.exe tools/daily_pnl.py",
    "metric": "exit_slip_krw",
    "check": {
     "op": "<=",
@@ -719,10 +719,10 @@
    "evidence": "2026-11-23 실측(3건, 브로커 CpTd6032 평균매도 vs 저널 exit_price): 204620 6,067 vs 6,100 (-0.54%), 439090 16,873 vs 16,920 (-0.28%), 195940 37,968 vs 38,100 (-0.35%). 저널 sum(pnl) -342원 vs 브로커 gross -1,223원 → **차이 -881원**. 계좌 equity 변화 245,576 → 244,347 = -1,229원로 브로커 gross 와 6원 이내 일치(즉 저널이 틀린 쪽). 브로커 당일결산 매도실현손익도 -1(천원 절단)·수익률 -0.55%로 -1,223 과 정합. | 2026-11-30 09:06 재발(2/2건, 브로커 CpTd6032 /daily_pnl vs 저널): 397030 평균매도 15,637 vs 저널 exit 15,680, 073490 44,505 vs 44,650 → 저널 실현 -602원 vs 브로커 gross -796원(차 -194원). 계좌 equity 246,121→245,325(-796)=브로커 gross 와 4원 이내 정합 → 저널이 낙관 쪽.",
    "success": "청산 체결 후 저널 exit_price·pnl 이 브로커 평균 체결가(또는 체결내역 export)로 갱신되고, 저널 sum(pnl) 과 계좌 equity 변화가 청산 슬리피지 항목만큼만 벌어진다. 부분체결·거부 응답에서도 가격을 추정해 쓰지 않는다.",
    "cost": "중간",
-   "note": "T34(475830 pnl 필드)·T53(gross/net 표기)와 인접하나 별개다 — 여기서는 '기록된 가격이 체결가가 아니다'. 실주문 경로 코드라 **보호 항목**으로 두고 자동 수정하지 않는다. 대조 도구 tools/daily_pnl.py 가 이미 브로커 평균매도단가를 준다.",
+   "note": "T34(475830 pnl 필드)·T53(gross/net 표기)와 인접하나 별개다 — 여기서는 '기록된 가격이 체결가가 아니다'. 실주문 경로 코드라 **보호 항목**으로 두고 자동 수정하지 않는다. 대조 도구 tools/daily_pnl.py 가 이미 브로커 평균매도단가를 준다. | 2026-12-04 15:4x 장마감 틱(자율 수리): WSL 셸에서 `C:/...python.exe` 가 rc=127(`not found`)로 5회 연속 n/a 였다 — 트레이더 구동기는 shell=True·cwd=PROJ(WSL)로 돌므로 Windows 경로가 해석되지 않는다. `/mnt/c/...python.exe` + trader-agent cwd 로 교체(실측: 같은 명령이 `daily pnl failed: CybosPlus is not connected [not_connected]` 로 진행 → 경로 문제 해소, 남은 것은 장 종료 후 브리지/Creon 미기동뿐).",
    "created_at": "2026-11-23T15:20:00+09:00",
    "created_by": "trader(postclose)",
-   "updated_at": "2026-11-23T15:20:00+09:00",
+   "updated_at": "2026-12-04T15:45:00+09:00",
    "attempts": [
     {
      "ts": "2026-11-30T09:25+09:00",
@@ -734,7 +734,16 @@
      "outcome": "recurrence",
      "detail": "오늘 2/2 행 exit_price=트리거 호가 > 브로커 평균매도: 094940 5,950 vs 5,937(+52원) · 064260 4,020 vs 4,011(+54원). 추가로 054920 은 브로커 4주 전량 매도(평균 5,308)인데 저널 행이 open 으로 남아 청산 자체가 미기록(runner.log 에 매도 기록 없음 — 루프 밖 청산 추정, 09:18:37 강제 교체와 시점 겹침)."
     }
-   ]
+   ],
+   "result": {
+    "ts": "2026-12-04T15:37:15+09:00",
+    "value": null,
+    "check": null,
+    "verdict": "수치 없음",
+    "rc": 127,
+    "stdout_tail": "",
+    "stderr_tail": "/bin/sh: 1: C:/Users/jhshi/Python311-32/python.exe: not found"
+   }
   },
   {
    "id": "T59",
