@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-05T03:08:19+09:00",
+  "updated_at": "2026-12-05T03:17:25+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -12,6 +12,25 @@
     "07. 백로그 `command` 의 플래그는 **스크립트 파서에서 실재를 확인**한 뒤 등록하라 — champion_robust_eval 은 --out 만 받는다(--json-out 없음). 2026-11-17 CG306 이 이 오타로 rc=2 두 번, CG310 에도 같은 오타가 남아 있었다. 등록 시 `--help` 대조 1줄이면 막을 수 있다."
   ],
   "items": [
+    {
+      "id": "CG673",
+      "kind": "money_axis",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "pending",
+      "priority": 1,
+      "metric": "fillable_topk_expectancy",
+      "title": "[돈 지표·유니버스 축 종결] liq250 vs ctl200 짝 AUC Δ−0.0175(노이즈)를 체결가능 순기대(%p/세션)로 번역 — 유니버스 교체 축을 돈 근거로 닫는다",
+      "hypothesis": "CG669 실측(2026-12-05 03:13~03:17, 5폴드×3시드, 같은 창 2025-08-04~2026-11-17·같은 314일 격자): liq250 0.5176±0.0291 vs ctl200 0.5351±0.0157 · 짝Δ −0.0175 (폴드 +0.0319/−0.0448/−0.0375/+0.0001/−0.0371 · 양(+) 2/5 · 짝 t −1.34) → 사전문턱 +0.02 미달 = 노이즈, 방향은 음. 최우선 규칙 5에 따라 축 종결 근거를 AUC 가 아니라 돈으로 남긴다. 가설: AUC 가 낮은 liq250 이 돈에서도 열세(Δ<0).",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 1500 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_liq250.npz --codes-file /app/reports/overnight/panel_universe_liq250.txt --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg673_liq.jsonl --dump-all-codes --out /app/reports/overnight/cg673_liq_wf.jsonl --summary-out /tmp/cg673_a.json && OMP_NUM_THREADS=3 timeout 1500 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --dump-preds /app/reports/overnight/cg673_ctl.jsonl --dump-all-codes --out /app/reports/overnight/cg673_ctl_wf.jsonl --summary-out /tmp/cg673_b.json && OMP_NUM_THREADS=2 timeout 900 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg673_liq.jsonl --arm-tag liq250 --control-jsonl /app/reports/overnight/cg673_ctl.jsonl --control-tag ctl200 --k 5,10 --sides top --primary-side top --exit close_h --horizon 5 --stride 5 --min-value 5e9 --max-day-chg 25 --json-out /app/reports/overnight/cg673_money.json'",
+      "counterfactual": "ctl200 = 같은 런·같은 폴드·같은 시드의 CO_core30_h5 (panel_prod200_v6o_mh.npz 200종목·314일). 두 arm 모두 체결성 필터(거래대금 50억·당일등락<+25%)+수수료 왕복 0.21%p, stride 5(비중첩 h5 세션) — 널 기준선은 그날 체결가능 풀평균.",
+      "success": "사전등록(변경 금지): top5 짝Δ(liq250−ctl200) ≥ +0.1%p & t ≥ +2 → 유니버스 축 재개(리뷰보드 안건). |Δ| < 0.1%p 또는 |t|<2 → 'AUC·돈 모두 무신호'로 유니버스 교체 축 종결(done, 재개 금지). Δ ≤ −0.1%p & t ≤ −2 → 현행 소형 KOSDAQ 표본 유지가 돈에서도 정당함을 기록(축 종결 + 근거 보존).",
+      "est_minutes": 20,
+      "expected": "스윕 2회(실측 4.4분/arm) + 돈 계산 1분 ≈ 10분. 두 패널 날짜격자 동일(314일)로 짝 세션 비교 성립.",
+      "cost": "~10분 · CPU 3스레드(장외).",
+      "created_at": "2026-12-05T03:22+09:00",
+      "note": "2026-12-05 03:2x 엔지니어 자율 신설 — CG669 판정(노이즈)의 돈 지표 부록. CG671 은 선점된 id 였다(측정정합성 감사 항목) → CG673 으로 등록."
+    },
     {
       "id": "CG671",
       "kind": "measurement",
@@ -33925,7 +33944,7 @@
       "kind": "data_axis",
       "owner": "engineer",
       "affects_model": true,
-      "status": "pending",
+      "status": "done",
       "priority": 1,
       "metric": "baseline_protocol_gap",
       "summary_out": "/app/reports/overnight/cg669_univ_ab_summary.json",
@@ -33935,13 +33954,38 @@
       "counterfactual": "CO_core30_h5__ctl200 — 같은 config(게이트 ON core48·edge top30·h5·q0.30)·같은 창(--days 470 --end-date 2026-11-17)·같은 폴드(5)·같은 시드(3)를 현행 패널(panel_prod200_v6o_mh.npz, 200종목·314일·61,640행)에서 잰 arm. 두 패널의 날짜격자가 동일(2025-08-04~2026-11-17)해 폴드 경계(왼쪽 정렬)가 일치한다.",
       "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=3 timeout 36300 python -u scripts/wf_label_sweep.py --codes-file /app/reports/overnight/panel_universe_liq250.txt --panel /app/app/models/wf/panel_liq250.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_liq250.jsonl --summary-out /tmp/cg669_a.json && OMP_NUM_THREADS=3 timeout 3600 python -u scripts/wf_label_sweep.py --panel /app/app/models/wf/panel_prod200_v6o_mh.npz --days 470 --end-date 2026-11-17 --folds 5 --seeds 3 --only CO_core30_h5 --out /app/reports/overnight/cg669_ctl200.jsonl --summary-out /tmp/cg669_b.json && python -u scripts/_cg668_univ_merge.py --a /tmp/cg669_a.json --b /tmp/cg669_b.json --tag-a liq250 --tag-b ctl200 --summary-out /app/reports/overnight/cg669_univ_ab_summary.json --copy-a /app/reports/overnight/cg669_liq250_summary.json --copy-b /app/reports/overnight/cg669_ctl200_summary.json'",
       "success": "사전등록(변경 금지): 5폴드 평균 Δ(liq250 − ctl200) ≥ +0.02 이고 폴드 승률 ≥ 0.8 → 신호(승격 아님, 유니버스 축 후속). Δ < +0.02 면 '노이즈'로 유니버스 교체 축 종결 + 돈 지표(체결성 필터·수수료 왕복 0.21%p) 부록. Δ ≤ −0.02 면 '현행 소형 KOSDAQ 표본이 우연히 좋은 것'으로 기록하고 연구 유니버스 개선을 리뷰보드 안건으로 올린다.",
-      "est_minutes": 400,
+      "est_minutes": 15,
       "not_before": "2026-12-04T21:00:00+09:00",
-      "note": "2026-12-04 19:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG286/287=행 필터·가중(같은 패널), CG618=같은 규칙의 150 vs 200 슬라이스, CG315=q0.05 재현 실패 — '유니버스 규칙 자체 교체(유동성·시장구성)'는 미측정. 비용 실측: 25종목/60일 스모크 빌드 4분 → ≈4 pair/s → 250종목×314일=78,500페어 ≈5.5h → est_minutes 400(전체 소요)·timeout 36,000s(구동기가 est×90+300 로 확장). 배선: wf_label_sweep 에 --codes-file 추가(기본 None=비트동일, 스모크 rc=0) + scripts/_cg668_univ_merge.py(두 패널 요약 → 한 요약, baseline_protocol_gap 파서로 짝 Δ; 검증: Δ−0.0443·pairs 생성, 스모크 값이라 판정 아님). 코드목록: services/xgboost-ml/reports/overnight/panel_universe_liq250.txt · panel_universe_ctl200.txt. ⚠ KOSPI 는 프로덕션 유니버스(select_training_universe)와도 다르다 — 이 실험은 '연구 표본 대표성'을 재는 것이고 채택은 리뷰보드 승인 대상. ⚠ 2026-12-04 20:1x 자율 수정: ①timeout 36000→36300s(est 400분×90+300; 구동기가 덮어쓰지만 등록값도 맞춤) ②`panel_liq250.npz` 가 없어 실행 불가였다 → depends_on CG670(패널 빌드) 추가. ③prereg '판정불가' 경보는 병합기(--tag-b ctl200)가 `CO_core30_h5__ctl200` 를 만드는 경로를 구동기가 인식하도록 수리(_cg668_univ_merge.py L70-75 실측).",
+      "note": "2026-12-04 19:2x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 중복 아님: CG286/287=행 필터·가중(같은 패널), CG618=같은 규칙의 150 vs 200 슬라이스, CG315=q0.05 재현 실패 — '유니버스 규칙 자체 교체(유동성·시장구성)'는 미측정. 비용 실측: 25종목/60일 스모크 빌드 4분 → ≈4 pair/s → 250종목×314일=78,500페어 ≈5.5h → est_minutes 400(전체 소요)·timeout 36,000s(구동기가 est×90+300 로 확장). 배선: wf_label_sweep 에 --codes-file 추가(기본 None=비트동일, 스모크 rc=0) + scripts/_cg668_univ_merge.py(두 패널 요약 → 한 요약, baseline_protocol_gap 파서로 짝 Δ; 검증: Δ−0.0443·pairs 생성, 스모크 값이라 판정 아님). 코드목록: services/xgboost-ml/reports/overnight/panel_universe_liq250.txt · panel_universe_ctl200.txt. ⚠ KOSPI 는 프로덕션 유니버스(select_training_universe)와도 다르다 — 이 실험은 '연구 표본 대표성'을 재는 것이고 채택은 리뷰보드 승인 대상. ⚠ 2026-12-04 20:1x 자율 수정: ①timeout 36000→36300s(est 400분×90+300; 구동기가 덮어쓰지만 등록값도 맞춤) ②`panel_liq250.npz` 가 없어 실행 불가였다 → depends_on CG670(패널 빌드) 추가. ③prereg '판정불가' 경보는 병합기(--tag-b ctl200)가 `CO_core30_h5__ctl200` 를 만드는 경로를 구동기가 인식하도록 수리(_cg668_univ_merge.py L70-75 실측). | 2026-12-05 03:1x 재실행: 1차 완주(4.2분)했으나 구동기가 `panel meta 불일치(limit: meta=250 request=50)`로 '측정무효' 처리 — 원인은 wf_wave 가 codes_file 사용 시에도 `--limit` 기본값(50)을 요청 조건에 넣어 비교한 버그(codes_file 이면 limit 은 유니버스 선택에 쓰이지 않는다). wf_wave._req 수리 후 같은 명령으로 재측정한다. 1차 수치는 참고: liq250 0.5176±0.0291 vs ctl200 0.5351±0.0157, Δ −0.0174(폴드 +0.0319/-0.0448/-0.0375/+0.0001/-0.0371).",
       "created_at": "2026-12-04T19:22+09:00",
       "depends_on": [
         "CG670"
-      ]
+      ],
+      "attempts": [
+        {
+          "ts": "2026-12-05T03:11:34+09:00",
+          "rc": 0,
+          "verdict": "측정무효",
+          "detail": "패널 스냅샷 불일치로 요청 조건의 측정이 아니다 — 2026-12-04T18:07:31+00:00 ⚠ panel meta 불일치(스냅샷이 다름) — 이 npz 는 지금 요청과 다른 조건으로 만들어졌다: limit: meta=250 request=50 → 재빌드하거나 요청을 맞춰라(조용한 스냅샷 불일치 방지) | 원판정 같은 런 기준선 CO_core30_h5__ctl200 0.5351±0.0157 | CO_core30_h5__liq250 0.5176±0.0291(폴드 0.4823~0.5538 · 승률 0.60) · 짝Δ vs CO_",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG669_20261205-030725.log",
+          "elapsed_min": 4.2
+        },
+        {
+          "ts": "2026-12-05T03:17:25+09:00",
+          "rc": 0,
+          "verdict": "노이즈",
+          "detail": "같은 런 기준선 CO_core30_h5__ctl200 0.5351±0.0157 | CO_core30_h5__liq250 0.5176±0.0291(폴드 0.4823~0.5538 · 승률 0.60) · 짝Δ vs CO_core30_h5__ctl200 -0.0175(양(+) 2/5 [+0.0319, -0.0448, -0.0375, +0.0001, -0.0371] · 짝 t -1.34) → 최고 후보 CO_core30_h5__liq250 짝Δ -0.0175 (짝 t -1.34 — |t|<2, 레벨 잡음 구간)",
+          "log": "data/reports/me_cycle/logs/me_cycle_CG669_20261205-031304.log",
+          "elapsed_min": 4.4
+        }
+      ],
+      "result": {
+        "verdict": "노이즈",
+        "detail": "같은 런 기준선 CO_core30_h5__ctl200 0.5351±0.0157 | CO_core30_h5__liq250 0.5176±0.0291(폴드 0.4823~0.5538 · 승률 0.60) · 짝Δ vs CO_core30_h5__ctl200 -0.0175(양(+) 2/5 [+0.0319, -0.0448, -0.0375, +0.0001, -0.0371] · 짝 t -1.34) → 최고 후보 CO_core30_h5__liq250 짝Δ -0.0175 (짝 t -1.34 — |t|<2, 레벨 잡음 구간)",
+        "delta": -0.0175,
+        "per_exp": null,
+        "rc": 0
+      }
     },
     {
       "id": "CG670",

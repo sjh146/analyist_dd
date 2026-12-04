@@ -405,7 +405,15 @@ def _build_panel_locked(cache, limit, days, log=print, end_date=None, universe="
         # 재사용해 ① 피처 코드 변경 후 옛 패널 ② 유니버스·구간 변경 요청에 옛 파일 이 조용히
         # 통과했다(값은 그럴듯하게 나온다 = 조용한 스냅샷 불일치). 기본은 **경고**이고
         # PANEL_META_STRICT=1 일 때만 불일치를 예외로 올린다(사이드카 없는 레거시 패널은 막지 않음).
-        _req = {"universe": universe, "universe_seed": universe_seed, "limit": limit,
+        _req = {"universe": universe, "universe_seed": universe_seed,
+                # `limit` 은 **유니버스 선택 규칙**일 뿐이고, codes_file 이 있으면
+                # select_panel_codes 는 그 파일을 그대로 쓴다(limit 로 자르지 않는다).
+                # 실측(2026-12-05 03:0x, CG669): 빌드는 `--limit 250`(cg669_build_panel)으로
+                # 만들고 스윕은 `--codes-file 250종목` + `--limit` 미지정(기본 50)으로 읽어
+                # `limit: meta=250 request=50` 하드 불일치 → 구동기가 완주한 5폴드 짝 비교를
+                # '측정무효'로 폐기했다(숫자는 정상이었다: 250종목·314일 격자 동일).
+                # codes_file 이 있으면 limit 은 의미가 없으므로 비교에서 뺀다(요청 None = 비교 생략).
+                "limit": (None if codes_file else limit),
                 "days": days,
                 "codes_file": (os.path.basename(codes_file) if codes_file else None),
                 "codes_sig": _codes_file_sig(codes_file),
