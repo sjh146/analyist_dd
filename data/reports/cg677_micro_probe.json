@@ -1,0 +1,42 @@
+{
+ "code": "005930",
+ "ts": "2026-12-05T07:09:00+0900",
+ "endpoints": {
+  "quote_price": {
+   "n_out": 0,
+   "output1_keys": [],
+   "hits": {},
+   "sample_row": null
+  },
+  "ccnl": {
+   "n_out": 30,
+   "output1_keys": [
+    "cntg_vol",
+    "prdy_ctrt",
+    "prdy_vrss",
+    "prdy_vrss_sign",
+    "stck_cntg_hour",
+    "stck_prpr",
+    "tday_rltv"
+   ],
+   "hits": {
+    "cntg_vol": "5"
+   },
+   "sample_row": {
+    "stck_cntg_hour": "195959",
+    "stck_prpr": "190900",
+    "prdy_vrss": "-10100",
+    "prdy_vrss_sign": "5",
+    "cntg_vol": "10",
+    "tday_rltv": "84.46",
+    "prdy_ctrt": "-5.02"
+   }
+  },
+  "asking": {
+   "n_out": 0,
+   "output1_keys": [],
+   "hits": {},
+   "sample_row": null
+  }
+ }
+}
