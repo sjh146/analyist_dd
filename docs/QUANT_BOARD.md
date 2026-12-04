@@ -6290,7 +6290,7 @@ Creon 재로그인·UAC·HTS 조작 필요 없음(브리지 `connected:true`, �
 
 **사람이 직접 (대행 불가)**
 1. **⏰ Creon PLUS 로그인 → 브리지 재기동 (12-07 08:30 개장 전)**
-   왜: Creon 종료로 09:53부터 브리지 다운, Windows 파이썬 0개, 루프 12.9h 정지. 월요일 자동 시작 경로도 없다.
+   왜: Creon 종료로 09:53부터 브리지 다운, Windows 파이썬 0개, 루프 12.9h 정지. 루프 슈퍼바이저 작업은 `사용 안 함` 이라 월요일 루프 자동 기동이 없다(브리지 슈퍼바이저만 월 08:45에 돌지만 Creon 로그인이 없으면 대기만 한다).
    명령: Creon 실행 → 로그인(2개 이상 DibServer 금지) → `C:\Users\jhshi\trader-agent\bridge_run_admin.bat`(관리자 콘솔)
    검증: `curl http://127.0.0.1:8100/health` → `connected:true`, `bridge_sup.log` 에 `bridge connected`. 내가 이어서 확인: `python3 scripts/trader_cycle.py --probe bridge` → 1.0, `--probe orphans` 가 숫자로 나옴.
 2. **⏰ 킬스위치 해제 결정 (실주문 경로 재활성화 — 사람 결정)**
