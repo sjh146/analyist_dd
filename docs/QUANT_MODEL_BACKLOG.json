@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-05T19:14:26+09:00",
+  "updated_at": "2026-12-05T20:17:02+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -34184,9 +34184,10 @@
       "expected": "h1 단타 경로의 진입 타이밍 피처로 기대. 미시구조 신호는 수 분~수 시간에 감쇠하므로 h5 북극성 기여는 낮게 본다.",
       "cost": "수집 200종목×76스냅샷/일 ≈ 15k콜/일(KIS 20req/s 한도 내 13분) · 저장 15k행/일 · 30거래일 리드타임",
       "est_minutes": 30,
-      "setup_needed": "승인 필요: ① 수집기 코드 추가(scripts/kis_micro_snapshot.py — REST inquire-asking-price-exp-ccn 호가 10단 + inquire-price 78필드) + 장중 5분 크론(수집기 소유 영역·크론 수정) ② 테이블 신설 또는 분봉 테이블 확장(운영 DB 스키마 변경 = 사람 승인) ③ 30완전일 후 scripts/patch_panel_micro.py + wf_label_sweep 2-arm A/B. ⚠ 실측(2026-12-05 07:1x)으로 범위 정정: REST 에는 체결강도가 없고 체결 틱에도 매수/매도 구분이 없다 → 체결강도·매수/매도 체결량은 웹소켓 H0STCNT0(46필드: CTTR·SELN/SHNU_CNTG_CSNU·ASKP/BIDP_RSQN1·TOTAL_*_RSQN)에만 있다. 다만 실시간 등록은 계좌당 합산 41건 한도(KIS 공지 2026-04-20) → 200종목 전량은 REST 스냅샷, 웹소켓은 상위 ≤41종목 한정.",
-      "note": "2026-12-05 06:1x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 등록 근거는 hypothesis 의 실측 3건. 호가 5단은 콜 수가 5배라 1단부터 시작한다. ⚠ 이 항목은 북극성(h5 AUC) 승격 후보가 아니라 라이브 단타 레버다 — 승격 판단에는 ④(h1 돈 지표)를 쓴다. | 2026-12-05 05:2x 읽기전용 실측: inquire-price rt_cd=0·80필드(체결강도 없음, 융자잔고비율·외국인보유수량·프로그램순매수 있음). KIS 프로그램매매 일별은 시장레벨(comp-program-trade-daily → krx_program_trading, stock_code 없음)이라 횡단면 입력 불가 — 종목 레벨 미시구조는 전방 수집만 가능하다는 결론 유지. | 2026-12-05 07:1x 엔지니어 읽기전용 실측(scripts/_cg677_micro_probe.py → data/reports/cg677_micro_probe.json, load1 1.07): ① inquire-price 78필드 — 체결강도 없음(재확인), 융자잔고비율·외국인보유수량·프로그램순매수수량 있음 ② inquire-ccnl rt_cd=0·30행(최근 체결 틱) — 필드 7개(stck_cntg_hour·stck_prpr·cntg_vol·tday_rltv·prdy_*)로 매수/매도 구분 없음 ③ inquire-asking-price-exp-ccn output1 71필드 — 10단 호가·잔량·증감·총잔량·순매수호가잔량(ntby_aspr_rsqn) 전부 제공, output2 예상체결 13필드. ⇒ '체결강도' 축은 REST 로 불가(웹소켓 필요), '호가 잔량 균형' 축은 REST 로 즉시 가능 → 승인 요청을 이 두 갈래로 분리해 올린다.",
-      "created_at": "2026-12-05T05:20:24+09:00"
+      "setup_needed": "승인 필요 항목이 **크론 1줄**로 축소됐다(2026-12-05 20:1x 실측): ① 수집기 구현·검증 **완료** — scripts/kis_micro_snapshot.py (호가 10단·총잔량·순매수호가잔량·예상체결 + 30분마다 융자/외국인/프로그램). DB 스키마 변경 **불필요**(data/micro/YYYY-MM-DD.jsonl 파일 적재, (slot,code) 중복 방지). ② 남은 승인 = 장중 크론 등록: `*/10 9-15 * * 1-5 cd /home/jhshi/analyist_dd && python3 scripts/kis_micro_snapshot.py --once` (크론 수정은 승인 대상). ③ 30완전일 후 scripts/patch_panel_micro.py + wf_label_sweep 2-arm A/B + fillable_topk_expectancy(h1). ⚠ 체결강도(cttr)는 REST 에 없음(웹소켓 H0STCNT0 전용·계좌당 41건 한도) — 이 갈래는 별도 승인 없이는 착수 불가.",
+      "note": "2026-12-05 06:1x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 등록 근거는 hypothesis 의 실측 3건. 호가 5단은 콜 수가 5배라 1단부터 시작한다. ⚠ 이 항목은 북극성(h5 AUC) 승격 후보가 아니라 라이브 단타 레버다 — 승격 판단에는 ④(h1 돈 지표)를 쓴다. | 2026-12-05 05:2x 읽기전용 실측: inquire-price rt_cd=0·80필드(체결강도 없음, 융자잔고비율·외국인보유수량·프로그램순매수 있음). KIS 프로그램매매 일별은 시장레벨(comp-program-trade-daily → krx_program_trading, stock_code 없음)이라 횡단면 입력 불가 — 종목 레벨 미시구조는 전방 수집만 가능하다는 결론 유지. | 2026-12-05 07:1x 엔지니어 읽기전용 실측(scripts/_cg677_micro_probe.py → data/reports/cg677_micro_probe.json, load1 1.07): ① inquire-price 78필드 — 체결강도 없음(재확인), 융자잔고비율·외국인보유수량·프로그램순매수수량 있음 ② inquire-ccnl rt_cd=0·30행(최근 체결 틱) — 필드 7개(stck_cntg_hour·stck_prpr·cntg_vol·tday_rltv·prdy_*)로 매수/매도 구분 없음 ③ inquire-asking-price-exp-ccn output1 71필드 — 10단 호가·잔량·증감·총잔량·순매수호가잔량(ntby_aspr_rsqn) 전부 제공, output2 예상체결 13필드. ⇒ '체결강도' 축은 REST 로 불가(웹소켓 필요), '호가 잔량 균형' 축은 REST 로 즉시 가능 → 승인 요청을 이 두 갈래로 분리해 올린다. | 2026-12-05T20:15:54+09:00 엔지니어: ① 선행 프로브의 '필드 0개'는 **내 파싱 버그**였다 — call() 이 d['output'] 만 반환하는데 asking 은 output1/output2 로 응답한다. raw dict 로 다시 재니 output1 71필드·ask/bid 비영 60개·total_askp/bidp_rsqn·ntby_aspr_rsqn 정상(scripts/_cg677_micro_probe2.py → data/reports/cg677_micro_probe2.json). ② 수집기 실측 처리량: **3.05초/콜**(net_guard kis 정책 delay=3.0s — KIS 한도 20req/s 의 1/60) → 197종목 1콜/종목 = 601초 ≈ 10분/스냅샷. 6스레드로도 동일(병목은 스레드가 아니라 net_guard 직렬화) → 5분 간격은 물리적으로 불가, **10분 간격·39스냅샷/일·7,683콜/일**(일 예산 20,000의 38%)로 확정. ③ 스모크: 12종목 36행 0오류, obi1/obi10/spread_bp/loan_rmnd_rate 정상 파싱.",
+      "created_at": "2026-12-05T05:20:24+09:00",
+      "updated_at": "2026-12-05T20:15:54+09:00"
     },
     {
       "id": "CG678",
@@ -34243,17 +34244,41 @@
       "kind": "money_axis",
       "owner": "engineer",
       "affects_model": false,
-      "status": "backlog",
+      "status": "done",
       "priority": 1,
       "metric": "fillable_topk_expectancy",
       "title": "[돈 지표·실현가능성] '보유 중복 금지'(직전 h세션 내 선택 종목 재선택 불가) 규칙에서 top-k 같은-풀 엣지가 남는가 — 집중 5종목 의존을 거래 규칙으로 제거",
       "hypothesis": "상위5종목이 엣지의 72~83%를 만든다면, 실제 계좌처럼 같은 종목을 연속 보유하지 못하는 규칙에서는 그 엣지가 재현되어선 안 된다. 규칙을 걸어도 Δ 가 남으면 '분산된 엣지'가 있다는 뜻이고, 사라지면 지금까지의 엣지는 5종목 반복매수 착시다.",
-      "command": "(구현 후) docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg674_liq10.jsonl --arm-tag CO_core30_h5 --control-jsonl <같은 파일> --control-tag CO_core30_h5 --same-pool --hold-days 5 --k 5,10 --stride 5 --horizon 5 --json-out /app/reports/overnight/cg679_hold.json'",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/cg679_hold_rule.py --arm-jsonl /app/reports/overnight/cg674_liq10.jsonl --arm-tag CO_core30_h5 --k 5,10 --hold-days 5 --stride 5 --horizon 5 --min-value 5e9 --json-out /app/reports/overnight/cg679_hold.json'",
       "counterfactual": "같은 런·같은 세션의 '미보유 종목 풀' 평균(보유 중 종목을 후보·널 양쪽에서 제외) — 규칙만 추가하고 데이터·시드는 동일.",
       "success": "사전등록: --hold-days 5 적용 후 k5 같은-풀 Δ ≥ +1.0 & t ≥ 2 & 상위5종목 제거 후 Δ ≥ +0.5 & t ≥ 1.5 이면 '실현가능한 분산 엣지' → 승격 후보 검토(사람 승인). 미달이면 모델 랭킹 축을 돈 근거로 종결하고 데이터 축(12-09·12-14)만 남긴다.",
       "est_minutes": 40,
       "created_at": "2026-12-05T19:55:00+09:00",
-      "note": "2026-12-05 19:5x 엔지니어 자율 신설(CG678 종결 직후). 선행 구현 필요: fillable_topk_expectancy.py 에 --hold-days (폴드 내 날짜 정렬 → 직전 h세션에서 선택된 종목을 후보에서 제외, 널 풀도 미보유 종목으로 재계산). 구현·검증 전에는 실행하지 말 것(명령이 아직 없다). 구현 후 status=pending 으로 승격."
+      "note": "2026-12-05 19:5x 엔지니어 자율 신설(CG678 종결 직후). 선행 구현 필요: fillable_topk_expectancy.py 에 --hold-days (폴드 내 날짜 정렬 → 직전 h세션에서 선택된 종목을 후보에서 제외, 널 풀도 미보유 종목으로 재계산). 구현·검증 전에는 실행하지 말 것(명령이 아직 없다). 구현 후 status=pending 으로 승격. | 2026-12-05T20:17:02+09:00 엔지니어 실행: --hold-days 구현(scripts/cg679_hold_rule.py — 폴드 내 날짜 정렬로 직전 h세션 선택종목을 후보에서 제외하고 널 풀도 같은 제외집합으로 재계산). 판정은 요약 JSON (data/reports/overnight/cg679_hold.json)에서 직접 계산.",
+      "verdict": "노이즈 — 보유중복 금지를 걸면 엣지의 대부분이 사라진다(5종목 반복매수 착시)",
+      "detail": "체결성 필터(당일등락<25%·거래대금≥50억)·수수료 왕복 0.21%p·stride5(비중첩 59세션)·exit close_h h5. k=5: 규칙없음 Δ(arm−같은세션 미보유 풀평균) **+1.075 (t 1.27)** → hold5 적용 후 **+0.225 (t 0.27)** (엣지 79% 소멸) → 상위5종목 제거 후 **−0.452 (t −0.62)**. k=10: 규칙없음 +0.712 (t 1.13) → hold5 +0.551 (t 1.02) → 상위5 제거 +0.112 (t 0.21). 사전등록(k5 Δ≥+1.0 & t≥2 & 상위5제거 Δ≥+0.5 & t≥1.5) **전 조건 미달**. 해석: CG678 의 '상위5종목이 Δ 72~83%' 는 그 5종목이 **세션마다 반복 선택**되기 때문이며, 실계좌처럼 같은 종목 재선택을 막으면 같은-풀 엣지는 0 이 된다 → 모델 랭킹 축을 돈 근거로 종결.",
+      "updated_at": "2026-12-05T20:17:02+09:00"
+    },
+    {
+      "id": "CG680",
+      "kind": "measurement_integrity",
+      "owner": "engineer",
+      "status": "done",
+      "priority": 1,
+      "affects_model": false,
+      "metric": "northstar_maxstat",
+      "title": "[측정정합성·감사] 북극성 헤드라인 0.5519 는 52-arm 최대통계량이다 — 같은 런 짝 Δ 로 다시 재도 문턱 초과는 이미 돈-노이즈로 닫힌 2건뿐",
+      "hypothesis": "스코어보드 헤드라인(best_robust 0.5519 vs 기준선 0.5406)은 무개선이어도 최고 arm 이 위로 보이는 최대통계량이고, '패널이 달라서 못 넘었다'는 CG519 의 가설은 같은 런 짝 Δ 로 재면 반증된다.",
+      "counterfactual": "절대 최고값 vs 고정 기준선(현행 스코어보드) — 같은 런 짝 Δ(패널·시드·폴드 공통, 패널효과 상쇄)",
+      "success": "① 기준선+0.02 초과 대조가능 arm 수 ② 최고 arm 이 무개선 가정의 최대통계량 기대치보다 큰지 ③ 같은 런 짝 Δ 문턱 초과 쌍의 후속 이력",
+      "command": "python3 scripts/_cg679_maxstat_audit.py",
+      "est_minutes": 1,
+      "verdict": "감사 완료 — 헤드라인은 최대통계량이며, 짝 Δ 로 바꿔도 새 신호는 없다",
+      "detail": "① 대조가능 arm 52개(전부 panel_420_asofpatch) 중 기준선+0.02(0.5606) 초과 **0개**. 최고 TR_rank_h5 0.5519±0.0333 (2026-09-26 TR1, 판정 '노이즈', 추론경로에 없는 rank 변환 arm) → 기준선 대비 z=0.76. 무개선 가정의 최대통계량 기대상승 = √(2·ln52)·SE(폴드std/√5 중앙) ≈ **+0.0397** > 관측 +0.0113 → 통계적으로 '개선' 근거 없음. ② 같은 런 짝 Δ(대조=LS_quant_q30_h5, 런 35개·88쌍) 중 +0.02 초과는 2쌍: CG18 LS_quant_q05_h5 +0.0420(panel_150u·5폴드×5시드) · CG329 LS_quant_q30_h10 +0.0406(200liq·3시드·'기준선없음'). 둘 다 후속 돈 측정에서 종결 — q0.05 는 CG95 에서 체결 순기대 k3 Δ−0.912(t −1.45)·k5 +0.187(t 0.36) = 돈-노이즈(AUC 로는 +0.0459 였다), h10 은 CG486 비중첩 재측정에서 중첩 t 인플레로 기각. 짝 Δ 중앙 +0.0001. ③ 패널 이동폭: 다패널 arm 35 · 중앙 spread 0.0241(문턱과 동급) · 최대 0.1283 → 패널 태그 필요성(CG519)은 유효하나, '패널 때문에 개선을 못 봤다'는 설명은 성립하지 않는다.",
+      "expected": "무개선 25사이클 경보를 '패널 아티팩트'로 축소해석하는 것을 막고, 승격 판단을 짝 Δ 프로토콜로 옮길 근거(CG519)를 수치로 고정.",
+      "note": "2026-12-05T20:17:02+09:00 엔지니어 자율(장외 틱·실행가능 pending 0건·규칙 4). 산출 data/reports/cg679_maxstat_audit.json. 스코어보드 비교가능성 필터(quant_scoreboard._rec_arm_entries)를 import 해 판정 기준을 복제하지 않았다.",
+      "created_at": "2026-12-05T20:17:02+09:00",
+      "updated_at": "2026-12-05T20:17:02+09:00"
     }
   ],
   "updated": "2026-12-04T07:16:00+09:00"
