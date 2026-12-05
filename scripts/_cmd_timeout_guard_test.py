@@ -100,6 +100,25 @@ def test_warnings():
     sk = m.timeout_selfcheck_warnings([{"id": "D", "status": "done", "est_minutes": 45,
                                        "command": AUDIT_CMD}])
     check("done 항목은 경고 대상 아님", sk == [])
+    # night cap (2026-12-06 CG464): timeout 이 est 보다 작은 것이 '설계'인 항목.
+    cap_w = m.timeout_selfcheck_warnings([{"id": "CAP", "status": "pending", "est_minutes": 480,
+                                          "timeout_is_cap": True,
+                                          "command": AUDIT_CMD.replace("timeout 1800", "timeout 28800")}])
+    check("timeout_is_cap 항목은 경고 없음(야간 상한)", cap_w == [])
+    cap_n = m.timeout_selfcheck_warnings([{"id": "CAP2", "status": "pending", "est_minutes": 480,
+                                          "timeout_is_cap": True,
+                                          "command": "docker exec x python a.py"}])
+    check("timeout_is_cap 이어도 timeout 이 없으면 경고", len(cap_n) == 1 and "timeout" in cap_n[0])
+    cap_cmd, cap_chg, _, _ = m.effective_command_for({"est_minutes": 480, "timeout_is_cap": True,
+                                                     "command": AUDIT_CMD.replace("timeout 1800",
+                                                                                  "timeout 28800")})
+    check("timeout_is_cap 항목은 실행 시 timeout 을 올리지 않는다(야간 창 보존)",
+          cap_chg == [] and "timeout 28800" in cap_cmd)
+    nocap_cmd, nocap_chg, _, _ = m.effective_command_for({"est_minutes": 480,
+                                                         "command": AUDIT_CMD.replace("timeout 1800",
+                                                                                      "timeout 28800")})
+    check("같은 항목이라도 선언이 없으면 예전대로 올린다(가드 유지)",
+          nocap_chg == [(28800, 43500)] and "timeout 43500" in nocap_cmd)
     ne = m.timeout_selfcheck_warnings([{"id": "E", "status": "pending", "command": AUDIT_CMD}])
     check("est_minutes 없으면 판단하지 않음", ne == [])
 

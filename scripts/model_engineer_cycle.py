@@ -757,10 +757,18 @@ def effective_command_for(item):
 
     로직을 순수 함수로 빼 두면 자체점검(_cmd_timeout_guard_test)이 컨테이너·부작용 없이
     "명령의 timeout 이 실제로 올라가는가"를 검증할 수 있다(가드가 장식이 되는 것을 막는다).
+
+    `timeout_is_cap: true` 인 항목은 예외다 — 그 timeout 은 '예상 소요의 1.5배 여유'가 아니라
+    **야간 벽시계 상한**이고, 상한에서 잘리는 것은 설계다(체크포인트로 다음 밤에 재개).
+    실측(2026-12-06): CG464 는 timeout 28,800(8h, 23:00 착수 → 07:00 종료)로 밤 창에 맞췄는데
+    est_minutes=480 때문에 이 함수가 실행 시점에 43,500(12.1h)로 올려 버려 11:00 까지 CPU 를
+    잡는 구조였다(장중 가드는 '시작'만 막는다). 상한 선언 항목은 올리지 않는다.
     """
     cmd = (item or {}).get("command") or ""
     t = command_timeout_seconds(cmd)
     need = required_timeout_seconds((item or {}).get("est_minutes"))
+    if (item or {}).get("timeout_is_cap") and t is not None:
+        return cmd, [], t, need
     if need and t is not None and t < need:
         new_cmd, chg = widen_command_timeouts(cmd, need)
         return new_cmd, chg, t, need
@@ -861,6 +869,9 @@ def timeout_selfcheck_warnings(items):
         if est and t is None:
             out.append(f"{it.get('id')}: est_minutes={est:g} 인데 명령에 컨테이너 `timeout` 이 없다"
                        f" — 벽시계 상한 미설정")
+        elif it.get("timeout_is_cap"):
+            # 상한 선언 항목(timeout_is_cap): timeout 이 est 보다 작은 것은 설계다.
+            continue
         elif need and t is not None and t < need:
             out.append(f"{it.get('id')}: 명령 timeout {t}s < est {est:g}분 기준 필요 {need}s"
                        f" — 실행은 {need}s 로 올려서 돌리지만 **등록값도 고쳐라**")
