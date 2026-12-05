@@ -271,6 +271,17 @@ def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
                 v=verdict,
             )
         )
+    manual_rows = [r for r in closed if str(r.get("screener") or "") == "manual"]
+    if manual_rows:
+        lines.append("")
+        lines.append("### 수동 보유 청산 (전략 채점 제외)")
+        for row in manual_rows:
+            lines.append(
+                f"- {(row.get('name') or '')[:8]}({row['code']}) {row['qty']}주 "
+                f"{float(row.get('pnl') or 0):+,.0f}원 · 진입가 미기록(수동 매수) · "
+                f"{str(row.get('exit_reason') or '')[:44]}"
+            )
+
     if cancelled:
         lines.append("")
         lines.append("### 주문 취소(체결 없음) — 채점 제외")
