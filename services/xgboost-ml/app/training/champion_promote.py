@@ -30,6 +30,7 @@ Usage (in the xgboost-ml container, cwd ``/app``):
 
 import argparse
 import glob
+import hashlib
 import json
 import logging
 import os
@@ -51,6 +52,30 @@ LIVE_SCORE_GATE_PATH = os.environ.get(
     "PROMOTE_LIVE_SCORE_GATE",
     os.path.join(_ML_ROOT, "app", "models", "promote_live_score_gate.json"))
 LIVE_SCORE_GATE_TTL_H = float(os.environ.get("PROMOTE_LIVE_SCORE_TTL_H", "6"))
+
+
+def _artifact_sig(d: str) -> Optional[str]:
+    """모델 3종 내용 지문. 파일이 없으면 None.
+
+    WHY(2026-12-05 22:30 실측): 롤백 감시가 '직전 챔피언'으로 되돌렸는데 그 백업이 현재
+    챔피언과 **바이트 동일**이었다(md5 e8d1955d…). 그런데도 승격 경로가 백업 생성 +
+    `champion/robust_auc.json` 재작성(protocol 이 'val split' 로 덮임) + 교체로그 append 를
+    수행해 기준선 메타데이터가 조용히 바뀌었다. 아티팩트가 같으면 '승격'이 아니다.
+    """
+    if not d or not os.path.isdir(d):
+        return None
+    h = hashlib.sha256()
+    found = False
+    for name in MODEL_FILES:
+        p = os.path.join(d, name)
+        if not os.path.exists(p):
+            continue
+        found = True
+        h.update(name.encode())
+        with open(p, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    return h.hexdigest() if found else None
 
 
 def _read_live_score_gate(candidate_dir: str) -> Dict:
@@ -557,6 +582,18 @@ def promote(
         result["status"] = "blocked_live_score"
         result["reason"] = "라이브 스코어 게이트 미통과 — 승격 거부: " + live_gate["why"]
         logger.error("promote blocked: %s", result["reason"])
+        return result
+
+    # ── no-op 승격 차단 (2026-12-05 실측) ────────────────────────────────────────
+    #  롤백 감시가 같은 아티팩트를 '직전 챔피언'으로 골라 되돌리면 백업·기준선 메타·교체로그만
+    #  새로 쓰이고 모델은 그대로다(실측: prev 해시 == champion 해시). 기준선 robust_auc.json 의
+    #  protocol 이 'val split' 로 덮여 다음 후보 비교가 다른 자로 재게 되므로 여기서 멈춘다.
+    cand_sig, champ_sig = _artifact_sig(candidate_dir), _artifact_sig(champion_dir)
+    if cand_sig is not None and cand_sig == champ_sig:
+        result["status"] = "noop_identical"
+        result["reason"] = ("candidate artifact is byte-identical to incumbent — 승격 아님"
+                            "(백업·기준선 메타·교체로그를 건드리지 않는다)")
+        logger.warning("promote skipped: %s", result["reason"])
         return result
 
     backup = _backup_champion(champion_dir)

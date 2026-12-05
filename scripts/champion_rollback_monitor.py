@@ -36,6 +36,7 @@ REFRESH = os.path.join(REPO, "data", "reports", "rollback_evidence.json")
 PAIRED = os.path.join(REPO, "data", "reports", "rollback_paired_test.json")
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from objective import load as load_objective  # noqa: E402
+from _model_artifact import artifact_sig, prev_dir_for_ts  # noqa: E402
 
 
 def _read_json(path):
@@ -198,6 +199,17 @@ def verdict(obj: dict, swap=None, repo: str = REPO) -> dict:
     out.update({"champion_pct": champ_exp, "prev_pct": prev_exp,
                 "champion_auc": champ_ev.get("robust_auc"), "prev_auc": prev_ev.get("robust_auc"),
                 "degrade": round(champ_exp - prev_exp, 4)})
+    # 2026-12-05 실측: 되돌림 대상(prev_dir)이 현재 챔피언과 **바이트 동일**이면 되돌릴 것이 없다.
+    #  그런데도 실행하면 백업·기준선 메타·교체로그만 새로 써서 증거 신선도 경보가 오탐으로 켜지고,
+    #  5세션마다 같은 no-op 이 반복된다(prev 해시 == champion 해시).
+    models_dir = os.path.join(repo, "services/xgboost-ml/app/models")
+    target = prev_dir_for_ts(models_dir, swap.get("ts")) or os.path.join(models_dir, prev_dir)
+    champ_sig = artifact_sig(os.path.join(models_dir, "champion"))
+    if champ_sig is not None and champ_sig == artifact_sig(target):
+        out.update({"verdict": "already_rolled_back",
+                    "detail": (f"되돌림 대상 {os.path.basename(str(target))} 이 현재 챔피언과 동일한 "
+                               f"아티팩트 — 되돌릴 것이 없다(no-op 실행 금지)")})
+        return out
     if champ_exp - prev_exp <= degrade_pct:
         out.update({"verdict": "rollback",
                     "detail": (f"승격 챔피언 순기대 {champ_exp:+.3f}%p < 백업 {prev_exp:+.3f}%p "
@@ -212,6 +224,12 @@ def verdict(obj: dict, swap=None, repo: str = REPO) -> dict:
 
 def execute_rollback(prev_dir: str, log=print) -> dict:
     """직전 챔피언으로 되돌린다(라이브 스코어 토큰은 env 로 우회 — '이전에 라이브였던' 모델이다)."""
+    target = os.path.join(MODELS, prev_dir)
+    champ_sig = artifact_sig(os.path.join(MODELS, "champion"))
+    if champ_sig is not None and champ_sig == artifact_sig(target):
+        # 2026-12-05 실측: 대상이 현재 챔피언과 같은 아티팩트면 실행하지 않는다(백업·메타·로그 오염).
+        return {"ran": False, "status": "noop_identical",
+                "detail": f"{prev_dir} 이 현재 챔피언과 동일 — 되돌림 생략"}
     cmd = ["docker", "exec", "-e", "PROMOTE_LIVE_SCORE_ENFORCE=0", "-w", "/app", "stock_xgboost_ml",
            "python", "-m", "app.training.champion_promote",
            "--candidate", f"app/models/{prev_dir}", "--champion", "app/models/champion",

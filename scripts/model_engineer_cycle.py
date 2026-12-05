@@ -49,6 +49,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from _paths import proj, proj_dir
+from _model_artifact import last_real_swap_ts
 
 PROJ = os.environ.get("ME_PROJ", proj_dir())
 BACKLOG = os.path.join(PROJ, "docs/QUANT_MODEL_BACKLOG.json")
@@ -8623,15 +8624,15 @@ def _champion_evidence_stale(ev) -> str:
     틱 헤드라인이 **이전 아티팩트의 성적**을 '배포 챔피언'으로 계속 인용하고 있었다. 지금 배포
     모델을 같은 프로토콜로 재채점하면 2폴드 0.5169(2026-01~05 창)로 값이 다르다.
     표시 전용 — 판정·기준선·카운터는 건드리지 않는다.
+
+    WHY(실측 2026-12-05 22:30): champion_swaps 의 마지막 줄이 **아티팩트 무변경 no-op 롤백**
+    (prev 해시 == champion 해시)이어도 '최근 승격'으로 읽혀 위 경보가 오탐으로 켜졌다.
+    이제 실제로 모델이 바뀐 마지막 스왑만 기준으로 삼는다(`_model_artifact.last_real_swap_ts`).
     """
     try:
-        swaps = os.path.join(PROJ, "data/reports/champion_swaps.jsonl")
-        last_ts = ""
-        with open(swaps, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    last_ts = (json.loads(line).get("ts") or "")[:19]
+        models_dir = os.path.join(PROJ, "services/xgboost-ml/app/models")
+        last_ts = last_real_swap_ts(os.path.join(PROJ, "data/reports/champion_swaps.jsonl"),
+                                    models_dir)
         if not last_ts:
             return ""
         ev_ts = str(ev.get("created_at") or ev.get("measured_at") or "")[:19]
