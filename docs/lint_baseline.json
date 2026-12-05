@@ -649,7 +649,7 @@
     "trader-agent/trader_core/bridge_client.py": 13,
     "trader-agent/trader_core/clockcheck.py": 5,
     "trader-agent/trader_core/config.py": 264,
-    "trader-agent/trader_core/engine.py": 173,
+    "trader-agent/trader_core/engine.py": 174,
     "trader-agent/trader_core/feed.py": 14,
     "trader-agent/trader_core/fees.py": 10,
     "trader-agent/trader_core/journal.py": 17,
