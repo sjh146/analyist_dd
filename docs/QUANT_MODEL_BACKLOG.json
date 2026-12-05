@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-05T07:07:54+09:00",
+  "updated_at": "2026-12-05T19:14:26+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -29,7 +29,7 @@
       "expected": "10폴드×3시드 = 30 cell ≈ 4~6분(실측 10.7 cell/min) + 돈 계산 1분.",
       "cost": "~6분 · CPU 3스레드(장외).",
       "created_at": "2026-12-05T03:30+09:00",
-      "note": "2026-12-05 03:3x 엔지니어 자율 신설 — CG673 신호의 강건성 검정. 같은-풀 기준을 쓰는 이유: ctl200 모집단은 50억 필터로 80% 제거돼 arm 과 모집단이 달라 짝Δ만으로는 랭킹 스킬을 못 가른다(CG673 실측).",
+      "note": "2026-12-05 03:3x 엔지니어 자율 신설 — CG673 신호의 강건성 검정. 같은-풀 기준을 쓰는 이유: ctl200 모집단은 50억 필터로 80% 제거돼 arm 과 모집단이 달라 짝Δ만으로는 랭킹 스킬을 못 가른다(CG673 실측). | 2026-12-05 19:4x 엔지니어 판정 확정(같은-풀 집중도 재측정 — 도구에 --same-pool 신설 후 기존 10폴드 덤프 재채점, 재학습 0): k5 같은-풀 Δ+1.198%p(iid t 1.44 · 블록부트 t 1.83 p0.029 · 32/28세션) · 상위5종목 기여 83.3%(056080·402340·005930·295310·090710) · 그 5종목 제거 후 Δ+0.154(t 0.19) · 절반 앞 +3.41/뒤 −0.01(unstable). 255세션(5폴드) 같은-풀 재현: Δ+2.014(t 2.08·블록 2.30)이나 잔여 +0.710(t 0.83). → 사전문턱(k5 Δ≥+1.0 & t≥2 & 잔여 Δ≥+0.5 & t≥1.5) 미달 = **상위5종목 집중 산물**. 판정 '노이즈' 유지 · 유니버스 축(liq250 vs ctl200) 종결.",
       "attempts": [
         {
           "ts": "2026-12-05T03:33:06+09:00",
@@ -45,8 +45,38 @@
         "detail": "[대조군 태그=arm → arm-vs-arm 비교 무효(짝 ties 240/240) → 널(세션 풀평균) 비교로 대체] arm CO_core30_h5 · 널=세션 풀 평균(무작위 k 기대) · exit close_h h5 · 수수료 왕복 0.21%p · 세션 280 · k=3 arm +2.012%p/세션 · 풀평균 +0.457 · Δ(arm−풀) +1.556(t 1.63) · 양세션 55.0% · 분할 both_positive [+2.145/+1.880] ✗ · k=5 arm +1.572%p/세션 · 풀평균 +0.457 · Δ(arm−풀) +1.115(t 1.34) · 양세션 55.0% · 분할 unstable [+3.156/-0.012] ✗ · 풀평균 t 0.61 · 사전문턱: arm>0 & Δ≥+0.1%p & t≥2 & 분할 both_positive · 부호검정 p=1.000(30/30) · 상위3세션 제거 Δ+0.577(t 0.71) · 상위5종목 제외 Δ-1.796(t -3.23, 세션 60) · 상위5 402340,005930,010120,295310,347700(Δ기여 -225138365443117088%) → 사전등록 미충족(베타 초과 미검출)",
         "delta": 1.5558,
         "per_exp": null,
-        "rc": 0
-      }
+        "rc": 0,
+        "same_pool_check": {
+          "tool": "scripts/fillable_topk_expectancy.py --same-pool (2026-12-05 신설)",
+          "ten_fold_60sess": {
+            "k5_delta": 1.198,
+            "t_iid": 1.44,
+            "t_block": 1.83,
+            "p_one_sided": 0.029,
+            "pos": 32,
+            "neg": 28,
+            "halves": {
+              "front": 3.41,
+              "back": -0.01,
+              "stable": "unstable"
+            },
+            "top5_share_pct": 83.3,
+            "delta_wo_top5": 0.154,
+            "t_wo_top5": 0.19
+          },
+          "five_fold_255sess": {
+            "k5_delta": 2.014,
+            "t_iid": 2.08,
+            "t_block": 2.3,
+            "halves": "both_positive",
+            "top5_share_pct": 72.3,
+            "delta_wo_top5": 0.71,
+            "t_wo_top5": 0.83
+          },
+          "verdict": "노이즈 — 집중도 사전문턱(잔여 Δ≥+0.5·t≥1.5) 미달, 10폴드 t<2. 축 종결."
+        }
+      },
+      "closure": "2026-12-05 19:4x — 유니버스 축 종결: liq250 의 같은-풀 엣지는 10폴드에서 t 1.44, 상위5종목 제거 시 +0.154(t 0.19), 뒤 절반 0. 유니버스·모집단 교체로는 돈 엣지가 생기지 않는다(재개 금지)."
     },
     {
       "id": "CG673",
@@ -65,7 +95,7 @@
       "expected": "스윕 2회(실측 4.4분/arm) + 돈 계산 1분 ≈ 10분. 두 패널 날짜격자 동일(314일)로 짝 세션 비교 성립.",
       "cost": "~10분 · CPU 3스레드(장외).",
       "created_at": "2026-12-05T03:22+09:00",
-      "note": "2026-12-05 03:2x 엔지니어 자율 신설 — CG669 판정(노이즈)의 돈 지표 부록. CG671 은 선점된 id 였다(측정정합성 감사 항목) → CG673 으로 등록. | 2026-12-05 03:19~03:23 실행: 스윕 2arm rc=0(각 4.1분) 후 돈 계산이 태그 불일치(--arm-tag liq250 ≠ 덤프 태그 CO_core30_h5)로 rc=2 → 태그를 덤프 exp 로 맞춰 재계산(03:2x)해 판정. ctl 단독 재계산(cg673_ctlonly_money.json)으로 같은-풀 엣지 분해.",
+      "note": "2026-12-05 03:2x 엔지니어 자율 신설 — CG669 판정(노이즈)의 돈 지표 부록. CG671 은 선점된 id 였다(측정정합성 감사 항목) → CG673 으로 등록. | 2026-12-05 03:19~03:23 실행: 스윕 2arm rc=0(각 4.1분) 후 돈 계산이 태그 불일치(--arm-tag liq250 ≠ 덤프 태그 CO_core30_h5)로 rc=2 → 태그를 덤프 exp 로 맞춰 재계산(03:2x)해 판정. ctl 단독 재계산(cg673_ctlonly_money.json)으로 같은-풀 엣지 분해. | 2026-12-05 19:4x 판정 철회: CG674 의 같은-풀 재측정이 뒤집었다 — 엣지 +2.43%p 는 상위5종목 83% 집중, 제거 후 +0.154(t 0.19), 뒤 절반 −0.01(iid t 1.44). '신호(축 재개)'는 5폴드 기하 산물로 철회하고 유니버스 축을 종결한다(수치는 CG674.result.same_pool_check).",
       "attempts": [
         {
           "ts": "2026-12-05T03:23:50+09:00",
@@ -81,7 +111,8 @@
         "rc": 0,
         "per_exp": null,
         "detail": "fillable(50억 필터·당일등락<25%·수수료 0.21%p·stride5·255세션): k5 liq250 +3.043%/세션 vs ctl200 +0.168% → 짝Δ +2.874 (t 2.58 · 38/17 · 블록부트 t 3.06 p0.0013 · 앞 +4.95/뒤 +1.20 both_positive) · k10 Δ +1.939 (t 1.74). 같은-풀 엣지: liq250 +2.43 (t 2.53) vs ctl200 +0.34 (t 0.51, 자체 풀평균 −0.169). ⚠ 교란: 필터로 ctl200 행 39,850(80%) 제거 vs liq250 5,912(8.5%) — 두 arm 의 거래 모집단이 다르고, 델타의 50.6%가 상위 5종목(제거 시 +1.61 t 1.46), 뒤 절반 +1.20(t 0.56)로 약함 → '유니버스·모집단 효과 + 부분적 랭킹 스킬'로 읽고 승격 아님·후속 검증 필요",
-        "delta": 2.8743
+        "delta": 2.8743,
+        "revised_by": "CG674 (2026-12-05 19:4x) — 같은-풀 집중도 미달"
       },
       "closure": "2026-12-05: CG674(10폴드 같은-풀: k5 Δ+1.115 t1.34, 상위5종목 제거 시 −1.796 t−3.23)와 CG675(전시장 유동성 사다리: Q5−Q1 +0.273 t0.69, 비단조)에서 재현 실패 → 5폴드 신호는 폴드기하+모집단 차이 산물. 유니버스 축 노이즈 종결."
     },
@@ -34156,6 +34187,73 @@
       "setup_needed": "승인 필요: ① 수집기 코드 추가(scripts/kis_micro_snapshot.py — REST inquire-asking-price-exp-ccn 호가 10단 + inquire-price 78필드) + 장중 5분 크론(수집기 소유 영역·크론 수정) ② 테이블 신설 또는 분봉 테이블 확장(운영 DB 스키마 변경 = 사람 승인) ③ 30완전일 후 scripts/patch_panel_micro.py + wf_label_sweep 2-arm A/B. ⚠ 실측(2026-12-05 07:1x)으로 범위 정정: REST 에는 체결강도가 없고 체결 틱에도 매수/매도 구분이 없다 → 체결강도·매수/매도 체결량은 웹소켓 H0STCNT0(46필드: CTTR·SELN/SHNU_CNTG_CSNU·ASKP/BIDP_RSQN1·TOTAL_*_RSQN)에만 있다. 다만 실시간 등록은 계좌당 합산 41건 한도(KIS 공지 2026-04-20) → 200종목 전량은 REST 스냅샷, 웹소켓은 상위 ≤41종목 한정.",
       "note": "2026-12-05 06:1x 엔지니어 자율 신설(장외 틱·실행가능 pending 0건·규칙 4). 등록 근거는 hypothesis 의 실측 3건. 호가 5단은 콜 수가 5배라 1단부터 시작한다. ⚠ 이 항목은 북극성(h5 AUC) 승격 후보가 아니라 라이브 단타 레버다 — 승격 판단에는 ④(h1 돈 지표)를 쓴다. | 2026-12-05 05:2x 읽기전용 실측: inquire-price rt_cd=0·80필드(체결강도 없음, 융자잔고비율·외국인보유수량·프로그램순매수 있음). KIS 프로그램매매 일별은 시장레벨(comp-program-trade-daily → krx_program_trading, stock_code 없음)이라 횡단면 입력 불가 — 종목 레벨 미시구조는 전방 수집만 가능하다는 결론 유지. | 2026-12-05 07:1x 엔지니어 읽기전용 실측(scripts/_cg677_micro_probe.py → data/reports/cg677_micro_probe.json, load1 1.07): ① inquire-price 78필드 — 체결강도 없음(재확인), 융자잔고비율·외국인보유수량·프로그램순매수수량 있음 ② inquire-ccnl rt_cd=0·30행(최근 체결 틱) — 필드 7개(stck_cntg_hour·stck_prpr·cntg_vol·tday_rltv·prdy_*)로 매수/매도 구분 없음 ③ inquire-asking-price-exp-ccn output1 71필드 — 10단 호가·잔량·증감·총잔량·순매수호가잔량(ntby_aspr_rsqn) 전부 제공, output2 예상체결 13필드. ⇒ '체결강도' 축은 REST 로 불가(웹소켓 필요), '호가 잔량 균형' 축은 REST 로 즉시 가능 → 승인 요청을 이 두 갈래로 분리해 올린다.",
       "created_at": "2026-12-05T05:20:24+09:00"
+    },
+    {
+      "id": "CG678",
+      "kind": "money_axis",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "done",
+      "priority": 2,
+      "metric": "fillable_topk_expectancy",
+      "title": "[돈 지표·집중도] 어느 arm 이든 '상위5종목 제거 후'에도 같은-풀 엣지가 남는가 — 기존 덤프 3종 횡단 스캔",
+      "hypothesis": "CG674 에서 liq250 의 같은-풀 엣지 83%가 5종목에서 나왔다. 같은 집중 구조가 ctl200·배포 챔피언(h1)에도 있으면 지금까지의 모든 '같은-풀 엣지'는 종목 집중 산물이고, 모델 랭킹 축은 닫아야 한다.",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/<dump>.jsonl --arm-tag <tag> --control-jsonl <같은 파일> --control-tag <같은 tag> --same-pool --k 5 --stride <h> --horizon <h> --json-out /app/reports/overnight/cg678_<arm>.json'  // 실행한 3종: cg673_liq(liq250 h5 stride5) · cg673_ctl(ctl200 h5 stride5) · cg474_champ_preds(champ h1 stride1)",
+      "counterfactual": "세션별 체결가능 풀평균(무작위 k 기대 − 수수료 0.21%p) — arm 자기 점수를 null 로 쓴다.",
+      "success": "사전등록: 같은-풀 Δ≥+1.0 & t≥2 & 잔여(상위5종목 제외) Δ≥+0.5 & t≥1.5 를 동시에 만족하는 arm 이 1개 이상이면 '광범위 엣지 존재' → 다음 실험 대조군으로 승격. 0개면 '랭킹 스킬은 소수 종목 의존'으로 모델 랭킹 축 종결 근거.",
+      "est_minutes": 5,
+      "created_at": "2026-12-05T19:50:00+09:00",
+      "note": "2026-12-05 19:5x 엔지니어 자율(CG674 종결 직후, pending 0건). --same-pool 은 이번에 신설한 옵션 — 종전 같은 파일/태그 관용구는 arm-vs-arm 퇴화 짝을 요약에 남겼고, stock_attrib 의 집중도 귀속도 'arm 바스켓' 기준이라 풀 대비 잔여 엣지를 잴 수 없었다.",
+      "result": {
+        "verdict": "노이즈 — 어떤 arm 도 집중도 문턱 통과 못함",
+        "liq250_h5": {
+          "delta": 2.014,
+          "t_iid": 2.08,
+          "t_block": 2.3,
+          "halves": "both_positive",
+          "sessions": 255,
+          "top5_share_pct": 72.3,
+          "delta_wo_top5": 0.71,
+          "t_wo_top5": 0.83
+        },
+        "ctl200_h5": {
+          "delta": 1.065,
+          "t_iid": 1.48,
+          "t_block": 1.31,
+          "halves": "both_positive",
+          "sessions": 255,
+          "top5_share_pct": 66.4,
+          "delta_wo_top5": 0.611,
+          "t_wo_top5": 0.95
+        },
+        "champ_h1": {
+          "delta": 0.142,
+          "t_iid": 1.0,
+          "halves": "unstable",
+          "sessions": 255,
+          "top5_share_pct": 116.0,
+          "delta_wo_top5": -0.002,
+          "t_wo_top5": -0.01
+        },
+        "detail": "3개 arm 모두 상위5종목 제거 후 t ≤ 0.95(liq250 +0.710/t0.83 · ctl200 +0.611/t0.95 · champ +(-0.002)/t-0.01). liq250·ctl200 의 같은-풀 델타 크기가 비슷해 '유니버스 교체 효과'도 아니다. 배포 챔피언 h1 은 같은-풀 Δ+0.14(t1.0)로 무작위 대비 우위가 없고, 상위5종목 기여가 100%를 넘는다(그 5종목이 없으면 음수)."
+      }
+    },
+    {
+      "id": "CG679",
+      "kind": "money_axis",
+      "owner": "engineer",
+      "affects_model": false,
+      "status": "backlog",
+      "priority": 1,
+      "metric": "fillable_topk_expectancy",
+      "title": "[돈 지표·실현가능성] '보유 중복 금지'(직전 h세션 내 선택 종목 재선택 불가) 규칙에서 top-k 같은-풀 엣지가 남는가 — 집중 5종목 의존을 거래 규칙으로 제거",
+      "hypothesis": "상위5종목이 엣지의 72~83%를 만든다면, 실제 계좌처럼 같은 종목을 연속 보유하지 못하는 규칙에서는 그 엣지가 재현되어선 안 된다. 규칙을 걸어도 Δ 가 남으면 '분산된 엣지'가 있다는 뜻이고, 사라지면 지금까지의 엣지는 5종목 반복매수 착시다.",
+      "command": "(구현 후) docker exec stock_xgboost_ml sh -c 'cd /app && python -u scripts/fillable_topk_expectancy.py --arm-jsonl /app/reports/overnight/cg674_liq10.jsonl --arm-tag CO_core30_h5 --control-jsonl <같은 파일> --control-tag CO_core30_h5 --same-pool --hold-days 5 --k 5,10 --stride 5 --horizon 5 --json-out /app/reports/overnight/cg679_hold.json'",
+      "counterfactual": "같은 런·같은 세션의 '미보유 종목 풀' 평균(보유 중 종목을 후보·널 양쪽에서 제외) — 규칙만 추가하고 데이터·시드는 동일.",
+      "success": "사전등록: --hold-days 5 적용 후 k5 같은-풀 Δ ≥ +1.0 & t ≥ 2 & 상위5종목 제거 후 Δ ≥ +0.5 & t ≥ 1.5 이면 '실현가능한 분산 엣지' → 승격 후보 검토(사람 승인). 미달이면 모델 랭킹 축을 돈 근거로 종결하고 데이터 축(12-09·12-14)만 남긴다.",
+      "est_minutes": 40,
+      "created_at": "2026-12-05T19:55:00+09:00",
+      "note": "2026-12-05 19:5x 엔지니어 자율 신설(CG678 종결 직후). 선행 구현 필요: fillable_topk_expectancy.py 에 --hold-days (폴드 내 날짜 정렬 → 직전 h세션에서 선택된 종목을 후보에서 제외, 널 풀도 미보유 종목으로 재계산). 구현·검증 전에는 실행하지 말 것(명령이 아직 없다). 구현 후 status=pending 으로 승격."
     }
   ],
   "updated": "2026-12-04T07:16:00+09:00"

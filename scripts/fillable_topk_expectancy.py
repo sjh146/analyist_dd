@@ -329,7 +329,8 @@ def stock_attribution(rows, k, rt_pct, ctl_series, top_n=5, reverse=False):
     return {
         "top_n": top_n,
         "top": [{"code": c, "contrib_sum": round(v, 4), "n_sessions": counts[c]} for c, v in top],
-        "share_pct": (round(100.0 * sum(v for _, v in top) / total, 1) if total else None),
+        "share_pct": (round(100.0 * sum(v for _, v in top) / total, 1)
+                      if total and abs(total) > 1e-9 else None),
         "delta_wo_top": round(mu, 4),
         "t_wo_top": round(t, 3),
         "n_sessions_wo": len(deltas),
@@ -617,6 +618,10 @@ def main(argv=None) -> int:
                     help="YYYY-MM-DD — 이 날짜 이후 세션만 채점(창 분해용). 기본 None=전체")
     ap.add_argument("--date-to", default=None,
                     help="YYYY-MM-DD — 이 날짜 이전(포함) 세션만 채점. 기본 None=전체")
+    ap.add_argument("--same-pool", action="store_true", default=False,
+                    help="대조군을 '그날 필터통과 풀평균(무작위 k 기대)'으로 둔다 — 종목·집중도 귀속을 "
+                         "풀 기준으로 재는 유일한 경로(CG674). 켜면 control 은 POOL 로 표기되고 "
+                         "k.<k>.paired / stock_attrib 는 모두 pool 대비 값이 된다.")
     ap.add_argument("--json-out", default=None)
     a = ap.parse_args(argv)
     ks = [int(x) for x in str(a.k).split(",") if x.strip()]
@@ -627,6 +632,18 @@ def main(argv=None) -> int:
     OVERLAP_BLOCK = (a.overlap_block if a.overlap_block is not None
                      else (a.horizon if a.horizon > 1 else 0))
 
+    # ── 자기비교 가드 (2026-12-05 CG674 실측) ────────────────────────────────────
+    # WHY: CG674 는 '같은-풀 엣지'를 보려고 --arm-jsonl == --control-jsonl (같은 태그)로 돌렸고,
+    # 도구는 이를 막지 않아 모든 paired Δ 가 0(ties=전세션)인 퇴화 결과를 정상 요약으로 냈다.
+    # 구동기는 그 0 을 읽어 '노이즈'로 판정 = 사전등록 기준(같은-풀 Δ≥+1.0·t≥2)을 아예 채점하지
+    # 않았다. 의도된 같은-풀 측정은 --same-pool 로만 허용한다(그 경로는 baseline_pool 을 대조군으로
+    # 삼아 기존 판정기가 그대로 읽는다).
+    _same_input = (os.path.abspath(a.arm_jsonl) == os.path.abspath(a.control_jsonl)
+                   and (a.arm_tag or None) == (a.control_tag or None))
+    if _same_input and not a.same_pool:
+        print("[FAIL] arm 과 control 이 같은 파일·같은 태그다 → paired Δ 는 정의상 전부 0(퇴화). "
+              "같은-풀 기준을 재려면 --same-pool 을 붙여라.", file=sys.stderr)
+        return 2
     arm, bad_a = load_rows(a.arm_jsonl, a.arm_tag)
     ctl, bad_c = load_rows(a.control_jsonl, a.control_tag)
     if not arm or not ctl:
@@ -719,6 +736,11 @@ def main(argv=None) -> int:
         # 널 기준선(무작위 k 기대 = 풀 평균). arm 행 기준 — 두 arm 의 필터 통과 집합은
         # 같으므로(같은 dump·같은 종목·날짜) 어느 쪽에서 계산해도 동일하다.
         bpool = pool_series(fa, rt_pct)
+        if a.same_pool and bpool:
+            # 대조군 = 그날 체결가능 풀평균 → paired Δ = 같은-풀 엣지, stock_attrib = 풀 기준 집중도.
+            bc = {k: dict(bpool) for k in ks}
+            out["control_tag"] = "POOL"
+            out["same_pool"] = True
         block["baseline_pool"] = {
             "desc": "세션별 풀 평균(필터 통과 종목 동일비중) − 수수료 = 무작위 k 바스켓 기대값",
             "stat": stat(list(bpool.values())), "halves": halves(bpool),
