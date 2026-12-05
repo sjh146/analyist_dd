@@ -95,6 +95,34 @@ which is the only source that survives a market order, a partial fill and a time
 - **Prices are not fees.** This pass rewrites prices only; the fee column stays at 0, so the repaired P&L is
   still gross. Say gross when you quote it (§5).
 
+## 2d. The reconciler needs a live bridge — when it is down, repair from the captured broker payload
+
+`reconcile_journal.py` (and anything built the same way) verifies the broker side before it writes, so with
+the bridge down it exits `bridge unavailable: … timed out` and repairs **nothing**. That is correct for the
+classes where the broker must be asked (is it flat? is the order still working?), but a row whose broker
+evidence you already hold does not need the bridge — leaving it open corrupts every later statistic.
+
+- **Close it from the executed-basis figures you already captured** (`avg_buy_price`, `avg_sell_price`,
+  `sell_qty` from the daily-PnL payload), recomputing `pnl = (exit − entry) × qty − fees` with the same rate
+  model the live close path uses, and put the provenance in `exit_reason` (e.g. `reconcile: 브로커 실현 근거
+  보정 — 브리지 미가동`). Never substitute a live quote for the fill (the market is closed and a quote is
+  not a fill), and never leave `pnl` NULL on a position the broker no longer holds.
+- **A position the strategy never bought is not a strategy trade.** When the liquidation closed a holding
+  that has no journal buy row (owner's manual position), record its P&L but tag the row with a distinct
+  attribution value (e.g. `screener='manual'`) so per-path slots, win rate and expectancy exclude it while the
+  day total still reconciles with the broker. Then make the daily report show it in a **separate block**
+  ("수동 보유 청산 — 전략 채점 제외"): a table whose rows sum to less than the headline total reads as an
+  arithmetic error, and the next reader stops trusting both numbers.
+- **Never print a sell price as an entry price just to fill the columns.** For a row with no buy leg, the
+  journal's `price` is the sell price, so an entry→exit line renders `11,790 → 11,790` beside a −10k P&L.
+  Print quantity + P&L + "진입가 미기록(수동 매수)" instead of two numbers that look like a flat trade.
+- **Verify with two independent sums before reporting**: open rows = 0, and the day's realised total equals
+  the sum of the corrected rows, agreeing with the broker's equity delta to within fees/rounding. If the
+  two disagree, the entry leg is still wrong — fix it before quoting the number.
+- **A mock/single-cycle run surfaces this class for free**: running the loop `--once` in mock mode printed a
+  `CLOSE needs price … journal open, broker flat, no unfilled order; fix with tools/reconcile_journal.py`
+  line. Treat that output as a defect list, not as noise from a test run.
+
 ## 3. Verify before restarting
 
 Re-run the performance/self-tuning step in read-only mode to see corrected statistics, check the

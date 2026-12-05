@@ -84,6 +84,24 @@ entries_today = max(journal_count, len(codes with buy_qty > 0 today + working bu
    discarded exit is kept in `algo_json.reopened_exit`). Re-run: convergence can take two passes.
 5. Never invent a price. Broker fill price, or an explicitly passed value — otherwise report and stop.
 
+### 브리지 자체가 죽어 있으면(주말·HTS 미로그인) 도구가 아니라 장부로 고친다
+
+`tools/reconcile_journal.py` 는 브로커 대조가 전제라서 브리지가 없으면 `bridge unreachable: timed out`
+으로 아무 일도 못 한다. 그때는 **이미 확보한 브로커 실현값**(`/daily_pnl` 의 `avg_buy_price`·`avg_sell_price`)을
+근거로 Windows 인터프리터에서 그 행만 닫는다. 절차:
+
+1. 고칠 행을 먼저 읽어 상태를 확인한다(`exit_ts is null`, `price`, `qty`). 매수 행이 없는 고아 매도 행이면
+   `pnl` 이 0 으로 남아 있어 일지 합계가 브로커와 어긋난다.
+2. `pnl = (exit−entry)×qty`, `fees = 왕복 요율모델`(매수 수수료 + 매도 수수료 + 매도 세금)로 계산해
+   `exit_ts`·`exit_price`·`pnl`·`fees`·`exit_reason` 을 채운다. `exit_reason` 에 **근거를 문장으로** 남긴다
+   (예: "브로커 실현(매도 4@5308) 근거 보정 — 브리지 미가동"). 가격을 추정하지 않는다.
+3. **수동 보유(봇이 사지 않은 포지션)는 `screener='manual'` 로 표기한다.** 그래야 일지·경로별 성적표에서
+   전략 채점 대상에서 빠지고(승률·기대값 오염 방지), 그날 총 손익에는 포함된다. 표기를 비우면
+   성적표에서 조용히 사라지고 P&L 에서는 빠지지 않아 두 리포트가 영원히 안 맞는다.
+4. 보정 후 **파생 리포트를 다시 생성**하고(매매일지·테제·스코어보드) 미청산 행 수가 0 인지 센다.
+   이때 일지에 "수동 보유 청산" 절을 따로 만들어 전략 채점과 분리해 보여준다 — 총액만 고치고 표에
+   안 보이면 다음 사람이 또 같은 손실을 전략 손실로 읽는다.
+
 ## Tooling isn't optional
 
 ```bat

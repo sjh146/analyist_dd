@@ -279,7 +279,7 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
 
 - 상세: `references/live-path-self-audit.md` — 불변식 자동 감사 루프(브로커↔저널 불일치, 손절 미집행, 미체결 주문제존, 유동성 위반)와 일일 개선 큐 설계
 
-- 상세: `references/paper-signal-grading.md` — 무주문(dry_run) 전환·분봉 채점 절차(진입시각 이후 봉만, 청산 유형별 분해, 사전 판정기준)
+- 상세: `references/paper-signal-grading.md` — 무주문(dry_run) 전환·분봉 채점 절차(진입시각 이후 봉만, 청산 유형별 분해, 사전 판정기준) + **표본이 너무 작아 백테스트가 불가능한 새 진입규칙을 '신호 기록기'(틱 단위 판정, 주문 경로 밖)로 먼저 내보내는 방법**
 
 - 상세: `references/cost-audit.md` — 실비용 감사(fees 컬럼 0 알람 → 요율 계상 → 트리거 대비 체결 슬리피지 → 합산 재판정 → 지정가 청산 배선 계약·진입 추격 측정)
 
@@ -296,6 +296,13 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   level (only `bear_guard.active`), so the value has to come from the loop or a state file it already reads; and
   intraday index bars are **not** in the DB (today's bars load at 23:00), so never source the gate from minute data
   mid-session.
+- **같은 게이트를 '종목 vs 시장' 상대강도로 확장할 때는 피드의 `regime` 블록을 쓴다 — 엔진이 지수를 따로 조회할 필요가 없다.**
+  피드 payload 의 `regime` 에는 이미 `kospi_change_pct`·`kosdaq_change_pct` 가 실려 오고, 러너는 같은 블록에서 `*_level` 을
+  읽어 `set_index_context()` 에 넣고 있다 → 그 옆에 `set_market_change()` 한 줄을 붙이는 것이 최소 변경점이다. 게이트는
+  `종목 당일등락률 − 시장등락률 ≤ 문턱(예 −0.5%p)` 일 때만 차단하고, 지수 값이 없으면 **fail-open**(사유는 기존 skip line 에),
+  단타 경로에만 적용한다. 측정 근거(50거래일·4,906표본·비용 0.23% 차감): 시장 대비 약한 종목 **−0.040%/건**,
+  강한 종목 **+0.408%/건** — 이득의 원천은 '약한 종목 배제'이고 '강한 종목만 매수'는 초과이득이 없었다.
+  같은 측정에서 고점 0.5% 이내(추격) +0.131% < 0.5~2% +0.353% < 2%+ +0.393% 이므로 **추격 축과 상대강도 축은 별개**로 둔다.
 
 - **Swapping the broker is an adapter job, not a rewrite — but only if the order path already talks to a thin local contract.**
   When the live loop speaks HTTP to a local bridge (`/health /balance /positions /orders /daily_pnl /quotes /subscribe
@@ -319,6 +326,20 @@ The two inputs every risk gate depends on can lie, and neither failure raises an
   route table has no order/cancel path **and** the package contains no order TR id. "We have not wired orders yet" is
   not a guarantee; a failing test is. Field mapping and the diff-tool shape: `korean-market-data-apis` →
   `references/kis-readonly-bridge.md`.
+- **When the owner orders the incumbent broker deleted outright, delete it only after the new adapter covers every
+  capability the loop actually calls — and make the deletion reversible.** Diff the two capability sets before touching
+  files: a read-only adapter that lacks `/orders` makes the loop's own order preflight fail **closed**, so every entry is
+  refused while health, balance and quotes all look perfect (measured: the replacement served quotes/balance/positions/
+  daily_pnl but no `/orders`, `/order`, `/cancel`, and the loop logged "/orders preflight failed — refusing to place an
+  order" every cycle). Implement the missing endpoints behind the same contract first (open-orders list, place, cancel,
+  dry-run default plus an explicit env switch to send), prove them with route-level tests, and only then delete:
+  `git tag <broker>-final-archive-<date>` → sweep with `grep -rn '<backend name>\|<old port>'` (code, defaults, docs,
+  preflight process checks, tools) → flip the defaults (backend name, base URL, `--broker` help, config defaults) →
+  update the tests that pin the old default and the preflight's process check into a `/health` probe. Expect the suite
+  total to drop by the deleted package's own tests; quote that number in the report instead of implying lost coverage
+  ("819 → 751, the 68 that went were the deleted package's"). And if the order path has not yet traded live, say it in
+  the same breath — "removed, order path unvalidated" is a different claim from "verified working", and the tag is what
+  lets the next session restore the fallback.
 - **An algorithm change is not done until it has traded once in the session, as intended.** The owner's standing rule:
   "알고리즘 변경했으면 의도한 대로 잘 매매되는지 장중에 테스트해봐야 해". So every change ships with a live
   observation plan written before the restart — the concrete line to look for (order price vs the cycle quote,
@@ -697,6 +718,22 @@ exit row's `exit_order`/`exit_quote`, not from the branch you added.
   or just inside the best bid, watch one fill, and report the difference from the last price as the operator's
   own slippage — never as the strategy's. The cancel call also needs **both** `order_no` and `code`; an
   `order_no`-only request is refused and the still-working order keeps the sellable quantity at 0.
+
+## Post-close: 오늘 매매를 원칙으로 채점한 일지를 자동으로 남긴다
+
+원칙 기반 매매(손익비·주도주·거래대금·추격금지·손절준수·청산근거)를 쓰는 북에서는, 마감 후 **거래별 채점 일지**를
+자동 생성하는 것이 다음 세션의 규칙 조정 근거가 된다(파일 + 평일 크론, 예: `reports/trade_journal/YYYY-MM-DD.md`).
+
+- 채점 항목은 게이트와 **같은 이름**으로: 손익비(목표/손절) · 상대강도(종목 등락률 − 그날 전 종목 같은 시각 수익률 **중앙값**) ·
+  거래대금 · 거래량 배수 · 고점 근접도 · 손절 준수(실현 손실 ≤ 손절폭+슬리피지 여유) · 청산 근거(규칙 청산 vs 사고/청산 대행).
+  지수 데이터 없이도 상대강도는 **횡단면 중앙값 프록시**로 계산되므로 "지수가 없어서 못 쓴다"는 변명이 성립하지 않는다.
+- 분류는 두 가지가 핵심이다: **수익인데 위반이 있으면 '운'**(반복 금지로 기록), **손실인데 전부 통과면 '원칙 준수 손실'**(방식은
+  유지). 이 분류가 없으면 우연한 수익이 규칙으로 승격되고, 옳은 손실이 규칙 폐기 근거로 쓰인다.
+- **거래량 배수는 분봉 `volume` 이 NULL 인 원천이 섞여 있으면 계산되지 않는다**(실측: Naver 분봉 volume 전부 NULL, KIS 만 존재).
+  분봉 누적 거래량으로 진입 시점 배수를 만들려다 0/None 이 나오면 **일봉 `volume` ÷ 20거래일 평균**으로 대체하고,
+  어느 쪽으로 쟀는지 일지에 적는다 — 지표 이름만 같고 기준이 다른 수치를 비교하면 게이트 근거가 흔들린다.
+- 일지의 용도는 판정이 아니라 **위반의 조기 발견**이다. 위반 항목이 반복되면(같은 항목 3건 이상) 다음 세션 전에
+  **게이트 하나만** 조정하고, 일지에는 조정 전후 수치를 나란히 남긴다.
 
 ## Reporting to the owner
 
