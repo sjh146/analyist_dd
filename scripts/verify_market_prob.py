@@ -20,13 +20,15 @@ import argparse
 import json
 import sys
 import os
+
+import _paths
 import sqlite3
 from datetime import date, datetime, timedelta
 
 import psycopg2
 
 LEDGER = "/home/jhshi/analyist_dd/data/reports/market_prob_ledger.jsonl"
-JOURNAL = "/mnt/c/Users/jhshi/trader-agent/journal/trade_journal.sqlite3"
+JOURNAL = str(_paths.journal_path())
 
 
 def load_env(path: str = "/home/jhshi/analyist_dd/.env") -> None:

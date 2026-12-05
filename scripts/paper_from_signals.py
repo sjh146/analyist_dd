@@ -26,9 +26,11 @@ from pathlib import Path
 
 import psycopg2
 
+import _paths
+
 SIGNAL_FILES = {
-    "strict": "/mnt/c/Users/jhshi/trader-agent/breakout_signals_rt.jsonl",
-    "near": "/mnt/c/Users/jhshi/trader-agent/breakout_near_rt.jsonl",
+    "strict": str(_paths.signal_path("strict")),
+    "near": str(_paths.signal_path("near")),
 }
 VARIANTS = {
     "V1_현행": {"stop": 1.2, "target": 1.5},

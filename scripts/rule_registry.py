@@ -1,3 +1,4 @@
+import _paths
 """규칙 레지스트리 — 지금 우리가 쓰는 매매 규칙을 '가설 → 측정 → 판정'으로 관리한다.
 
 왜 필요한가: 규칙이 코드·config·크론에 흩어져 있어 "이 규칙이 검증됐나?"를 매번
@@ -25,7 +26,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 REGISTRY = Path("/home/jhshi/analyist_dd/data/state/rule_registry.json")
-JOURNAL = "/mnt/c/Users/jhshi/trader-agent/journal/trade_journal.sqlite3"
+JOURNAL = str(_paths.journal_path())
 
 SEED = {
     "updated": "2026-11-28",

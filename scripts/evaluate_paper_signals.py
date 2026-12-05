@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+
+import _paths
 import sqlite3
 from datetime import date, timedelta
 
-DB = "/mnt/c/Users/jhshi/trader-agent/journal/trade_journal.sqlite3"
+DB = str(_paths.journal_path())
 OUT = "/home/jhshi/analyist_dd/data/reports/paper_signals.jsonl"
 
 

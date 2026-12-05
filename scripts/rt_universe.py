@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 import os
+
+import _paths
 import sys
 import urllib.request
 from pathlib import Path
@@ -49,7 +51,7 @@ def fetch_feed() -> dict:
 def held_codes() -> list[str]:
     import sqlite3
 
-    path = "/mnt/c/Users/jhshi/trader-agent/journal/trade_journal.sqlite3"
+    path = str(_paths.journal_path())
     if not os.path.exists(path):
         return []
     conn = sqlite3.connect(path)
