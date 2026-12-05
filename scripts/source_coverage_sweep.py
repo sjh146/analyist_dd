@@ -30,7 +30,9 @@ import subprocess
 import sys
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PANEL = "/app/app/models/wf/panel_prod200.npz"      # 컨테이너 경로(청정 패널)
+PANEL = "/app/app/models/wf/panel_prod200.npz"      # 폴백(구 기본값) — default_panel() 이 신선 패널을 우선
+PANEL_HOST_DIR = os.path.join(PROJ, "services", "xgboost-ml", "app", "models", "wf")
+PANEL_CTR_DIR = "/app/app/models/wf"
 EVID = os.path.join(PROJ, "data", "reports", "source_coverage_sweep.json")
 
 # 게이트 문턱
@@ -81,6 +83,43 @@ def psql(sql: str, timeout: int = 90) -> list[list[str]]:
     return [l.rstrip().split("|") for l in out.stdout.splitlines() if l.strip()]
 
 
+def default_panel() -> str:
+    """커버리지 분모로 쓸 **현행 생산 패널**을 고른다(하드코딩 금지).
+
+    WHY (2026-12-05 실측): 기본값이 panel_prod200.npz(구간 ~2026-09-23)에 묶여 있어,
+    그 뒤에 적재된 원천은 커버리지가 **창 비중첩 때문에** 낮게 나왔다.
+    minute_close_bars(2026-11-10~, 938종목): 낡은 패널 0.425(BLOCKED) vs 현행 생산 패널
+    panel_prod200_v6o_mho 0.990 → 사유가 '커버리지'가 아니라 '이력 19일<250' 인데도
+    스윕은 커버리지 미달로 보고했다. 게이트 문턱은 그대로 두고 '어느 유니버스로 재는가'만
+    고친다(문서화된 2026-11-18 --panel 인자와 같은 취지, 이제 기본값에 적용).
+    """
+    try:
+        best = None
+        for fn in os.listdir(PANEL_HOST_DIR):
+            if not (fn.startswith("panel_prod200") and fn.endswith(".npz")):
+                continue                       # 생산 유니버스(prod200) 계열만 — 실험용 패널 제외
+            host = os.path.join(PANEL_HOST_DIR, fn)
+            code = ("import numpy as np;z=np.load(%r,allow_pickle=True);"
+                    "print(len(set(str(x) for x in z['codes'])),len(set(str(x) for x in z['dates'])))"
+                    % (os.path.join(PANEL_CTR_DIR, fn),))
+            out = subprocess.run(["docker", "exec", "stock_xgboost_ml", "python", "-c", code],
+                                 capture_output=True, text=True, timeout=120)
+            if out.returncode != 0:
+                continue
+            try:
+                n_codes, n_days = (int(x) for x in out.stdout.split())
+            except ValueError:
+                continue
+            if n_codes < 150 or n_days < MIN_DAYS:
+                continue                       # 게이트를 채울 수 있는 전구간 패널만
+            mt = os.path.getmtime(host)
+            if best is None or mt > best[0]:
+                best = (mt, os.path.join(PANEL_CTR_DIR, fn))
+        return best[1] if best else PANEL
+    except OSError:
+        return PANEL
+
+
 def panel_codes(panel: str | None = None) -> tuple[set[str], dict]:
     """청정 패널의 종목 코드 + 스냅샷(파일 mtime·행수·기간) — 증거 형식 요구사항.
 
@@ -89,8 +128,9 @@ def panel_codes(panel: str | None = None) -> tuple[set[str], dict]:
     실측(2026-11-18): krx_short_selling 306종목 중 panel_prod200 과 겹침 25/200=0.125(BLOCKED)
     이지만 신선 패널(panel_200liq_ffill_2605)과는 176/200=0.880 → 커버리지 판정이 패널 선택에
     따라 뒤집힌다. 게이트(cover≥0.75·days≥250)는 그대로 두고 '어느 유니버스로 재는가'만 바꿀 수 있게 한다.
+    (2026-12-05: 기본값을 default_panel() 로 — 낡은 상수를 기본으로 쓰면 같은 오탐이 재발한다.)
     """
-    panel = panel or PANEL
+    panel = panel or default_panel()
     code = ("import numpy as np,os,json;z=np.load(%r,allow_pickle=True);"
             "d=sorted(set(str(x) for x in z['dates']));"
             "print(','.join(sorted(set(str(x) for x in z['codes']))));"
@@ -175,6 +215,13 @@ def classify(r: dict) -> str:
     cover, days = r.get("panel_cover_frac") or 0.0, r.get("n_days") or 0
     if cover >= MIN_COVER and days >= MIN_DAYS:
         return "NEW_CANDIDATE"
+    # 사유를 남긴다 — '커버리지 미달'과 '이력 미달'은 다음 행동이 다르다(배선 vs 수집 대기).
+    why = []
+    if cover < MIN_COVER:
+        why.append(f"커버 {cover:.3f}<{MIN_COVER}")
+    if days < MIN_DAYS:
+        why.append(f"이력 {days}<{MIN_DAYS}")
+    r["gate_reason"] = " · ".join(why)
     return "BLOCKED"
 
 
@@ -195,16 +242,22 @@ def render_md(res: dict) -> str:
             r["verdict"], r["table"], r.get("rows", ""), r.get("n_codes", ""),
             r.get("n_days", ""), r.get("panel_cover_frac", ""),
             CLOSED_NOTE.get(r["table"], "") if r["verdict"] == "CLOSED"
-            else (UNDER_TEST.get(r["table"], "") if r["verdict"] == "UNDER_TEST" else "")))
+            else (UNDER_TEST.get(r["table"], "") if r["verdict"] == "UNDER_TEST"
+                  else (r.get("gate_reason", "") if r["verdict"] == "BLOCKED" else ""))))
     L += ["", "판정 뜻: WIRED=이미 피처 배선 · CLOSED=실측 무정보/부분커버 확정 · "
               "MARKET_LEVEL=종목축 없음(횡단면 입력 불가) · STATIC=종목상수/메타 · "
-              "BLOCKED=게이트 미달 · NEW_CANDIDATE=피처 배선 실험 등록 대상", ""]
+              "BLOCKED=게이트 미달 · NEW_CANDIDATE=피처 배선 실험 등록 대상",
+          "",
+          "⚠ `패널커버` 는 **전 이력 기준**(그 표에 한 번이라도 등장한 패널 종목 비율)이다 — 최근 수집량·"
+          "신선도는 재지 않는다(그건 source_freshness_gate 담당). 따라서 커버 1.00 이어도 최근 적재가"
+          "끊겼을 수 있다. 반대로 이력 게이트(250거래일)는 신설 원천에 대해 1년 가까이 도달 불가이므로, "
+          "신규 원천은 이 스윕이 아니라 **단기창 조기 스크린**(CG643 방식)으로 먼저 판정한다.", ""]
     return "\n".join(L)
 
 
 def sweep(json_out: str = EVID, panel: str | None = None) -> dict:
     """전 테이블 채점 → 증거 JSON 기록 → 결과 dict. (구동기에서 import 해 쓰는 진입점)"""
-    panel = panel or PANEL
+    panel = panel or default_panel()
     pc, snap = panel_codes(panel)
     tabs = introspect()
     rec = chunked_batch(tabs, pc)
@@ -238,15 +291,20 @@ def summary_line(res: dict) -> str:
     n_blocked = sum(1 for r in rows if r["verdict"] == "BLOCKED")
     n_closed = sum(1 for r in rows if r["verdict"] == "CLOSED")
     n_market = sum(1 for r in rows if r["verdict"] == "MARKET_LEVEL")
-    return (f"신규 후보 없음 (BLOCKED {n_blocked} · CLOSED {n_closed} · 시장레벨 {n_market} "
-            "→ 남은 레버는 수집 데이터뿐)")
+    # 커버는 되는데 이력만 짧은 원천 — 배선 게이트(250일)는 못 넘지만 단기창 조기 스크린은 가능하다.
+    early = [r["table"] for r in rows if r["verdict"] == "BLOCKED"
+             and (r.get("panel_cover_frac") or 0) >= MIN_COVER and (r.get("n_days") or 0) >= 20]
+    tail = (f" · 조기스크린 가능(이력만 미달) {len(early)}: {', '.join(early[:4])}"
+            if early else "")
+    return (f"신규 후보 없음 (BLOCKED {n_blocked} · CLOSED {n_closed} · 시장레벨 {n_market}"
+            f"{tail} → 남은 레버는 수집 데이터뿐)")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", dest="json_out", default=EVID)
     ap.add_argument("--panel", default=None,
-                    help="커버리지 기준 패널(npz). 미지정 = PANEL 상수(현행 기본, 무회귀)")
+                    help="커버리지 기준 패널(npz). 미지정 = default_panel() (현행 생산 패널 자동 선택)")
     a = ap.parse_args()
 
     res = sweep(a.json_out, a.panel)
@@ -263,7 +321,8 @@ def main() -> int:
         det = " · ".join(f"{k}={r.get(k)}" for k in ("rows", "n_codes", "n_days", "panel_cover_frac")
                          if r.get(k) is not None)
         note = (CLOSED_NOTE.get(r["table"], "") if r["verdict"] == "CLOSED"
-                else (UNDER_TEST.get(r["table"], "") if r["verdict"] == "UNDER_TEST" else ""))
+                else (UNDER_TEST.get(r["table"], "") if r["verdict"] == "UNDER_TEST"
+                      else (r.get("gate_reason", "") if r["verdict"] == "BLOCKED" else "")))
         print(f"  [{r['verdict']:13}] {r['table']:24} {det}" + (f"  ↳ {note}" if note else ""))
     print("게이트: " + summary_line(res))
     print(f"증거: {a.json_out}")
