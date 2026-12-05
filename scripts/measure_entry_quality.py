@@ -29,6 +29,9 @@ MIN_VALUE = 5_000_000_000
 ATR_MIN, ATR_MAX = 4.75, 10.3
 
 
+"""시간 컬럼은 HHMMSS 형식이므로 앞 4자리만 쓴다."""
+
+
 def load_env(path: str = "/home/jhshi/analyist_dd/.env") -> None:
     if not os.path.exists(path):
         return
@@ -66,7 +69,7 @@ def fetch() -> tuple[dict, dict, dict]:
     """)
     bars: dict[tuple[str, object], list[tuple[int, float, float]]] = defaultdict(list)
     for code, date, t, price, vol in cur.fetchall():
-        bars[(str(code), date)].append((int(t), price, vol or 0.0))
+        bars[(str(code), date)].append((int(str(t)[:4]), price, vol or 0.0))
     conn.close()
     return daily, bars, {}
 
