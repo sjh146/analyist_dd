@@ -235,6 +235,17 @@ def is_cancelled(entry: dict) -> bool:
     return "cancel" in reason.lower() or (price <= 0 and float(entry.get("pnl") or 0) == 0)
 
 
+def load_paper(day: str) -> dict | None:
+    path = os.path.join("/home/jhshi/analyist_dd/data/state", f"paper_trades_{day}.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        try:
+            return json.load(handle)
+        except ValueError:
+            return None
+
+
 def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
     os.makedirs(OUT_DIR, exist_ok=True)
     closed = [r for r in rows if r.get("exit_ts")]
@@ -310,6 +321,27 @@ def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
             lines.append("- 분류 **운**: 수익이지만 원칙 위반이 있어 반복 금지")
         elif pnl <= 0 and not failed:
             lines.append("- 분류 **원칙 준수 손실**: 방식은 옳았으니 반복 허용")
+        lines.append("")
+
+    paper = load_paper(day)
+    if paper:
+        lines.append("## 모의 검증 (신호 기반 · 실제 주문 없음)")
+        lines.append(f"- 신호 {paper['signals']}건 (strict {paper['strict']} / near {paper['near']}) · "
+                     f"모의체결 {len(paper['trades'])}건 · 비용 {paper['cost_pct']}% · 상한 {paper['hold_cap_min']}분")
+        lines.append("")
+        lines.append("| 청산규칙 | 건수 | 기대값 | 승률 | 목표 | 손절 | 시간 |")
+        lines.append("|--|--|--|--|--|--|--|")
+        for name, stat in paper["summary"].items():
+            lines.append(f"| {name} | {stat['n']} | {stat['avg']:+.3f}% | {stat['win']:.1%} | "
+                         f"{stat['target']} | {stat['stop']} | {stat['time']} |")
+        lines.append("")
+        if paper["trades"]:
+            best = max(paper["trades"], key=lambda t: t["mfe_pct"])
+            worst = min(paper["trades"], key=lambda t: t["mae_pct"])
+            lines.append(f"- 최대 상승(MFE) {best['mfe_pct']:+.2f}% {best['code']} {best['time']} · "
+                         f"최대 하락(MAE) {worst['mae_pct']:+.2f}% {worst['code']} {worst['time']}")
+            lines.append("- 손익비: V1 1:1.25(원칙 P1 1:3 미달) · V2 1:3 · V3 1:6.7 — 어느 쪽이 나은지는 V열 비교로 판정")
+            lines.append("- 장중 수급(외인·기관)은 T+1만 제공 → P2 판정은 확인불가로 남김")
         lines.append("")
 
     lines.append("## 감정 기록 (직접 작성)")
