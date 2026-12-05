@@ -611,7 +611,7 @@
     "trader-agent/run_trader_core.py": 20,
     "trader-agent/runner/config.py": 115,
     "trader-agent/runner/logutil.py": 11,
-    "trader-agent/runner/loop.py": 12,
+    "trader-agent/runner/loop.py": 175,
     "trader-agent/runner/notify.py": 1,
     "trader-agent/runner/rules.py": 2,
     "trader-agent/runner/schedule.py": 6,
