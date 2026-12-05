@@ -5,46 +5,46 @@
   "dry_run": false,
   "params": {
     "from": "2025-08-01",
-    "to": "2026-12-01"
+    "to": "2026-12-03"
   },
-  "rows": 850580,
+  "rows": 850586,
   "codes": 2718,
   "date_range": [
     "2025-08-01",
-    "2026-12-01"
+    "2026-12-03"
   ],
   "nonzero_ratio": {
     "event_level_20d": {
-      "nnz_ratio": 0.7677478896752804,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.7677612845732237,
+      "null_ratio": 0.2236599238642536
     },
     "event_trend_5v20": {
-      "nnz_ratio": 0.575668367466905,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.5756666580451595,
+      "null_ratio": 0.2236599238642536
     },
     "event_any_60d": {
-      "nnz_ratio": 0.9934385948411673,
+      "nnz_ratio": 0.9934386411250596,
       "null_ratio": 0.0
     },
     "funding_level_20d": {
-      "nnz_ratio": 0.33017823132450796,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.3301664969797293,
+      "null_ratio": 0.2236599238642536
     },
     "governance_level_20d": {
-      "nnz_ratio": 0.6203872651602436,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.6204146317950213,
+      "null_ratio": 0.2236599238642536
     },
     "business_level_20d": {
-      "nnz_ratio": 0.4842460438759435,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.48435549139064127,
+      "null_ratio": 0.2236599238642536
     },
     "risk_level_20d": {
-      "nnz_ratio": 0.06128053798584495,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.061282457035502585,
+      "null_ratio": 0.2236599238642536
     },
     "disclosure_level_20d": {
-      "nnz_ratio": 0.7742857814667639,
-      "null_ratio": 0.22365327188506667
+      "nnz_ratio": 0.7742791440254131,
+      "null_ratio": 0.2236599238642536
     }
   },
   "defs": {
@@ -103,9 +103,9 @@
   "claim": {
     "runner": "build_event_rolling",
     "table_name": "event_rolling_features",
-    "source_rows": 237545,
-    "claimed_rows": 850580,
-    "persisted_rows": 73206,
-    "table_rows_after": 850580
+    "source_rows": 237844,
+    "claimed_rows": 850586,
+    "persisted_rows": 6,
+    "table_rows_after": 850586
   }
 }
