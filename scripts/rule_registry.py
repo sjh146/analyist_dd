@@ -1,4 +1,3 @@
-import _paths
 """규칙 레지스트리 — 지금 우리가 쓰는 매매 규칙을 '가설 → 측정 → 판정'으로 관리한다.
 
 왜 필요한가: 규칙이 코드·config·크론에 흩어져 있어 "이 규칙이 검증됐나?"를 매번
@@ -17,6 +16,8 @@ import _paths
     python3 scripts/rule_registry.py --json     # 기계용
 """
 from __future__ import annotations
+
+import _paths
 
 import argparse
 import json
