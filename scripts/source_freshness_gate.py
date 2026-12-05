@@ -114,6 +114,35 @@ def volume_check(table: str, col: str, mx: str) -> dict:
             "ratio": (round(ratio, 3) if ratio is not None else None), "flag": flag}
 
 
+PANEL_CODES_PATH = os.path.join(PROJ, "scripts/data/panel_codes_v6o.txt")
+
+
+def panel_cover_check(table: str, col: str, mx: str, codes_path: str = PANEL_CODES_PATH) -> dict:
+    """패널 유니버스(모델이 실제로 먹는 200종목) 커버리지 — 시장 breadth 와 분리해 잰다.
+
+    왜(2026-12-06 실측): krx_short_selling 행수 붕괴(2,602→390/일, ×0.15)가 20일째 ⚠ 로 뜨는데,
+    패널 200종목만 보면 최근일 199/200(99.5%) · short_volume>0 비율 ~0.80 · 평균 short_ratio 3.5%
+    로 붕괴 전(3.8~5.0%)과 같다. 즉 시장 전체 수집 범위만 줄었고 **모델 입력 경로는 정상**이다.
+    이 구분이 없으면 '원천 붕괴'를 모델 영향으로 오독해 데이터 축 실험을 잘못 닫는다.
+    """
+    try:
+        with open(codes_path, encoding="utf-8") as f:
+            codes = [ln.strip() for ln in f if ln.strip()]
+        if not codes:
+            return {"error": "panel codes empty"}
+        lst = "','".join(codes)
+        q = (f"SELECT count(DISTINCT stock_code) FILTER (WHERE stock_code IN ('{lst}')),"
+             f" count(*) FILTER (WHERE stock_code IN ('{lst}') AND coalesce(short_volume,0) > 0)"
+             f" FROM {table} WHERE ({col})::date = DATE '{mx}'")
+        covered, nonzero = [int(x or 0) for x in psql(q).split("|")]
+    except Exception as e:                                       # noqa: BLE001
+        return {"error": str(e)[:120]}
+    return {"panel_codes": len(codes), "covered": covered,
+            "cover_frac": round(covered / len(codes), 3),
+            "nonzero_frac": round(nonzero / covered, 3) if covered else None,
+            "ok": covered / len(codes) >= 0.75}
+
+
 HOLE_SOURCES = {"krx_short_selling", "supply_market_features", "financial_ratio_features",
                 "macro_features", "foreign_institutional", "event_features"}
 HOLE_LOOKBACK = 20
@@ -224,11 +253,18 @@ def probe() -> dict:
                                  "verdict": verdict(lag)}
         vc = volume_check(table, col, mx)
         out["sources"][table]["volume"] = vc
+        pc = panel_cover_check(table, col, mx) if table == "krx_short_selling" else None
+        if pc:
+            out["sources"][table]["panel_cover"] = pc
         if vc.get("flag"):
             out["sources"][table]["verdict"] = "VOLUME"
+            note = ""
+            if pc and pc.get("ok"):
+                note = (f" · 단 모델 패널 커버 {pc['covered']}/{pc['panel_codes']}"
+                        f"({pc['cover_frac']:.1%}), 비영 {pc['nonzero_frac']:.2f} → 모델 입력 경로 정상")
             out.setdefault("volume_flags", []).append(
                 f"{table} 최근7일 {vc['recent_per_day']}/일 = 기준선 {vc['baseline_median_daily']}/일"
-                f"의 ×{vc['ratio']}")
+                f"의 ×{vc['ratio']}{note}")
         if table in HOLE_SOURCES:
             hc = hole_check(table, col, mx)
             out["sources"][table]["holes"] = hc
