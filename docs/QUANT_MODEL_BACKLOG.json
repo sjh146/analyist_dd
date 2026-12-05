@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-05T23:12:10+09:00",
+  "updated_at": "2026-12-05T23:13:10+09:00",
   "owner": "quant-model-engineer",
   "purpose": "장외시간 자율 연구 백로그. 각 항목은 재현 가능한 명령과 성공 판정 기준을 스스로 갖는다. 사이클 구동기(scripts/model_engineer_cycle.py)가 앞에서부터 pending 을 집어 실행한다.",
   "rules": [
@@ -34402,7 +34402,20 @@
       },
       "note": "2026-12-05 23:1x 엔지니어 자율(장외 틱·규칙 4). 반복 구조: 롤백 판정(순기대 차 -0.488%p ≤ -0.2)은 백업이 챔피언과 같아도 5세션마다 같은 결론을 내므로 no-op 이 무한 반복될 수 있었다. 짝 검정은 t -0.996·p 0.17·executable=false(점추정만 문턱) — 판정에 유의성 조건을 넣는 것은 CG513(승인 대기)이다.",
       "created_at": "2026-12-05T23:12:10+09:00"
+    },
+    {
+      "id": "CG687",
+      "status": "pending",
+      "priority": 2,
+      "axis": "돈 지표·기준선",
+      "title": "[돈 지표·기준선] 배포 챔피언(2026-10-02 아티팩트)의 로버스트 5폴드를 **최근 창**으로 재채점 — 현행 증거는 11-09 까지 데이터·11-30 측정이라 최근 4주 OOS 가 비어 있다",
+      "command": "docker exec stock_xgboost_ml sh -c 'cd /app && OMP_NUM_THREADS=2 timeout 5400 python -u scripts/champion_robust_eval.py --folds 5 --dates-per-fold 10 --stocks 80 --horizon 5 --out app/reports/champion_rescore_20261205.json'",
+      "counterfactual": "현행 증거 champion/robust_oos.json (created 2026-11-30, 데이터 2026-05-26~11-09, 2폴드 0.4807 · 순기대 -0.2986%p t -1.61)",
+      "success": "폴드별 AUC 목록·평균±std·폴드승률·순기대(%p/세션)·표본(세션/거래)을 산출하고, 최근 창(11-10 이후) 폴드가 포함되면 그 값을 따로 표기. 현행 0.4807 대비 Δ와 부호를 같은 프로토콜로 비교(승격 판정 아님 — 기준선 정합 확인)",
+      "est_minutes": 25,
+      "note": "2026-12-05T23:13:10+09:00 엔지니어 자율: 12-05 no-op 롤백 수리(CG686) 중 발견 — champion 모델 파일은 10-02 아티팩트에서 변하지 않았는데(11-27 롤백 이후) 돈 증거의 데이터 창이 11-09 에서 끊겨 있다. v7 패널(12-14) 비교의 기준선을 최근 창으로 세워 두지 않으면 또 '구 창 vs 신 창' 혼용이 된다(CG348/CG349 전례).",
+      "created_at": "2026-12-05T23:13:10+09:00"
     }
   ],
-  "updated": "2026-12-05T23:12:10+09:00"
+  "updated": "2026-12-05T23:13:10+09:00"
 }
