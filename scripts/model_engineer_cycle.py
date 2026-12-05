@@ -1825,6 +1825,12 @@ def parse_champion_robust(path, mtime_floor) -> dict:
                      "auc_std": f.get("auc_std")} for f in folds],
         "auc_pooled": d.get("auc_pooled"), "auc_per_date_mean": d.get("auc_per_date_mean"),
         "rows_scored": d.get("rows_scored"), "dates_scored": d.get("dates_scored"),
+        # 학습구간·제외창을 함께 싣는다 — 채점창이 학습 종료 이전뿐인지 판정기가 직접 볼 수 있어야
+        # 한다(실측 2026-12-05 CG687: 기본 chunks 모드가 최근 8주를 0날짜로 버렸는데 값만 보면
+        # 0.4995 가 '최근 창 기준선'으로 기록된다).
+        "train_start": d.get("train_start"), "train_end": d.get("train_end"),
+        "windows_excluded": d.get("windows_excluded"),
+        "universe": d.get("universe"),
         "errors": (d.get("errors") or [])[:5],
         "summary_mtime": mt,
     }
@@ -7458,6 +7464,23 @@ def judge_champion_baseline(item, parsed) -> tuple:
               + f" (시간창 {len(means)}개 [{', '.join(f'{m:.4f}' for m in means)}])"
               + f" · 풀링 {parsed.get('auc_pooled')} · 날짜별평균 {parsed.get('auc_per_date_mean')}"
               + f" · 행 {parsed.get('rows_scored')}")
+    # 창 절단 가드(실측 2026-12-05 CG687): 기본 --window-mode chunks 는 200거래일을 5창으로 쪼갠 뒤
+    # 학습구간과 겹치는 창을 제외하는데, 경계일 포함 때문에 학습 종료일(2026-10-01)에 시작하는
+    # 마지막 창까지 통째로 버려 **최근 8주가 0날짜**로 채점됐다(폴드 2개 = 2026-02~05, 학습 이전).
+    # 그 값 0.4995 를 '최근 창 기준선'으로 원장에 남기면 CG348/349 형 창 혼용이 그대로 재발한다
+    # → 채점창이 전부 학습 종료 이전이면 수치와 무관하게 판정불가로 닫는다.
+    _te = parsed.get("train_end")
+    _wins = [w.get("window") for w in (parsed.get("windows") or [])
+             if isinstance(w.get("window"), (list, tuple)) and len(w["window"]) == 2]
+    if _te and _wins and all(str(w[1]) <= str(_te) for w in _wins):
+        return ("판정불가 — 창 절단(최근 OOS 0날짜)",
+                f"채점창 {len(_wins)}개가 전부 학습 종료({_te}) 이전: "
+                f"{[f'{w[0]}~{w[1]}' for w in _wins]} · 견고 AUC {robust:.4f}"
+                f"{('±%.4f' % std) if isinstance(std, (int, float)) else ''}"
+                f" 는 최근 창 기준선이 아니다(제외창 {len(parsed.get('windows_excluded') or [])}개)"
+                " — 창 지정/--allow-partial-post-train 으로 재채점해야 한다",
+                None)
+
     cf_val = item.get("counterfactual_value")
 
 
