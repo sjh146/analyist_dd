@@ -76,6 +76,8 @@ def entry_context(day: str, entries: list[dict]) -> dict[str, dict]:
         from market_data where trade_date = %s
     """, (day,))
     daily = {str(c): (p, v or 0.0, vol or 0.0) for c, p, v, vol in cur.fetchall()}
+    cur.execute("select stock_code, high_price::float8 from market_data where trade_date = %s", (day,))
+    daily_high = {str(c): h or 0.0 for c, h in cur.fetchall()}
     cur.execute("""
         select distinct on (stock_code) stock_code, close_price::float8
         from market_data where trade_date < %s order by stock_code, trade_date desc
@@ -108,7 +110,26 @@ def entry_context(day: str, entries: list[dict]) -> dict[str, dict]:
         """, (code, day))
         avg = cur.fetchone()[0]
         volume_avg[code] = float(avg) if avg else 0.0
-    conn.close()
+
+    daily_returns: dict[str, list[float]] = defaultdict(list)
+    cur.execute("""
+        select stock_code, trade_date, close_price::float8 from market_data
+        where trade_date <= %s order by stock_code, trade_date desc
+    """, (day,))
+    prev_by_code: dict[str, float] = {}
+    for code, d, close in cur.fetchall():
+        code = str(code)
+        if d == day:
+            if code in prev_by_code and prev_by_code[code]:
+                daily_returns[code].append(0.0)
+            continue
+        prev_by_code.setdefault(code, close)
+    day_returns: list[float] = []
+    for code, base in prev_by_code.items():
+        row = daily.get(code)
+        if row and base:
+            day_returns.append((row[0] / base - 1) * 100)
+    market_day = statistics.median(day_returns) if len(day_returns) >= 5 else None
 
     context: dict[str, dict] = {}
     for entry in entries:
@@ -117,6 +138,19 @@ def entry_context(day: str, entries: list[dict]) -> dict[str, dict]:
         entry_time = int(stamp) if stamp.isdigit() else 0
         prev_close = prev.get(code)
         path = bars.get(code, [])
+        price = float(entry["price"])
+        if (not path or entry_time == 0) and prev_close and market_day is not None:
+            row = daily.get(code)
+            if row and row[0] > 0:
+                context[code] = {
+                    "rel_strength": round((row[0] / prev_close - 1) * 100 - market_day, 2),
+                    "vol_ratio": None,
+                    "off_high": round((daily_high.get(code, 0.0) - price) / daily_high[code] * 100, 2)
+                    if daily_high.get(code) else None,
+                    "trading_value": row[1],
+                    "proxy": True,
+                }
+            continue
         if not prev_close or not path or entry_time == 0:
             continue
         running_high = 0.0
@@ -136,10 +170,11 @@ def entry_context(day: str, entries: list[dict]) -> dict[str, dict]:
             "off_high": round((running_high - price) / running_high * 100, 2) if running_high else None,
             "trading_value": daily.get(code, (0, 0.0, 0.0))[1],
         }
+    conn.close()
     return context
 
 
-def evaluate(entry: dict, context: dict) -> tuple[list[str], list[str]]:
+def evaluate(entry: dict, context: dict) -> tuple[list[str], list[str], list[str]]:
     passed: list[str] = []
     failed: list[str] = []
     stop = entry.get("stop_pct")
@@ -150,23 +185,28 @@ def evaluate(entry: dict, context: dict) -> tuple[list[str], list[str]]:
     else:
         failed.append("P1 손익비 기록 없음")
 
+    unknown: list[str] = []
+    proxy = " (일봉근사)" if context.get("proxy") else ""
     rel = context.get("rel_strength")
     if rel is None:
-        failed.append("P2 상대강도 계산 불가")
+        unknown.append("P2 자료 없음(분봉/시장 데이터)")
     elif rel >= 0.5:
-        passed.append(f"P2 시장 대비 +{rel:.2f}%p")
+        passed.append(f"P2 시장 대비 +{rel:.2f}%p{proxy}")
     else:
-        failed.append(f"P2 시장 대비 {rel:+.2f}%p (주도주 아님)")
+        failed.append(f"P2 시장 대비 {rel:+.2f}%p (주도주 아님){proxy}")
 
     value = context.get("trading_value") or 0
-    (passed if value >= MIN_VALUE else failed).append(f"P3 거래대금 {value/1e8:.0f}억")
+    if value <= 0:
+        unknown.append("P3 자료 없음(일봉 거래대금)")
+    else:
+        (passed if value >= MIN_VALUE else failed).append(f"P3 거래대금 {value/1e8:.0f}억")
     vol_ratio = context.get("vol_ratio")
     if vol_ratio is not None:
         (passed if vol_ratio >= 2.0 else failed).append(f"P3b 거래량 20일평균 {vol_ratio:.1f}배")
 
     off_high = context.get("off_high")
-    if off_high is None:
-        failed.append("P4 고점 근접도 불가")
+    if off_high is None or off_high < 0:
+        unknown.append("P4 자료 없음(진입가가 분봉 범위 밖)")
     elif off_high <= CATCH_UP_PCT:
         failed.append(f"P4 고점 {off_high:.2f}% 아래 (추격)")
     else:
@@ -186,7 +226,13 @@ def evaluate(entry: dict, context: dict) -> tuple[list[str], list[str]]:
             passed.append(f"P5 손절 준수({ret:+.2f}%)")
         else:
             failed.append(f"P5 손절 초과({ret:+.2f}% vs -{stop*100:.1f}%)")
-    return passed, failed
+    return passed, failed, unknown
+
+
+def is_cancelled(entry: dict) -> bool:
+    reason = str(entry.get("exit_reason") or "")
+    price = float(entry.get("exit_price") or 0)
+    return "cancel" in reason.lower() or (price <= 0 and float(entry.get("pnl") or 0) == 0)
 
 
 def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
@@ -201,12 +247,18 @@ def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
     lines.append("| 종목 | 진입 | 청산 | 손익 | 손익비 | 상대강도 | 거래량배수 | 고점대비 | 판정 |")
     lines.append("|--|--|--|--|--|--|--|--|--|")
     violations = 0
+    cancelled: list[dict] = []
     for entry in entries:
+        if is_cancelled(entry):
+            cancelled.append(entry)
+            continue
         context = contexts.get(entry["code"], {})
-        passed, failed = evaluate(entry, context)
+        passed, failed, unknown = evaluate(entry, context)
         if failed:
             violations += 1
         verdict = "준수" if not failed else f"위반 {len(failed)}"
+        if unknown and not failed:
+            verdict = "자료부족"
         lines.append(
             "| {name}({code}) | {p:.0f} | {x:.0f} | {pnl:+.0f} | {rr} | {rel} | {vr} | {oh} | {v} |".format(
                 name=(entry.get("name") or "")[:6], code=entry["code"],
@@ -219,12 +271,20 @@ def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
                 v=verdict,
             )
         )
+    if cancelled:
+        lines.append("")
+        lines.append("### 주문 취소(체결 없음) — 채점 제외")
+        for entry in cancelled:
+            lines.append(f"- {(entry.get('name') or '')[:8]}({entry['code']}) : {str(entry.get('exit_reason') or '')[:40]}")
+
     lines.append("")
     lines.append("## 원칙 점검")
     for entry in entries:
+        if is_cancelled(entry):
+            continue
         context = contexts.get(entry["code"], {})
-        passed, failed = evaluate(entry, context)
-        if not passed and not failed:
+        passed, failed, unknown = evaluate(entry, context)
+        if not passed and not failed and not unknown:
             continue
         head = f"### {(entry.get('name') or '')[:8]}({entry['code']})"
         lines.append(head)
@@ -232,6 +292,8 @@ def write_report(day: str, rows: list[dict], contexts: dict[str, dict]) -> str:
             lines.append(f"- 통과 {item}")
         for item in failed:
             lines.append(f"- 위반 {item}")
+        for item in unknown:
+            lines.append(f"- 확인불가 {item}")
         pnl = float(entry.get("pnl") or 0)
         if pnl > 0 and failed:
             lines.append("- 분류 **운**: 수익이지만 원칙 위반이 있어 반복 금지")

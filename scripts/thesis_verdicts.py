@@ -84,6 +84,13 @@ def _bridge_positions() -> list[dict]:
         return []
 
 
+SWING_SCREENERS = ("swing",)
+
+
+def is_swing(screener) -> bool:
+    return str(screener or "").strip().lower() in SWING_SCREENERS
+
+
 def open_positions(cur):
     """열린 보유 = (code, name, qty, entry_price, entry_ts, screener, ml_prob).
 
@@ -114,6 +121,8 @@ def seed(cur, apply=True):
     """열린 보유에 테제가 없으면 규칙 기반 테제 생성(LLM 없이 재현 가능)."""
     created = []
     for code, name, qty, entry, entry_ts, screener, ml_prob in open_positions(cur):
+        if not is_swing(screener):
+            continue
         if latest_thesis(cur, code):
             continue
         cur.execute("""SELECT event_type, count(*) FROM news_events
@@ -152,12 +161,12 @@ def judge(cur, apply=True, asof: date | None = None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import evidence as evmod          # 근거 수집기(가격·수급·언론·공시·재무·거시·미국장)
     out = []
-    cur.execute("""SELECT DISTINCT ON (stock_code) id, stock_code, entry_price, disproof_criteria
+    cur.execute("""SELECT DISTINCT ON (stock_code) id, stock_code, entry_price, disproof_criteria, strategy_name
                    FROM position_theses WHERE status='active'
                    ORDER BY stock_code, id DESC""")
-    active = cur.fetchall()
+    active = [row for row in cur.fetchall() if is_swing(row[4])]
     held = {r[0] for r in open_positions(cur)}
-    for tid, code, entry, _dis in active:
+    for tid, code, entry, _dis, _strategy in active:
         if code not in held:
             continue
         px, src = now_price(code, cur)
@@ -238,14 +247,26 @@ def status(cur):
     return rows
 
 
+def archive_non_swing(cur, apply=True) -> int:
+    cur.execute("""SELECT count(*) FROM position_theses
+                   WHERE status='active' AND coalesce(strategy_name,'') <> 'swing'""")
+    total = int(cur.fetchone()[0] or 0)
+    if apply and total:
+        cur.execute("""UPDATE position_theses SET status='archived'
+                       WHERE status='active' AND coalesce(strategy_name,'') <> 'swing'""")
+    return total
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", action="store_true")
     ap.add_argument("--judge", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--archive-non-swing", action="store_true",
+                    help="스윙이 아닌 보유의 활성 테제를 archived 로 내린다")
     a = ap.parse_args()
-    if not (a.seed or a.judge or a.status):
+    if not (a.seed or a.judge or a.status or a.archive_non_swing):
         a.status = True
 
     conn = pg(); cur = conn.cursor(); rc = 0
@@ -257,6 +278,9 @@ def main() -> int:
             res = judge(cur, apply=not a.dry_run)
             for r in res:
                 print(f"[판정] {r['code']} {r['verdict']:3s} score={r['score']:+.3f} | {r['summary']}")
+        if a.archive_non_swing:
+            done = archive_non_swing(cur, apply=not a.dry_run)
+            print(f"[thesis] 비스윙 테제 {done}건 archived")
         if a.status:
             for r in status(cur):
                 print(f"[보유] {r['code']} 테제#{r['thesis_id']} {r['verdict']} "
