@@ -58,6 +58,11 @@ def check_collect(cur) -> list[dict]:
     latest, count = cur.fetchone()
     rows.append({"stage": "수집", "item": "분봉(minute_bars)", "value": f"{latest} · {count:,}행",
                  "age": age_days(latest), "limit": 4})
+    cur.execute("""select count(*) filter (where volume is null), count(*) from minute_bars_unified""")
+    nulls, total = cur.fetchone()
+    ratio = (nulls / total) if total else 0.0
+    rows.append({"stage": "정제", "item": "분봉 거래량 결측", "value": f"{ratio:.0%} ({nulls:,}행)",
+                 "age": None, "limit": None, "bad": ratio > 0.5})
     cur.execute("select max(trade_date) from foreign_institutional")
     latest = cur.fetchone()[0]
     rows.append({"stage": "수집", "item": "수급(외인/기관)", "value": str(latest), "age": age_days(latest), "limit": 6})
