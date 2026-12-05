@@ -62,7 +62,7 @@ JOURNAL = os.path.join(TRADER_WS_WSL, "journal/trade_journal.sqlite3")
 LOOP_STATE = os.path.join(TRADER_WS_WSL, "loop_state.json")
 RUNNER_LOG = os.path.join(TRADER_WS_WSL, "runner.log")
 BRIDGE_SUP_LOG = os.path.join(TRADER_WS_WSL, "bridge_sup.log")
-BRIDGE_URL = "http://127.0.0.1:8100"
+BRIDGE_URL = "http://127.0.0.1:8200"
 
 # 공용 헬퍼를 트레이더 경로로 재바인딩(가드·락·원장 로직을 복제하지 않는다).
 base.BACKLOG = TR_BACKLOG
@@ -286,7 +286,7 @@ def loop_health() -> dict:
 
 
 def _win_curl(url: str, timeout_s: int = 25):
-    """Windows 쪽 브리지(127.0.0.1:8100)를 WSL 에서 조회한다.
+    """Windows 쪽 브리지(127.0.0.1:8200)를 WSL 에서 조회한다.
 
     WSL 은 Windows loopback 으로 못 가므로 interop 으로 cmd 의 curl 을 쓴다(가능할 때만).
     실패는 치명적이지 않다 — 브리지 관련 판정만 '알 수 없음'이 된다.

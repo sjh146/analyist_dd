@@ -34,7 +34,7 @@ def run(args, t=45):
 
 
 def http(p):
-    return run([CURL, '-s', '--noproxy', '*', '-m', '20', 'http://127.0.0.1:8100' + p])
+    return run([CURL, '-s', '--noproxy', '*', '-m', '20', 'http://127.0.0.1:8200' + p])
 
 
 def cron_today():

@@ -155,20 +155,13 @@ def check_trading() -> list[dict]:
     rows = []
     try:
         raw = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
-            "http://127.0.0.1:8100/health", timeout=5).read().decode()
+            "http://127.0.0.1:8200/health", timeout=5).read().decode()
         health = json.loads(raw)
-        rows.append({"stage": "트레이딩", "item": "크레온 브리지", "value": f"connected={health.get('connected')}",
+        rows.append({"stage": "트레이딩", "item": "KIS 브리지", "value": f"connected={health.get('connected')}",
                      "age": None, "limit": None})
     except (OSError, ValueError) as exc:
-        rows.append({"stage": "트레이딩", "item": "크레온 브리지", "value": f"응답 없음({type(exc).__name__})",
+        rows.append({"stage": "트레이딩", "item": "KIS 브리지", "value": f"응답 없음({type(exc).__name__})",
                      "age": None, "limit": None})
-    try:
-        raw = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
-            "http://127.0.0.1:8200/health", timeout=5).read().decode()
-        kis = json.loads(raw)
-        rows.append({"stage": "트레이딩", "item": "KIS 브리지", "value": f"ok={kis.get('ok')}", "age": None, "limit": None})
-    except (OSError, ValueError):
-        rows.append({"stage": "트레이딩", "item": "KIS 브리지", "value": "미기동(정상: 필요시 기동)", "age": None, "limit": None})
     return rows
 
 

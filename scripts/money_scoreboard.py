@@ -10,7 +10,7 @@ WHY (2026-10-02 실측): 이 리포의 궁극 목표는 수익인데, "무엇이
     scripts/close_path_gap_probe.py 산출), ``data/reports/blocked_candidates_*.json``
     (HEAT 차단 당일 등락), ``data/reports/close_gate_probe/summary.json``
     (R1·HEAT 게이트 백테스트, scripts/_close_gate_backtest.py 산출)
-  - 계좌/보유/미체결: 트레이더 브리지 http://127.0.0.1:8100 (읽기 전용)
+  - 계좌/보유/미체결: KIS 브리지 http://127.0.0.1:8200 (읽기 전용)
   - 게이트 차단 로그: 저널 ``decisions.gates_json`` (게이트별 통과/차단)
 
 2026-11-17 추가(``realized.today`` — spec_scoreboard_realized_today): 4349274(누적↔일
@@ -46,7 +46,7 @@ scripts/dq_claim.py 의 ``record_claim``(dq_runner_claim INSERT)은 쓰지 않�
           → 2026-11-17 실측: 오늘 exit 은 id=10(290720) 한 건, pnl=-6831.0 fees=0.0
   DB:     set -a; . /home/jhshi/analyist_dd/.env; set +a; export POSTGRES_HOST=127.0.0.1 \
           POSTGRES_PORT=5434; psycopg2(host,5434,stock_trading,stock_user)
-  브리지: curl.exe -s --noproxy '*' http://127.0.0.1:8100/{health,balance,positions,orders}
+  브리지: curl.exe -s --noproxy '*' http://127.0.0.1:8200/{health,balance,positions,orders}
 
 멱등: 같은 날짜의 scoreboard_<YYYY-MM-DD>.json/.md 를 덮어쓴다(재실행 안전).
 사용: python3 scripts/money_scoreboard.py [--days 30] [--out-dir reports/money]
@@ -77,7 +77,7 @@ DEFAULT_LIVE_REPO = proj_dir()     # 크론(close_path_gap_probe 등)이 쓰는 
 DEFAULT_FIXTURE = os.path.join(REPO, "tests", "fixtures", "money_scoreboard")
 WPY = "/mnt/c/Users/jhshi/Python312-64/python.exe"
 WIN_JOURNAL = r"C:\Users\jhshi\analyist_dd\trader-agent\journal\trade_journal.sqlite3"
-BRIDGE = "http://127.0.0.1:8100"
+BRIDGE = "http://127.0.0.1:8200"
 _CURLS = ["/mnt/c/Windows/System32/curl.exe", shutil.which("curl") or "/usr/bin/curl"]
 
 # 실계좌 한도 — 하드코딩 금지. 단일 진실원 scripts/risk_limits.py 가 실행 주체의

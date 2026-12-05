@@ -71,11 +71,11 @@ def now_price(code: str, cur) -> tuple[float | None, str]:
 
 def _bridge_positions() -> list[dict]:
     """브로커 보유 종목 — Windows 루프백 브리지는 Windows 프로세스만 접근 가능하므로 curl.exe 로 조회한다.
-    (WSL 파이썬에서 127.0.0.1:8100 직접 호출은 000. --noproxy 필수 — 셸 http_proxy 를 물면 502.)"""
+    (WSL 파이썬에서 127.0.0.1:8200 직접 호출은 000. --noproxy 필수 — 셸 http_proxy 를 물면 502.)"""
     curl = "/mnt/c/Windows/System32/curl.exe"
     try:
         out = subprocess.run([curl, "-s", "--noproxy", "*", "-m", "15",
-                              "http://127.0.0.1:8100/positions"],
+                              "http://127.0.0.1:8200/positions"],
                              capture_output=True, text=True, timeout=25).stdout
         d = json.loads(out)
         return d.get("positions") or []

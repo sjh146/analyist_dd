@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """회선(폰 프록시 → mihomo 터널) 도달성 감시 — 이 회선은 프록시 전용이라
-터널 upstream 이 없으면 egress/DNS 가 전부 죽는다(그러면 Creon·알림도 같이 죽는다).
+터널 upstream 이 없으면 egress/DNS 가 전부 죽는다(그러면 시세·알림도 같이 죽는다).
 
 출력 규칙(watchdog): 정상이면 침묵. 단절 시작/복구 시 1회, 단절 지속 중에는
 REALERT_MIN 간격으로만 경보. 상태는 ~/.hermes/state/proxy_watch.json.
@@ -100,7 +100,7 @@ def main():
                 due = True
         if prev == 'ok' or due:
             st['last_alert'] = ts
-            lines.append('[회선 단절] egress 불가 (probe %s, DNS %s, mihomo %d개) — Creon·알림 전송 불가' %
+            lines.append('[회선 단절] egress 불가 (probe %s, DNS %s, mihomo %d개) — 시세·알림 전송 불가' %
                          (code, 'ok' if dns_ok else 'FAIL', mihomo))
             if st.get('down_since'):
                 lines.append('  지속: %s 부터' % st['down_since'])

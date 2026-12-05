@@ -163,7 +163,7 @@ def main() -> int:
         time.sleep(3)
         checks["tailscale_funnel"] = tailscale_state()
 
-    checks["bridge"] = probe("http://127.0.0.1:8100/health")
+    checks["bridge"] = probe("http://127.0.0.1:8200/health")
     checks["postgres"] = docker_state("stock_postgres")
     checks["redis"] = docker_state("stock_redis")
     checks["disk"] = disk()

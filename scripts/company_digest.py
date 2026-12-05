@@ -161,7 +161,7 @@ def main():
                                     "· origin 동기" if ls == rs else "· **origin 과 불일치**"))
 
     # 6) 다음 사람 단계 (헌장 §3-C 를 항상 명시)
-    out.append("다음 사람 단계: " + ("내일 개장 전 Creon 로그인 + 브리지/루프 확인"
+    out.append("다음 사람 단계: " + ("내일 개장 전 KIS 브리지/루프 확인"
                                      if now.weekday() < 5 else "없음(휴장)"))
     print("\n".join(out))
     return 0

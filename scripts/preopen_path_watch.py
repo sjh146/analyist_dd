@@ -27,7 +27,7 @@ def run(args, t=30):
 
 
 def http(p):
-    return run([CURL, '-s', '--noproxy', '*', '-m', '15', 'http://127.0.0.1:8100' + p])
+    return run([CURL, '-s', '--noproxy', '*', '-m', '15', 'http://127.0.0.1:8200' + p])
 
 
 def tail(path, n=4):
@@ -140,7 +140,7 @@ def alarms(r, phase):
         a.append('회선(프록시·터널) 미도달 — egress/DNS 불가 (probe %s, dns %s)'
                  % (px.get('tunnel_probe'), 'ok' if px.get('dns_ok') else 'FAIL'))
     if r.get('connected') is not True:
-        a.append('브리지 미연결(/health not connected) — Creon 로그인 필요')
+        a.append('브리지 미연결(/health not connected) — KIS 자격증명/브리지 기동 확인')
     if r.get('balance_ok') is False:
         a.append('/balance 조회 실패 — 세션 반쪽/끊김 의심')
     if phase in ('08:35', '08:40', '08:45', '08:50') and (r.get('python_procs') or 0) < 2:

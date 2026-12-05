@@ -26,7 +26,7 @@ import psycopg2
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FEED = os.path.join(PROJ, "data", "feed", "screener_latest.json")
 CURL = "/mnt/c/Windows/System32/curl.exe"
-BRIDGE = "http://127.0.0.1:8100"
+BRIDGE = "http://127.0.0.1:8200"
 BASE_COST_PCT = 0.21          # 수수료+거래세 (실체결 검증, 스프레드 제외)
 
 

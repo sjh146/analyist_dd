@@ -4,14 +4,14 @@
 T43 재현 명령. 출력은 **차이(원) 하나**뿐이다 — trader_cycle 의 check 파서가
 stdout 의 마지막 수치를 비교하기 때문.
 
-WSL 에서 127.0.0.1:8100 은 Windows 루프백이라 직접 못 붙는다(그리고 이 셸에는
+WSL 에서 127.0.0.1:8200 은 Windows 루프백이라 직접 못 붙는다(그리고 이 셸에는
 HTTP_PROXY 가 걸려 있다) → cmd.exe 로 Windows curl 을 돌려 JSON 만 뽑는다.
 """
 import json
 import subprocess
 import sys
 
-URL = "http://127.0.0.1:8100/balance"
+URL = "http://127.0.0.1:8200/balance"
 CMD = 'cd /d C:\\Users\\jhshi && curl -s --max-time 8 {0}'.format(URL)
 
 

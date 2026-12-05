@@ -25,7 +25,7 @@ LEDGER = os.path.join(PROJ, "data/reports/overnight_forward_test/ledger.jsonl")
 NET_REPORT = os.path.join(PROJ, "data/reports/net_expectancy.json")
 PROTOCOL = os.path.join(PROJ, "docs/RULE_PROTOCOL.json")
 QUEUE = os.path.join(PROJ, "docs/HYPOTHESIS_QUEUE.json")
-BRIDGE = "http://127.0.0.1:8100"
+BRIDGE = "http://127.0.0.1:8200"
 
 C1_MIN = 0.05
 C2_MAX = 0.10
