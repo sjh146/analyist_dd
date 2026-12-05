@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -21,19 +22,27 @@ FEED_URLS = (
 MAX_CODES = 20
 
 
-def fetch_feed() -> dict:
+def _load_feed(url: str) -> dict | None:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        if url.startswith("http"):
+            raw = opener.open(url, timeout=8).read().decode("utf-8")
+        else:
+            raw = Path(url).read_text(encoding="utf-8")
+        data = json.loads(raw)
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"피드 읽기 실패 {url}: {exc}\n")
+        return None
+    if isinstance(data, dict) and data.get("candidates"):
+        return data
+    return None
+
+
+def fetch_feed() -> dict:
     for url in FEED_URLS:
-        try:
-            if url.startswith("http"):
-                raw = opener.open(url, timeout=8).read().decode("utf-8")
-            else:
-                raw = Path(url).read_text(encoding="utf-8")
-            data = json.loads(raw)
-            if isinstance(data, dict) and data.get("candidates"):
-                return data
-        except (OSError, ValueError):
-            continue
+        data = _load_feed(url)
+        if data is not None:
+            return data
     return {}
 
 
